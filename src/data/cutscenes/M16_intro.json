@@ -1,0 +1,132 @@
+{
+  "id": "M16_intro",
+  "mission": "M16",
+  "kind": "intro",
+  "title": "White Vans",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "M11_outro (Haru walks to the back exit: \"Otsukare. Go wash.\"), then the den hub. M12 to M15 are held back side jobs.",
+  "bridge": "Weeks of quiet runs later. At dusk, earlier than any rat is awake, the vans come.",
+  "premise": "Kujo Pest Control is baiting the alley, and four pups sleep in a nest there.",
+  "region": "back_alley",
+  "variant": {
+    "time": "dusk",
+    "weather": "clear",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 24.4,
+  "lines": [
+    {
+      "id": "vo_M16_intro_010",
+      "speaker": "kujo_staff",
+      "text": "Koko da.",
+      "direction": "flat, businesslike",
+      "romaji": "Koko da.",
+      "meaning": "This is the place."
+    },
+    {
+      "id": "vo_M16_intro_020",
+      "speaker": "denki",
+      "text": "Vans! In the alley! With a picture of a rat with a line through it!",
+      "direction": "very fast, out of breath"
+    },
+    {
+      "id": "vo_M16_intro_030",
+      "speaker": "denki",
+      "text": "That is us! That is a picture of us!",
+      "direction": "squeaky, outraged"
+    },
+    {
+      "id": "vo_M16_intro_040",
+      "speaker": "tetsu",
+      "text": "The pups' nest is in that alley. Four of them. Asleep.",
+      "direction": "slow, very quiet"
+    },
+    {
+      "id": "vo_M16_intro_050",
+      "speaker": "miso",
+      "text": "Then why is everyone standing? Go! Go, go!",
+      "direction": "loud"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M16_intro_s1",
+      "place": {
+        "region": "back_alley",
+        "anchor": "street_end"
+      },
+      "framing": "Establishing at dusk: a white van backs into the alley, reversing beeps, headlights flood the wet bricks. On its side a crest: a rat with a line through it.",
+      "onScreen": [],
+      "duration": 2.2
+    },
+    {
+      "id": "M16_intro_s2",
+      "place": {
+        "region": "back_alley",
+        "anchor": "trash_bags"
+      },
+      "framing": "Two Kujo men in masks and gloves step down with bait boxes and a sprayer tank.",
+      "onScreen": [
+        "kujo_staff",
+        "kujo_staff"
+      ],
+      "duration": 2,
+      "lines": [
+        "vo_M16_intro_010"
+      ]
+    },
+    {
+      "id": "M16_intro_s3",
+      "place": {
+        "region": "den",
+        "anchor": "hatch"
+      },
+      "framing": "Denki tumbles in through the hatch, singed and panting.",
+      "onScreen": [
+        "denki",
+        "tetsu",
+        "miso"
+      ],
+      "duration": 10.9,
+      "lines": [
+        "vo_M16_intro_020",
+        "vo_M16_intro_030"
+      ]
+    },
+    {
+      "id": "M16_intro_s4",
+      "place": {
+        "region": "back_alley",
+        "anchor": "pup_nest_1"
+      },
+      "framing": "Four pups asleep in a nest of rags behind a crate, while a pale gas cloud drifts in at the far end of the alley.",
+      "onScreen": [
+        "pups"
+      ],
+      "duration": 5.2,
+      "lines": [
+        "vo_M16_intro_040"
+      ]
+    },
+    {
+      "id": "M16_intro_s5",
+      "place": {
+        "region": "den",
+        "anchor": "stove"
+      },
+      "framing": "Miso waves her ladle at everyone standing still.",
+      "onScreen": [
+        "miso",
+        "haru"
+      ],
+      "duration": 4.1,
+      "lines": [
+        "vo_M16_intro_050"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "id": "M22_intro",
+  "mission": "M22",
+  "kind": "intro",
+  "title": "A Crow Wants Shiny Things",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "CH2_end (Gonzo rises: \"Tell the old man the gutters belong to the Dobu-kai now.\" Ginko: \"Come home. Tetsu must hear this tonight.\"), the Chapter 2 complete card, then the Chapter 3 start card (The White Cat).",
+  "bridge": "That same night at home Haru tells Tetsu; by grey dawn the clan has a plan.",
+  "premise": "The capsule is lost and Kurosawa will not forgive it. Only a crow who sees every roof can say where it went.",
+  "region": "den",
+  "variant": {
+    "time": "day",
+    "weather": "clear",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 24.9,
+  "lines": [
+    {
+      "id": "vo_M22_intro_010",
+      "speaker": "tetsu",
+      "text": "The gutters belong to him now. He said that?",
+      "direction": "slow, almost amused"
+    },
+    {
+      "id": "vo_M22_intro_020",
+      "speaker": "haru",
+      "text": "Word for word. Gold tooth and all.",
+      "direction": "tired, bitter"
+    },
+    {
+      "id": "vo_M22_intro_030",
+      "speaker": "tetsu",
+      "text": "Gonzo always loved a speech. Kurosawa will not love a lost capsule.",
+      "direction": "dry, heavy"
+    },
+    {
+      "id": "vo_M22_intro_040",
+      "speaker": "ginko",
+      "text": "Someone saw where it went. A bird on the roofs sees everything.",
+      "direction": "cool, certain"
+    },
+    {
+      "id": "vo_M22_intro_050",
+      "speaker": "miso",
+      "text": "Daylight? Up there? Take a hat! Rats burn!",
+      "direction": "loud, worried"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M22_intro_s1",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat",
+        "variant": {
+          "time": "night",
+          "weather": "heavy_rain",
+          "era": "present"
+        }
+      },
+      "framing": "Night, candle low: Haru, still wet from the drains, in front of Tetsu.",
+      "onScreen": [
+        "tetsu",
+        "haru",
+        "ginko"
+      ],
+      "duration": 13,
+      "lines": [
+        "vo_M22_intro_010",
+        "vo_M22_intro_020",
+        "vo_M22_intro_030"
+      ]
+    },
+    {
+      "id": "M22_intro_s2",
+      "place": {
+        "region": "den",
+        "anchor": "hatch"
+      },
+      "framing": "Grey dawn light through the hatch; Ginko looks up at it.",
+      "onScreen": [
+        "ginko"
+      ],
+      "duration": 5.6,
+      "lines": [
+        "vo_M22_intro_040"
+      ]
+    },
+    {
+      "id": "M22_intro_s3",
+      "place": {
+        "region": "rooftops",
+        "anchor": "karasu_nest"
+      },
+      "framing": "Cut-away at sunrise: crows circle the rooftops. In a broken satellite dish a big crow with a bottle-cap necklace turns a silver ring in his beak.",
+      "onScreen": [
+        "karasu"
+      ],
+      "duration": 2.2
+    },
+    {
+      "id": "M22_intro_s4",
+      "place": {
+        "region": "den",
+        "anchor": "stove"
+      },
+      "framing": "Miso pushes a paper hat at Haru.",
+      "onScreen": [
+        "miso",
+        "haru"
+      ],
+      "duration": 4.1,
+      "lines": [
+        "vo_M22_intro_050"
+      ]
+    }
+  ]
+}

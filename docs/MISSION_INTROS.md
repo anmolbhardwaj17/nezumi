@@ -1,0 +1,589 @@
+# Mission intros (P7-353)
+
+A short opening scene before each of the 30 core missions: why we are doing this job, who it is for, who stands in the way, and where we are going. Told only through the characters. No narrator. P7-354 stages and voices them.
+
+How to read this sheet:
+
+- **Follows** is what the player saw right before the intro (an outro, a chapter end and card, or the den hub). **Bridge** says how the intro picks up from it.
+- Lines are in order. *Shown* is what is on screen. Shots with no line are short silent beats (a place, a face, a hint).
+- Human lines are short Japanese barks; the meaning is in brackets.
+- Files: `src/data/cutscenes/<Mxx>_intro.json`. Voice ids: `vo_<Mxx>_intro_010` and up, registered in `harness/requests/voice.json`.
+
+## The story as one line
+
+- CH1_intro, then **M01 intro** (Rain on Tin): Tetsu wants to know if the loud new boy can move quietly. Ginko sets him a test without telling him.
+- M01_outro, then **M02 intro** (Kitchen After Close): The pantry is bare, and the cook upstairs throws away a feast every night.
+- M02_outro, then **M04 intro** (Paper in a Capsule): Old Kurosawa does not trust phones. His sealed message must reach the tobacco machine before dawn.
+- M04_outro, then **M05 intro** (Grates and Gutters): Denki has not come home in four nights. Haru goes to find his hidden workshop.
+- M05_outro, then **M07 intro** (The Night Cook's Trap): Kobu wanted to be a runner like Haru. He went up into the kitchen alone, where the cook has set traps.
+- M07_home, then **M09 intro** (The Watcher): A capsule was never collected from the drop. Haru must fetch it back before someone curious does.
+- M09 end talk, then **M10 intro** (Sakazuki): The watcher is getting closer, so the clan needs sworn runners. Tonight Haru earns the cup.
+- CH1_end, the chapter cards, then **M11 intro** (Golden Dragon): Kurosawa now trusts the clan inside his money house: the Golden Dragon pachinko parlor.
+- M11_outro, then **M16 intro** (White Vans): Kujo Pest Control is baiting the alley, and four pups sleep in a nest there.
+- M16_flood, then **M17 intro** (Gutter Society): A routine run to the izakaya. Two strangers are waiting to follow the boy with the gold chain.
+- M17_outro, then **M18 intro** (Denki's Toy): The streets are watched, so Denki is building a way across the sky.
+- M18_outro, then **M20 intro** (The Ambush): The same drop, the same hour, the same route. Tetsu does not like it.
+- CH2_end, the chapter cards, then **M22 intro** (A Crow Wants Shiny Things): The capsule is lost and Kurosawa will not forgive it. Only a crow who sees every roof can say where it went.
+- M22_outro, then **M23 intro** (The Offering Table): The stolen capsule sits on the shrine's offering table. Something else watches that table.
+- M23_outro, then **M24 intro** (Thirty Years of Rain): A white cat with a silent bell. Tetsu knows him, and finally starts to tell why.
+- M24_broth, then **M26 intro** (Steam): Mori has twelve of the clan's capsules. Kurosawa and Tetsu both need to know what he has read.
+- M26_outro, then **M27 intro** (The Inspector's Cat): Mori's notes keep naming someone called S. Whoever S is lives at Mori's home.
+- M27_outro, then **M28 intro** (Flood Night): The cat is alive. Tetsu finally tells the night of the great flood.
+- M28_flood, then **M30 intro** (White on the Rooftops): Karasu has news worth more than shiny things, and the white cat is out in the rain.
+- CH3_end, the chapter cards, then **M31 intro** (Into the Drowned Quarter): Kurosawa wants his stolen message back. It is somewhere in Gonzo's flooded drains.
+- M31_outro, then **M33 intro** (Gonzo's Ledger): Someone is paying the Dobu-kai. Gonzo writes every payment in a ledger.
+- M33_outro, then **M35 intro** (Evidence): With the code from Mori's page, the clan goes after its lost capsules inside the police station.
+- M35_outro, then **M38 intro** (Bathhouse Truce): Gonzo asks for a truce in the bathhouse boiler room. Nobody believes him. They go anyway.
+- M38_trap and the end talk, then **M40 intro** (King of the Gutter): Gonzo calls Haru down to his flooded arena. If Haru does not go, Gonzo comes up.
+- CH4_end, the chapter cards, then **M41 intro** (Sirens): Shiro wants Tetsu. Tonight, Mori and Kujo come for the whole den.
+- M41_caught, then **M43 intro** (Kujo Facility): The vans all go to one place. Karasu has found it.
+- M43_outro, then **M44 intro** (Cages): Clan rats and Dobu-kai rats share the same cages. Tetsu wants every one of them opened.
+- M44_empty, then **M46 intro** (Typhoon Warning): Tetsu is on the Kujo boat. If it clears the breakwater, he is gone.
+- M46_tetsu, then **M49 intro** (White Cat, Red Neon): Shiro waits on the highest light in Kurohama. Tetsu walks to him alone.
+- M49_rescue, then **M50 intro** (Oath of the Gutter): The war is over. One easy run before the feast.
+
+## Chapter 1: Gutter Born
+
+### M01 Rain on Tin (about 22 s)
+
+**Premise:** Tetsu wants to know if the loud new boy can move quietly. Ginko sets him a test without telling him.
+
+**Follows:** CH1_intro (Tetsu introduces Kurohama and the clan; ends on Haru asleep), then the Chapter 1 card (Gutter Born).
+
+**Bridge:** Same rainy hour as the end of CH1_intro, but we turn from the sleeping boy to the two who are watching him. His wake-up in M01 becomes a test he does not know about.
+
+- *Shown (den, hatch):* Establishing, low under the hatch: rain sheets over the grate above, drips fall into the den in bright threads, candle stubs flicker. No one speaks.
+- *Shown (den, hatch):* Two shot at the hatch, rain light from above: Tetsu, old and still, and Ginko beside him, both looking across the den toward the nests. Their faces half in shadow.
+  - **Tetsu:** That one. The boy who talks in his sleep.
+  - **Ginko:** He snores too, Oyabun. And he eats for three.
+- *Shown (den, spawn_nest):* Their view, long lens: Haru a small lump in the shredded receipt nest, nicked ear twitching. A slow pan carries on across the route he will run: the chopstick ladder, the bottle-cap shrine on its dais, the wet pipe over the drain.
+  - **Tetsu:** So did I. Wake him. See if his feet are quieter than his mouth.
+- *Shown (den, hatch):* Close on Ginko: the faintest half smile, then she turns toward the nests to call him.
+  - **Ginko:** I will not tell him it is a test.
+
+### M02 Kitchen After Close (about 23 s)
+
+**Premise:** The pantry is bare, and the cook upstairs throws away a feast every night.
+
+**Follows:** M01_outro (Ginko: "That was the stairs. Tetsu-sama will want to meet you." Haru turns to the hatch).
+
+**Bridge:** A few minutes later: the meeting Ginko promised. Haru stands in front of Tetsu for the first time, and learns the clan is hungry.
+
+- *Shown (den, tetsu_mat):* Low, from beside the mat: Tetsu on his sushi-mat tatami under the drip, tea bag haori, cloudy left eye. Haru stands far too straight in front of him; Ginko off to one side.
+  - **Tetsu:** So. Ginko says you are quiet. Ginko says nothing nice about anyone.
+  - **Haru:** Thank you, Oyabun. I think?
+- *Shown (den, pantry):* Obaa Miso bustles into frame and swings the pantry shelf into view: one crumb, a button, a single dry noodle.
+  - **Obaa Miso:** Quiet is nice. Full is nicer. My pantry has three crumbs and a button!
+- *Shown (ramen_kitchen, mop_bucket):* Cut-away above, through the floor: the night cook mops the steel floor under the hood lamp after close. Stock pots, a trash bin piled with chashu ends. He flicks the mop at a shadow and grunts.
+  - **Tetsu:** Up there, a man throws away a feast every night. Bring some home.
+- *Shown (ramen_kitchen, floor_drain):* Rat height under the floor drain: light and steam through the bars, the wet mop slides across them and away.
+
+### M04 Paper in a Capsule (about 25 s)
+
+**Premise:** Old Kurosawa does not trust phones. His sealed message must reach the tobacco machine before dawn.
+
+**Follows:** M02_outro (Miso: "Come see me at the stove. Eat first, then talk."), then the den hub.
+
+**Bridge:** A later night, during one of Miso's suppers: the first real capsule comes down the kitchen pipe while Haru is still eating.
+
+- *Shown (den, kitchen_pipe):* Close: a brass capsule rattles down the kitchen pipe and drops onto a rag, beads of rain on its seal. Ginko's paw lifts it.
+  - **Ginko:** It came down the kitchen pipe. Kurosawa's seal. Still warm.
+- *Shown (den, stove):* Haru at Miso's stove, a noodle hanging from his mouth, turning to look.
+  - **Haru:** Warm? Who carries a message in their pocket?
+- *Shown (den, tetsu_mat):* Tetsu turns the capsule in his paws; the seal catches the candle light.
+  - **Tetsu:** Men who cannot trust a phone. Mori listens to every line in Kurohama.
+- *Shown (shotengai, drop_tobacco_machine):* Establishing, rat height on the wet arcade: the tobacco vending machine glowing at the far end of the vending row, rain drumming on the glass roof, the coin return flap. Halfway through, a police officer cycles slowly across the frame from the koban corner, bike lamp sweeping the shutters, one ring of the bell.
+  - **Ginko:** The tobacco machine. Coin return. Someone empties it before dawn.
+- *Shown (den, stove):* Back at the stove: Miso points her ladle at the whole room.
+  - **Obaa Miso:** And he comes home dry, or I scold all of you!
+
+### M05 Grates and Gutters (about 22 s)
+
+**Premise:** Denki has not come home in four nights. Haru goes to find his hidden workshop.
+
+**Follows:** M04_outro (Ginko, Tetsu and Haru look out at the wet arcade: "I will not let you down, Tetsu-san.").
+
+**Bridge:** The next night, heavier rain. The same arcade is now full of hoses, and the clan's mechanic has gone missing.
+
+- *Shown (den, denki_bench):* Denki's bench, empty: cold solder, loose LED beads, a half chewed cable, dust on everything.
+  - **Obaa Miso:** Four nights! Denki has not come home in four nights!
+- *Shown (den, shop_stall):* Ginko at the wall map, not looking up.
+  - **Ginko:** He does this. He finds a wire and forgets he has a stomach.
+- *Shown (back_alley, denki_vent):* Cut-away, show before telling: the back alley in heavy rain, a broken vent low on the wall. Inside, a tiny LED blinks, then a spark and a puff of smoke.
+  - **Denki:** Ow. Ow! Okay. That one was on purpose.
+- *Shown (shotengai, alley_mouth):* Cut-away: a street sweeper hoses the arcade tiles under the sodium lamps; the spray pushes water and litter toward the drains.
+- *Shown (back_alley, cat_crate):* The flooded alley floor; a fat cat asleep on a beer crate right on the dry route. Above it, a grey police junction box bolted to the wall, one little red light.
+  - **Ginko:** Find him. Tell him Obaa is cooking. That always works.
+
+### M07 The Night Cook's Trap (about 18 s)
+
+**Premise:** Kobu wanted to be a runner like Haru. He went up into the kitchen alone, where the cook has set traps.
+
+**Follows:** M05_outro (Ginko: "Haru. Come home before dawn. And keep your whiskers dry.").
+
+**Bridge:** Haru does come home before dawn, but while he was out at Denki's, little Kobu had his own idea.
+
+- *Shown (den, kitchen_pipe):* Earlier, low and dark: Kobu, chubby, bandaged tail, big ears up, squeezes into the kitchen pipe while the den sleeps.
+  - **Kobu:** Haru brings food home. I can bring food home too.
+  - **Kobu:** Just one noodle. One big runner noodle.
+- *Shown (ramen_kitchen, floor_drain):* Cut-away: the night cook kneels by the floor drain under the hood lamp, setting a glue tray and a little wire cage. A tired, pleased grin.
+  - **night cook:** Kondo koso. (This time, for sure.)
+- *Shown (den, hatch):* Grey pre-dawn: Haru drops in through the hatch, dripping, shaking out his whiskers.
+  - **Haru:** Whiskers dry, as ordered. Mostly. Why is everyone awake?
+- *Shown (den, spawn_nest):* Miso kneels by a small empty nest, a paw on the cold shredded paper.
+  - **Obaa Miso:** Kobu? Kobu! Where is my little one?
+
+### M09 The Watcher (about 21 s)
+
+**Premise:** A capsule was never collected from the drop. Haru must fetch it back before someone curious does.
+
+**Follows:** M07_home (Kobu home and hugged; Kobu: "I promise! Maybe!"), then the den hub.
+
+**Bridge:** A few calm nights after the rescue. The first sign of trouble is something that does not happen: a pickup.
+
+- *Shown (den, tetsu_mat):* Ginko kneels at Tetsu's mat with the night's board of runs; one is still unmarked.
+  - **Ginko:** Last night's capsule is still in the coin return. Nobody came.
+  - **Tetsu:** Kurosawa's men are never late. Not in thirty years.
+- *Shown (den, spawn_nest):* Haru, with Kobu riding on his back, leans in to listen.
+  - **Haru:** Maybe he overslept. I oversleep.
+- *Shown (shotengai, drop_tobacco_machine):* Establishing, heavy rain: the tobacco machine glowing alone at the end of the row, nobody near it, the coin return flap a little open.
+- *Shown (shotengai, koban_corner):* Cut-away, partial: a man's long shadow stretches over the wet tiles. A flashlight clicks on and its beam slides along the shutters toward the machine. We do not see him (M09 shows his shoes and face).
+- *Shown (den, hatch):* Ginko at the hatch, rain light on her fur.
+  - **Ginko:** Bring it back before someone curious finds it.
+
+### M10 Sakazuki (about 24 s)
+
+**Premise:** The watcher is getting closer, so the clan needs sworn runners. Tonight Haru earns the cup.
+
+**Follows:** M09 end talk (Ginko: "Not yet. Rest. Tomorrow we find out how much he knows."). M09 has no outro scene.
+
+**Bridge:** The next night, clear sky. Tetsu has thought about the man with the flashlight all day, and made a decision.
+
+- *Shown (den, shrine):* Close: the bottle-cap shrine. Tetsu's paw sets the thimble cup straight on its tea tin lid; the candle beside it bends.
+  - **Tetsu:** A man with a flashlight. And a runner he did not see.
+- *Shown (den, tetsu_mat):* Ginko kneels beside Tetsu; low voices, the den asleep around them.
+  - **Ginko:** He is close, Oyabun. Closer every week.
+  - **Tetsu:** Then the clan needs sworn paws. Not borrowed ones.
+- *Shown (ramen_kitchen, counter_edge):* Cut-away above: the night cook alone at the counter after close, pouring sake into a small cup; the bottle catches the light.
+- *Shown (den, stove):* Miso spins round at her stove, flour flying.
+  - **Obaa Miso:** A ceremony? Tonight? I have no rice ready!
+  - **Obaa Miso:** I have rice ready. I always have rice ready.
+
+## Chapter 2: Paper Lanterns
+
+### M11 Golden Dragon (about 22 s)
+
+**Premise:** Kurosawa now trusts the clan inside his money house: the Golden Dragon pachinko parlor.
+
+**Follows:** CH1_end (the sakazuki and the gold chain; above, Mori finds a chewed capsule), the Chapter 1 complete card and results, then the Chapter 2 start card (Paper Lanterns).
+
+**Bridge:** A new chapter, some weeks on. Haru is a courier now, chain and all, and Kurosawa's work is growing.
+
+- *Shown (shotengai, pachinko_entrance):* Establishing: the Golden Dragon front blazing gold and red, the doors slide open and a roar of steel balls spills into the night street.
+- *Shown (den, tetsu_mat):* Tetsu holds up a capsule with a gold band round it.
+  - **Tetsu:** Kurosawa liked your runs. Now he trusts us with his money house.
+- *Shown (pachinko, staff_desk):* Cut-away: the back staff room. The bagman under a desk lamp counts bills, lips moving; a cigarette box sits open on the desk.
+  - **bagman:** Ichi, ni, san... (One, two, three...)
+- *Shown (den, hatch):* Haru at the hatch, polishing his gold chain on his fur.
+  - **Haru:** A courier with a chain. Do I get a bigger capsule?
+  - **Ginko:** You get a louder building. Tuck the chain in. It shines.
+- *Shown (shotengai, drain_grate_b):* Hint: as Haru heads out, in a drain grate behind him, two eyes and a chain of pull tabs glint, then slide back into the dark.
+
+### M16 White Vans (about 24 s)
+
+**Premise:** Kujo Pest Control is baiting the alley, and four pups sleep in a nest there.
+
+**Follows:** M11_outro (Haru walks to the back exit: "Otsukare. Go wash."), then the den hub. M12 to M15 are held back side jobs.
+
+**Bridge:** Weeks of quiet runs later. At dusk, earlier than any rat is awake, the vans come.
+
+- *Shown (back_alley, street_end):* Establishing at dusk: a white van backs into the alley, reversing beeps, headlights flood the wet bricks. On its side a crest: a rat with a line through it.
+- *Shown (back_alley, trash_bags):* Two Kujo men in masks and gloves step down with bait boxes and a sprayer tank.
+  - **kujo staff:** Koko da. (This is the place.)
+- *Shown (den, hatch):* Denki tumbles in through the hatch, singed and panting.
+  - **Denki:** Vans! In the alley! With a picture of a rat with a line through it!
+  - **Denki:** That is us! That is a picture of us!
+- *Shown (back_alley, pup_nest_1):* Four pups asleep in a nest of rags behind a crate, while a pale gas cloud drifts in at the far end of the alley.
+  - **Tetsu:** The pups' nest is in that alley. Four of them. Asleep.
+- *Shown (den, stove):* Miso waves her ladle at everyone standing still.
+  - **Obaa Miso:** Then why is everyone standing? Go! Go, go!
+
+### M17 Gutter Society (about 19 s)
+
+**Premise:** A routine run to the izakaya. Two strangers are waiting to follow the boy with the gold chain.
+
+**Follows:** M16_flood (Tetsu counts the sleeping pups and almost tells Haru about a choice; Miso's onigiri).
+
+**Bridge:** The next night. The clan has just counted its own; now we see that someone else has been counting them too.
+
+- *Shown (gadoshita, track_pillar):* Establishing under the tracks: red lanterns, yakitori smoke, a train thunders overhead and everything shakes. On a steel girder above the stalls, two big brown rats with pull-tab chains look toward the arcade.
+  - **dobu grunt:** That's him. The small one. Gold chain.
+- *Shown (gadoshita, track_pillar):* Closer, half in lantern light: the bigger one chews a stolen skewer; a scar crosses his eye.
+  - **dobu lieutenant:** Follow him. Don't touch. Gonzo wants to know where they eat.
+- *Shown (shotengai, ramen_noren):* Haru slips under the ramen noren with a capsule; Miso calls after him from the gap.
+  - **Haru:** Back before the soup gets cold, Obaa.
+  - **Obaa Miso:** My soup is never cold. Your excuses are.
+- *Shown (gadoshita, izakaya_counter):* Establishing the destination: the izakaya counter glowing under the tracks, a sake cup, the master's hands at the grill.
+
+### M18 Denki's Toy (about 19 s)
+
+**Premise:** The streets are watched, so Denki is building a way across the sky.
+
+**Follows:** M17_outro (Ginko: "Then they have been watching us longer than we knew... Be careful at night.").
+
+**Bridge:** Back home the same night. If the Dobu-kai own the street level, the clan will go over it.
+
+- *Shown (den, tetsu_mat):* Ginko reports at Tetsu's mat, Haru behind her still damp.
+  - **Ginko:** They watch the streets now, Oyabun.
+  - **Tetsu:** Then we stop using the streets.
+- *Shown (back_alley, denki_vent):* Denki's workshop behind the broken vent: sparks, a hook bent from a fork tied to sewing thread, drawings pinned everywhere.
+  - **Denki:** Up! Over! A hook and a line! I have drawings!
+  - **Haru:** Denki, these drawings are on a napkin.
+  - **Denki:** A very technical napkin!
+- *Shown (back_alley, laundry_line):* Establishing from above: the flooded alley, laundry swaying on its line, and beyond it the arcade roof walkway where a maintenance worker's torch moves along the lights.
+
+### M20 The Ambush (about 19 s)
+
+**Premise:** The same drop, the same hour, the same route. Tetsu does not like it.
+
+**Follows:** M18_outro (on the rooftop in the rain, Denki hands Haru Obaa Miso's hachimaki). M19 is a held back side job.
+
+**Bridge:** A stormy night soon after. Haru wears the hachimaki for the first time, on an old, safe route.
+
+- *Shown (den, tetsu_mat):* Tetsu and Ginko at the mat, rain loud on the hatch.
+  - **Tetsu:** The Golden Dragon again. Same hour. Same route.
+  - **Ginko:** Kurosawa asked for it. He pays for habits.
+  - **Tetsu:** Habits are the first thing a hunter learns.
+- *Shown (pachinko, machine_row_a):* Cut-away under a row of machines, among spilled steel balls: a brown tail slides out of sight.
+- *Shown (back_alley, drain_entrance):* Establishing: the storm drain mouth in heavy rain, black water rushing in. Deep inside, something big shifts, and a gold tooth catches one flash of lightning.
+- *Shown (den, hatch):* Haru ties the red hachimaki round his head, grinning.
+  - **Haru:** Obaa's hachimaki. For luck. I'm covered.
+
+## Chapter 3: The White Cat
+
+### M22 A Crow Wants Shiny Things (about 25 s)
+
+**Premise:** The capsule is lost and Kurosawa will not forgive it. Only a crow who sees every roof can say where it went.
+
+**Follows:** CH2_end (Gonzo rises: "Tell the old man the gutters belong to the Dobu-kai now." Ginko: "Come home. Tetsu must hear this tonight."), the Chapter 2 complete card, then the Chapter 3 start card (The White Cat).
+
+**Bridge:** That same night at home Haru tells Tetsu; by grey dawn the clan has a plan.
+
+- *Shown (den, tetsu_mat):* Night, candle low: Haru, still wet from the drains, in front of Tetsu.
+  - **Tetsu:** The gutters belong to him now. He said that?
+  - **Haru:** Word for word. Gold tooth and all.
+  - **Tetsu:** Gonzo always loved a speech. Kurosawa will not love a lost capsule.
+- *Shown (den, hatch):* Grey dawn light through the hatch; Ginko looks up at it.
+  - **Ginko:** Someone saw where it went. A bird on the roofs sees everything.
+- *Shown (rooftops, karasu_nest):* Cut-away at sunrise: crows circle the rooftops. In a broken satellite dish a big crow with a bottle-cap necklace turns a silver ring in his beak.
+- *Shown (den, stove):* Miso pushes a paper hat at Haru.
+  - **Obaa Miso:** Daylight? Up there? Take a hat! Rats burn!
+
+### M23 The Offering Table (about 17 s)
+
+**Premise:** The stolen capsule sits on the shrine's offering table. Something else watches that table.
+
+**Follows:** M22_outro (Karasu: "Nobody searches the gods' table. Except one. Walk softly there." Haru: "One what?").
+
+**Bridge:** Karasu never answered. The intro carries Haru's question to the shrine that night, into the fog.
+
+- *Shown (inari_shrine, steps_bottom):* Establishing: night fog, the shrine steps climb into a tunnel of red torii, stone lanterns glow.
+- *Shown (inari_shrine, priest_house):* The old priest sweeps the gravel under a lantern and squints into the fog.
+  - **priest:** Kiri ga koi na. (The fog is thick tonight.)
+- *Shown (rooftops, ladder_top):* Haru and Ginko on a roof edge above the shrine hill, fog below them.
+  - **Haru:** "Except one." One what? He just flew off!
+  - **Ginko:** Crows love leaving things unsaid. Walk softly.
+- *Shown (inari_shrine, fox_statue_left):* A stone fox in its red bib, fog rolling past. For a heartbeat a white shape sits on top of it. The fog closes, and it is only stone.
+- *Shown (inari_shrine, offering_table):* The destination: the offering table with inari sushi and sake, a brass capsule half under the cloth.
+
+### M24 Thirty Years of Rain (about 23 s)
+
+**Premise:** A white cat with a silent bell. Tetsu knows him, and finally starts to tell why.
+
+**Follows:** M23_outro (Haru looks back into the fog: "He knew where I was going before I did." Denki: "Was the pellet good?").
+
+**Bridge:** Haru gets home still shaking and describes the cat. Tetsu's flashback (M24 opens on his narration) starts straight out of this.
+
+- *Shown (den, hatch):* Haru drops in, fog still on his fur, talking before he lands.
+  - **Haru:** A white cat, Oyabun. Bobbed tail. He didn't chase. He waited.
+- *Shown (den, tetsu_mat):* Tetsu goes very still. A long beat. The candle gutters.
+  - **Tetsu:** A bell. Did he wear a bell?
+  - **Haru:** A red collar. The bell was stuffed with paper. Silent.
+- *Shown (den, stove):* Miso puts the kettle on without being asked; Kobu peeks out of his nest.
+  - **Tetsu:** Miso. The kettle. This one is long.
+  - **Kobu:** Is it a scary one? I like scary ones.
+- *Shown (ramen_kitchen, back_door_gap):* Dissolve: the kitchen back door in soft sepia daylight rain, thirty years younger. Match cut into M24's opening.
+
+### M26 Steam (about 26 s)
+
+**Premise:** Mori has twelve of the clan's capsules. Kurosawa and Tetsu both need to know what he has read.
+
+**Follows:** M24_broth (Miso's Inari Broth; Tetsu: "Go rest. The roof is still there tomorrow."). M25 is a held back side job.
+
+**Bridge:** A few days on. The clan turns from the old story to the man in the present who is closing in.
+
+- *Shown (koban, mori_desk):* Cut-away, show first: Mori at his desk late, writing in a small black notebook. Beside it, an evidence bag of brass capsules.
+- *Shown (den, tetsu_mat):* Ginko and Tetsu over the wall map.
+  - **Ginko:** Mori has twelve of our capsules. Twelve messages Kurosawa thinks are lost.
+  - **Tetsu:** Kurosawa wants to know what Mori has read. So do I.
+- *Shown (den, tetsu_mat):* Haru leans into the conversation.
+  - **Ginko:** He writes everything down. The notebook never leaves him.
+  - **Haru:** Never? Not even in the bath?
+  - **Ginko:** That is what you will find out.
+- *Shown (sento, entrance_shoes):* Establishing: the Matsu-no-yu bathhouse at night, chimney steaming, noren swaying. Mori walks in with a towel on his shoulder and a small paper parcel that smells of fish.
+
+### M27 The Inspector's Cat (about 24 s)
+
+**Premise:** Mori's notes keep naming someone called S. Whoever S is lives at Mori's home.
+
+**Follows:** M26_outro (Haru in the sump with the page: "Rob the police? I love it.").
+
+**Bridge:** Back at the den the page is read. Before any robbery, one letter keeps coming back.
+
+- *Shown (den, tetsu_mat):* The torn notebook page flat under a candle, the letter S circled in pencil again and again.
+  - **Ginko:** One letter, over and over. "S fed." "S at the window."
+- *Shown (den, denki_bench):* Denki bouncing at his bench.
+  - **Denki:** S for sushi! S for spaghetti! S for... scary?
+- *Shown (den, tetsu_mat):* Ginko and Haru; Tetsu listens in the background, silent.
+  - **Ginko:** Mori goes home at dusk. Whoever S is, they live there.
+  - **Haru:** So I walk him home. Like a very quiet date.
+- *Shown (koban, koban_door):* Cut-away at dusk: Mori steps out of the station, buttons his coat, a fish parcel under his arm, and nods back inside.
+  - **Mori:** Osaki ni. (I am off. See you tomorrow.)
+- *Shown (rooftops, mori_window):* Establishing: an apartment window above the alley, warm light. A white tail tip flicks across the sill, then is gone.
+
+### M28 Flood Night (about 25 s)
+
+**Premise:** The cat is alive. Tetsu finally tells the night of the great flood.
+
+**Follows:** M27_outro (Haru: "He called him Shiro. Like a pet. Like family." Ginko: "Tetsu has to hear this. Come home.").
+
+**Bridge:** That same night, a storm. Haru gives Tetsu the name, and the old rat tells the part he held back in M16 ("Another night, Haru").
+
+- *Shown (den, hatch):* Establishing: storm. Rain pours through the hatch; water already runs in the trench.
+- *Shown (den, tetsu_mat):* Haru kneels at the mat, out of breath. Tetsu does not move.
+  - **Haru:** Mori held the cat like family, Oyabun. He called him Shiro.
+  - **Tetsu:** Then he lived. All these years, he lived.
+- *Shown (den, stove):* Miso sets down a cup of tea by Tetsu, gently.
+  - **Obaa Miso:** You told the boy "another night." This is another night.
+- *Shown (den, spawn_nest):* Tetsu looks toward the nests; Kobu's eyes are wide open in the dark.
+  - **Tetsu:** It was a storm like this one. Sit close.
+  - **Kobu:** I'm asleep. Keep going.
+- *Shown (den, shrine):* The old shrine shelf high on the wall, where pups were once carried. Slow push in as the rain gets louder.
+
+### M30 White on the Rooftops (about 22 s)
+
+**Premise:** Karasu has news worth more than shiny things, and the white cat is out in the rain.
+
+**Follows:** M28_flood (the dogcatcher takes the kitten; Tetsu: "I chose my own... I heard his bell. Then I did not."). M29 is a held back side job.
+
+**Bridge:** The night after the story. The den is quiet and nobody sleeps well. Then a message comes down from the roofs.
+
+- *Shown (den, spawn_nest):* Haru awake in his nest; Kobu creeps over.
+  - **Kobu:** Haru... is the white cat bad? Or just sad?
+  - **Haru:** I don't know yet, Kobu. Maybe both.
+- *Shown (den, hatch):* Ginko at the hatch holding a black feather tied with red thread.
+  - **Ginko:** Karasu left this at the hatch. A crow does not come down for nothing.
+  - **Ginko:** Rooftops. Tonight. Bring your fastest feet.
+- *Shown (rooftops, karasu_nest):* Establishing, heavy rain: Karasu hunched in his dish, watching the ladder.
+- *Shown (rooftops, billboard_catwalk):* Across the gap, the giant neon sign. On its catwalk, a white cat sits perfectly still in the red glow, rain running off him.
+
+## Chapter 4: Drowned Quarter
+
+### M31 Into the Drowned Quarter (about 25 s)
+
+**Premise:** Kurosawa wants his stolen message back. It is somewhere in Gonzo's flooded drains.
+
+**Follows:** CH3_end (Shiro lets Haru go: "Tell Tetsu I remember the flood." Ginko: "Tetsu has to hear that message. All of it."), the Chapter 3 complete card, then the Chapter 4 start card (Drowned Quarter).
+
+**Bridge:** Home that night. Haru gives Shiro's message at last; Tetsu takes it quietly and turns the clan toward the war below.
+
+- *Shown (den, tetsu_mat):* Haru in front of Tetsu, the made-rat token new on his chain.
+  - **Haru:** He said... tell Tetsu I remember the flood.
+  - **Tetsu:** So do I. Every night it rains.
+- *Shown (den, tetsu_mat):* Ginko steps in, all business.
+  - **Ginko:** Kurosawa has asked twice for his lost message. A third time, he finds other rats.
+  - **Tetsu:** Then fetch it. From under Gonzo's nose.
+- *Shown (storm_drains, entrance_grate):* Establishing below the grate: black water slides down a long tunnel; far off, lighter lamps flicker on junk towers and a sentry's shape turns.
+- *Shown (den, stove):* Miso fills two bowls at once.
+  - **Obaa Miso:** In that black water? Eat first. Two bowls. No arguing.
+
+### M33 Gonzo's Ledger (about 24 s)
+
+**Premise:** Someone is paying the Dobu-kai. Gonzo writes every payment in a ledger.
+
+**Follows:** M31_outro (at the grate: "They will be angrier tomorrow. Eat first."). M32 is a held back side job.
+
+**Bridge:** After the meal, a new question: how do gutter rats pay for all of this?
+
+- *Shown (den, tetsu_mat):* Ginko and Tetsu, empty bowls beside them.
+  - **Ginko:** Lamps, towers, a hundred grunts. Gutter rats are not that rich.
+  - **Tetsu:** Someone pays Gonzo. And Gonzo writes down everything he is paid.
+- *Shown (storm_drains, ledger_room):* Cut-away: the pipe junction room in the junk fortress. A fat book on a crate under a lamp; a huge paw with a pull-tab chain turns a page. A gold tooth glints in shadow.
+  - **Gonzo:** Fish. Thursdays. Always fish.
+- *Shown (den, tetsu_mat):* Haru, arms folded.
+  - **Haru:** A gutter boss with a book. Can he even read?
+  - **Ginko:** Bring it home. We will read it for him.
+- *Shown (storm_drains, junk_gate):* Establishing: the junk gate and the fortress towers beyond it, lamps swinging.
+
+### M35 Evidence (about 25 s)
+
+**Premise:** With the code from Mori's page, the clan goes after its lost capsules inside the police station.
+
+**Follows:** M33_outro (Ginko: "S again. Remember it. Mori feeds him." Haru: "The cat is in the ledger?"). M34 is a held back side job.
+
+**Bridge:** Picks up on Haru's question in the den. The answer is held back; the clan turns to what it can reach tonight.
+
+- *Shown (den, tetsu_mat):* The ledger open on Tetsu's mat; Haru points at the circled line.
+  - **Haru:** Why would Gonzo write down a cat? A cat doesn't pay.
+  - **Tetsu:** Everything pays, Haru. Or is paid for.
+- *Shown (den, denki_bench):* Ginko turns to Denki's bench, where something metal clicks onto his whiskers.
+  - **Ginko:** That can wait. Mori's page gave us a keypad code.
+  - **Denki:** And I built a magnet! It pulls metal! Mostly my whiskers!
+- *Shown (koban, station_vent):* Establishing: Kurohama Police Station in the rain, lit windows, a vent low on the wall.
+- *Shown (koban, evidence_room):* The evidence room: rows of lockers, a keypad glowing green, a camera's red light turning.
+- *Shown (koban, mori_desk):* Mori at his desk, awake, coffee, a brand new notebook.
+
+### M38 Bathhouse Truce (about 24 s)
+
+**Premise:** Gonzo asks for a truce in the bathhouse boiler room. Nobody believes him. They go anyway.
+
+**Follows:** M35_outro (Haru at the vent mouth with twelve capsules; Denki: "The magnet worked!"). M36 and M37 are held back side jobs.
+
+**Bridge:** A few nights after the clan's big win. The Dobu-kai answer it not with teeth but with an offer.
+
+- *Shown (den, drain_exit):* A Dobu-kai envoy half in shadow at the den's drain exit, a pull-tab token in his paw. Ginko faces him.
+  - **dobu envoy:** Gonzo is tired of war. Boiler room. Tomorrow night. Bring the silver one.
+- *Shown (den, stove):* Miso snorts over her pot.
+  - **Obaa Miso:** A truce? From Gonzo? I would sooner trust a cat with my fish.
+- *Shown (den, tetsu_mat):* Tetsu turns the pull-tab token in his paw.
+  - **Tetsu:** When a winner asks for peace, ask what he is buying.
+  - **Ginko:** We go. We listen. We eat nothing they offer.
+- *Shown (sento, boiler_room):* Establishing: the bathhouse boiler room, fire glow, steam, pipes. In the far corner a big tabby yawns on a crate and closes its eyes.
+
+### M40 King of the Gutter (about 25 s)
+
+**Premise:** Gonzo calls Haru down to his flooded arena. If Haru does not go, Gonzo comes up.
+
+**Follows:** M38_trap and the end talk (Haru: "Truce with Gonzo. Never again.") after the escape. M39 is a held back side job.
+
+**Bridge:** Home after the trap. That same night, Gonzo's voice comes up the pipes.
+
+- *Shown (storm_drains, arena):* Establishing: the round overflow arena, black water churning round the ring, valves on the walls. On the pole, a huge silhouette with a pull-tab chain.
+  - **Gonzo:** Little courier! Come down to my water! Let's finish it!
+- *Shown (den, kitchen_pipe):* The den's pipe hums with the echo; candles shiver. Kobu clings to Haru.
+  - **Kobu:** Haru, is that him? He's so loud!
+- *Shown (den, tetsu_mat):* Tetsu and Haru.
+  - **Tetsu:** If you do not go down, he comes up. Through our floor.
+  - **Haru:** Then I go down. Someone has to teach him an inside voice.
+- *Shown (den, stove):* Miso, ladle up, voice cracking a little.
+  - **Obaa Miso:** Come back in one piece. And dry. Dry would be nice.
+
+## Chapter 5: Oath of the Gutter
+
+### M41 Sirens (about 19 s)
+
+**Premise:** Shiro wants Tetsu. Tonight, Mori and Kujo come for the whole den.
+
+**Follows:** CH4_end (Gonzo: "The cat wants the old man." Ginko: "Yes. Come. We go home."), the Chapter 4 complete card, then the Chapter 5 start card (Oath of the Gutter).
+
+**Bridge:** They get home to warn Tetsu. He takes it calmly, while above them the vans are already parking.
+
+- *Shown (den, tetsu_mat):* Haru, soaked from the arena, in front of Tetsu, who pours tea as if nothing is wrong.
+  - **Haru:** The cat wants you, Oyabun. Gonzo was paid to bring you.
+  - **Tetsu:** Then the cat can wait one more night. He has had practice.
+- *Shown (den, stove):* Miso at the pot, the whole clan around her.
+  - **Obaa Miso:** Nobody goes anywhere before supper. Not cats, not bosses.
+- *Shown (shotengai, ramen_noren):* Cut-away above: the arcade in heavy rain. Three white vans roll in with their lights off and stop outside Hotaru Ramen. Mori steps out beside a masked Kujo man and raises a hand.
+  - **Mori:** Shizuka ni. (Quietly.)
+- *Shown (den, hatch):* A thin white light slides across the den wall through the grate. Tetsu sets down his cup and looks up.
+
+### M43 Kujo Facility (about 22 s)
+
+**Premise:** The vans all go to one place. Karasu has found it.
+
+**Follows:** M41_caught (Tetsu is caged; Kobu: "Is Tetsu-san coming home?" Haru: "Yes. I promise."). M42 is a held back side job.
+
+**Bridge:** Three nights later. The clan has no home, only the space under the alley stairs. Kobu still asks.
+
+- *Shown (back_alley, stairs):* The clan huddled under the external stairs in the rain, the oath scroll wrapped in plastic beside them.
+  - **Obaa Miso:** Eat, little one. Tetsu would scold me if you got thin.
+  - **Kobu:** It's three nights now. Haru promised. Haru doesn't break promises.
+- *Shown (harbor, facility_gate):* Cut-away: a white van drives through the rain to a grey building by the harbor. Cold white light. The gate rolls shut.
+- *Shown (kujo_facility, tetsu_cage):* Cut-away inside: rows of cages under hard light. In one, an old grey rat sits very still, his haori gone, his cloudy eye open.
+- *Shown (back_alley, stairs):* A crow lands on the stair rail above them. Ginko looks up.
+  - **Ginko:** Karasu is back. Look at him. He found something.
+  - **Haru:** Something shiny, I hope. I'm out of shiny.
+
+### M44 Cages (about 18 s)
+
+**Premise:** Clan rats and Dobu-kai rats share the same cages. Tetsu wants every one of them opened.
+
+**Follows:** M43_outro (Tetsu in his cage: "The third wire is the master. Go quietly, Haru.").
+
+**Bridge:** The same moment: as Haru turns to go, the other cages speak up.
+
+- *Shown (kujo_facility, cage_room):* Haru passes the cage rows; a scarred Dobu-kai rat presses to his bars.
+  - **dobu grunt:** Courier. You're opening his cage. Open ours too.
+  - **Haru:** You ambushed me. Twice.
+  - **dobu grunt:** And Kujo won't ask which gang we're in.
+- *Shown (kujo_facility, cage_room):* Cut-away: a Kujo worker walks the rows with a clipboard, ticking cages, never looking down.
+- *Shown (kujo_facility, tetsu_cage):* Tetsu at his bars, quiet.
+  - **Tetsu:** Every cage, Haru. The gutter is the gutter.
+- *Shown (kujo_facility, security_office):* Establishing across the hall: the security office door, a cable bundle on the wall, a camera above it.
+
+### M46 Typhoon Warning (about 16 s)
+
+**Premise:** Tetsu is on the Kujo boat. If it clears the breakwater, he is gone.
+
+**Follows:** M44_empty (Tetsu's cage is empty; Ginko: "The Dobu-kai are ours tonight. Do not forget what that means."). M45 is a held back side job.
+
+**Bridge:** Straight on, the same storm: the freed rats lead Haru to the pier as the typhoon hits.
+
+- *Shown (harbor, dock_edge):* Establishing: the harbor in the typhoon, waves slapping the dock, floodlights swinging. A crane lifts a cage high over the Kujo boat.
+- *Shown (harbor, kujo_boat):* Kujo crew on the deck in rain gear, shouting over the wind.
+  - **kujo staff:** Isoge! Shuppatsu da! (Hurry! We are leaving!)
+- *Shown (harbor, container_maze):* Haru, Ginko and a soaked Dobu-kai rat pressed behind a container, wind howling past.
+  - **dobu grunt:** Your old rat. Top cage. They loaded him first.
+  - **Ginko:** When that boat clears the breakwater, he is gone.
+  - **Haru:** Then it doesn't clear the breakwater.
+
+### M49 White Cat, Red Neon (about 21 s)
+
+**Premise:** Shiro waits on the highest light in Kurohama. Tetsu walks to him alone.
+
+**Follows:** M46_tetsu (Tetsu leaves alone to face Shiro; Ginko: "He always was. Come. We follow."). M47 and M48 are held back side jobs. M49 already opens with M49_climb (the roof door); this intro plays before it.
+
+**Bridge:** The walk Ginko promised: through the typhoon to Kurosawa HQ, Tetsu ahead, Haru and Ginko behind. It ends at the foot of the building, so M49_climb's open roof door picks up.
+
+- *Shown (kurosawa_hq, genkan):* Establishing: the Kurosawa-gumi building in the typhoon, rain sideways, the huge red neon sign flickering on the roof. Tetsu, small and alone, walks up the flooded street to the genkan.
+  - **Tetsu:** The highest light in Kurohama. Of course he chose it.
+- *Shown (kurosawa_hq, office_tatami):* Cut-away, partial: a lit window on the second floor. A man's silhouette kneels at the kamidana and does not move. (Old Kurosawa. If the interior is not built, a painted still of the lit window from the street.)
+- *Shown (kurosawa_hq, roof_sign):* On the neon sign's frame, a white cat sits in the red glow, rain running off him, his bell stuffed silent.
+  - **Shiro:** Thirty years, old rat. I kept the bell quiet for you.
+- *Shown (kurosawa_hq, genkan):* Haru and Ginko soaked behind a planter across the street.
+  - **Ginko:** He is not hiding. He wants to be seen.
+  - **Haru:** Denki packed my thread-line twice. I checked it three times.
+
+### M50 Oath of the Gutter (about 21 s)
+
+**Premise:** The war is over. One easy run before the feast.
+
+**Follows:** M49_rescue (Shiro walks into the rain and leaves his bell; Tetsu: "Good. It means we are alive.").
+
+**Bridge:** The morning after. The storm is gone and the city is washed clean. At home, Miso has been waiting all night.
+
+- *Shown (shotengai, west_exit):* Establishing: dawn sun reaches into the arcade for the first time in the game. Puddles shine; a sweeper whistles as he works.
+  - **sweeper:** Ii tenki da na. (Nice weather, isn't it.)
+- *Shown (den, hatch):* Tetsu and Haru, soaked and bandaged, climb down the hatch. Miso waits with her hands on her hips.
+  - **Obaa Miso:** All night on a roof! In a typhoon! Both of you!
+  - **Tetsu:** We were very careful, Miso.
+  - **Obaa Miso:** Careful! Ha! Sit. Soup at sundown. Everyone. That is an order.
+- *Shown (den, spawn_nest):* Close: Haru's gold chain. Hanging from it now, a small brass bell stuffed with paper.
+- *Shown (den, hatch):* Ginko, the first sunlight on her silver fur.
+  - **Ginko:** Haru. One more run before you sleep.
+
+## Notes for staging (P7-354)
+
+- Every place and anchor is from `harness/data/regions.json`. Shots without lines are about 2.5 s; the others are timed from their lines.
+- Humans with no 3D model yet (the izakaya master, old Kurosawa) are only hands or a silhouette in a lit window.
+- M24 and M28 end on a shot in the past era, so the flashback opens on a match cut. M01 plays after CH1_intro and the Chapter 1 card; M49 plays before M49_climb.

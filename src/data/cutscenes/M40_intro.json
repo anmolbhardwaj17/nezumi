@@ -1,0 +1,118 @@
+{
+  "id": "M40_intro",
+  "mission": "M40",
+  "kind": "intro",
+  "title": "King of the Gutter",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "M38_trap and the end talk (Haru: \"Truce with Gonzo. Never again.\") after the escape. M39 is a held back side job.",
+  "bridge": "Home after the trap. That same night, Gonzo's voice comes up the pipes.",
+  "premise": "Gonzo calls Haru down to his flooded arena. If Haru does not go, Gonzo comes up.",
+  "region": "storm_drains",
+  "variant": {
+    "time": "night",
+    "weather": "storm",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 24.5,
+  "lines": [
+    {
+      "id": "vo_M40_intro_010",
+      "speaker": "gonzo",
+      "text": "Little courier! Come down to my water! Let's finish it!",
+      "direction": "booming, echoing up the pipes"
+    },
+    {
+      "id": "vo_M40_intro_020",
+      "speaker": "kobu",
+      "text": "Haru, is that him? He's so loud!",
+      "direction": "scared, squeaky"
+    },
+    {
+      "id": "vo_M40_intro_030",
+      "speaker": "tetsu",
+      "text": "If you do not go down, he comes up. Through our floor.",
+      "direction": "slow, plain"
+    },
+    {
+      "id": "vo_M40_intro_040",
+      "speaker": "haru",
+      "text": "Then I go down. Someone has to teach him an inside voice.",
+      "direction": "cocky, a little scared"
+    },
+    {
+      "id": "vo_M40_intro_050",
+      "speaker": "miso",
+      "text": "Come back in one piece. And dry. Dry would be nice.",
+      "direction": "scolding, then soft"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M40_intro_s1",
+      "place": {
+        "region": "storm_drains",
+        "anchor": "arena"
+      },
+      "framing": "Establishing: the round overflow arena, black water churning round the ring, valves on the walls. On the pole, a huge silhouette with a pull-tab chain.",
+      "onScreen": [
+        "gonzo (silhouette)"
+      ],
+      "duration": 4.8,
+      "lines": [
+        "vo_M40_intro_010"
+      ]
+    },
+    {
+      "id": "M40_intro_s2",
+      "place": {
+        "region": "den",
+        "anchor": "kitchen_pipe"
+      },
+      "framing": "The den's pipe hums with the echo; candles shiver. Kobu clings to Haru.",
+      "onScreen": [
+        "kobu",
+        "haru"
+      ],
+      "duration": 3.7,
+      "lines": [
+        "vo_M40_intro_020"
+      ]
+    },
+    {
+      "id": "M40_intro_s3",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Tetsu and Haru.",
+      "onScreen": [
+        "tetsu",
+        "haru"
+      ],
+      "duration": 10.8,
+      "lines": [
+        "vo_M40_intro_030",
+        "vo_M40_intro_040"
+      ]
+    },
+    {
+      "id": "M40_intro_s4",
+      "place": {
+        "region": "den",
+        "anchor": "stove"
+      },
+      "framing": "Miso, ladle up, voice cracking a little.",
+      "onScreen": [
+        "miso"
+      ],
+      "duration": 5.2,
+      "lines": [
+        "vo_M40_intro_050"
+      ]
+    }
+  ]
+}

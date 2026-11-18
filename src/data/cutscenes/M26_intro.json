@@ -1,0 +1,114 @@
+{
+  "id": "M26_intro",
+  "mission": "M26",
+  "kind": "intro",
+  "title": "Steam",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "M24_broth (Miso's Inari Broth; Tetsu: \"Go rest. The roof is still there tomorrow.\"). M25 is a held back side job.",
+  "bridge": "A few days on. The clan turns from the old story to the man in the present who is closing in.",
+  "premise": "Mori has twelve of the clan's capsules. Kurosawa and Tetsu both need to know what he has read.",
+  "region": "den",
+  "variant": {
+    "time": "night",
+    "weather": "clear",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 25.5,
+  "lines": [
+    {
+      "id": "vo_M26_intro_010",
+      "speaker": "ginko",
+      "text": "Mori has twelve of our capsules. Twelve messages Kurosawa thinks are lost.",
+      "direction": "precise, grim"
+    },
+    {
+      "id": "vo_M26_intro_020",
+      "speaker": "tetsu",
+      "text": "Kurosawa wants to know what Mori has read. So do I.",
+      "direction": "slow"
+    },
+    {
+      "id": "vo_M26_intro_030",
+      "speaker": "ginko",
+      "text": "He writes everything down. The notebook never leaves him.",
+      "direction": "dry"
+    },
+    {
+      "id": "vo_M26_intro_040",
+      "speaker": "haru",
+      "text": "Never? Not even in the bath?",
+      "direction": "joking"
+    },
+    {
+      "id": "vo_M26_intro_050",
+      "speaker": "ginko",
+      "text": "That is what you will find out.",
+      "direction": "a rare audible smile"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M26_intro_s1",
+      "place": {
+        "region": "koban",
+        "anchor": "mori_desk"
+      },
+      "framing": "Cut-away, show first: Mori at his desk late, writing in a small black notebook. Beside it, an evidence bag of brass capsules.",
+      "onScreen": [
+        "mori"
+      ],
+      "duration": 2.2
+    },
+    {
+      "id": "M26_intro_s2",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Ginko and Tetsu over the wall map.",
+      "onScreen": [
+        "ginko",
+        "tetsu"
+      ],
+      "duration": 10.4,
+      "lines": [
+        "vo_M26_intro_010",
+        "vo_M26_intro_020"
+      ]
+    },
+    {
+      "id": "M26_intro_s3",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Haru leans into the conversation.",
+      "onScreen": [
+        "ginko",
+        "haru"
+      ],
+      "duration": 10.7,
+      "lines": [
+        "vo_M26_intro_030",
+        "vo_M26_intro_040",
+        "vo_M26_intro_050"
+      ]
+    },
+    {
+      "id": "M26_intro_s4",
+      "place": {
+        "region": "sento",
+        "anchor": "entrance_shoes"
+      },
+      "framing": "Establishing: the Matsu-no-yu bathhouse at night, chimney steaming, noren swaying. Mori walks in with a towel on his shoulder and a small paper parcel that smells of fish.",
+      "onScreen": [
+        "mori"
+      ],
+      "duration": 2.2
+    }
+  ]
+}

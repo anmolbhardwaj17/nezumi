@@ -1,0 +1,110 @@
+{
+  "id": "M38_intro",
+  "mission": "M38",
+  "kind": "intro",
+  "title": "Bathhouse Truce",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "M35_outro (Haru at the vent mouth with twelve capsules; Denki: \"The magnet worked!\"). M36 and M37 are held back side jobs.",
+  "bridge": "A few nights after the clan's big win. The Dobu-kai answer it not with teeth but with an offer.",
+  "premise": "Gonzo asks for a truce in the bathhouse boiler room. Nobody believes him. They go anyway.",
+  "region": "den",
+  "variant": {
+    "time": "night",
+    "weather": "clear",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 23.5,
+  "lines": [
+    {
+      "id": "vo_M38_intro_010",
+      "speaker": "dobu_envoy",
+      "text": "Gonzo is tired of war. Boiler room. Tomorrow night. Bring the silver one.",
+      "direction": "rough, too polite"
+    },
+    {
+      "id": "vo_M38_intro_020",
+      "speaker": "miso",
+      "text": "A truce? From Gonzo? I would sooner trust a cat with my fish.",
+      "direction": "loud, scornful"
+    },
+    {
+      "id": "vo_M38_intro_030",
+      "speaker": "tetsu",
+      "text": "When a winner asks for peace, ask what he is buying.",
+      "direction": "slow"
+    },
+    {
+      "id": "vo_M38_intro_040",
+      "speaker": "ginko",
+      "text": "We go. We listen. We eat nothing they offer.",
+      "direction": "deadpan"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M38_intro_s1",
+      "place": {
+        "region": "den",
+        "anchor": "drain_exit"
+      },
+      "framing": "A Dobu-kai envoy half in shadow at the den's drain exit, a pull-tab token in his paw. Ginko faces him.",
+      "onScreen": [
+        "dobu_envoy",
+        "ginko"
+      ],
+      "duration": 6,
+      "lines": [
+        "vo_M38_intro_010"
+      ]
+    },
+    {
+      "id": "M38_intro_s2",
+      "place": {
+        "region": "den",
+        "anchor": "stove"
+      },
+      "framing": "Miso snorts over her pot.",
+      "onScreen": [
+        "miso"
+      ],
+      "duration": 6,
+      "lines": [
+        "vo_M38_intro_020"
+      ]
+    },
+    {
+      "id": "M38_intro_s3",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Tetsu turns the pull-tab token in his paw.",
+      "onScreen": [
+        "tetsu",
+        "ginko",
+        "haru"
+      ],
+      "duration": 9.3,
+      "lines": [
+        "vo_M38_intro_030",
+        "vo_M38_intro_040"
+      ]
+    },
+    {
+      "id": "M38_intro_s4",
+      "place": {
+        "region": "sento",
+        "anchor": "boiler_room"
+      },
+      "framing": "Establishing: the bathhouse boiler room, fire glow, steam, pipes. In the far corner a big tabby yawns on a crate and closes its eyes.",
+      "onScreen": [
+        "market_cat (asleep)"
+      ],
+      "duration": 2.2
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "id": "M09_intro",
+  "mission": "M09",
+  "kind": "intro",
+  "title": "The Watcher",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "M07_home (Kobu home and hugged; Kobu: \"I promise! Maybe!\"), then the den hub.",
+  "bridge": "A few calm nights after the rescue. The first sign of trouble is something that does not happen: a pickup.",
+  "premise": "A capsule was never collected from the drop. Haru must fetch it back before someone curious does.",
+  "region": "den",
+  "variant": {
+    "time": "night",
+    "weather": "heavy_rain",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 20.7,
+  "lines": [
+    {
+      "id": "vo_M09_intro_010",
+      "speaker": "ginko",
+      "text": "Last night's capsule is still in the coin return. Nobody came.",
+      "direction": "flat, a little tense"
+    },
+    {
+      "id": "vo_M09_intro_020",
+      "speaker": "tetsu",
+      "text": "Kurosawa's men are never late. Not in thirty years.",
+      "direction": "slow, uneasy"
+    },
+    {
+      "id": "vo_M09_intro_030",
+      "speaker": "haru",
+      "text": "Maybe he overslept. I oversleep.",
+      "direction": "light, trying to help"
+    },
+    {
+      "id": "vo_M09_intro_040",
+      "speaker": "ginko",
+      "text": "Bring it back before someone curious finds it.",
+      "direction": "quiet, firm"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M09_intro_s1",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Ginko kneels at Tetsu's mat with the night's board of runs; one is still unmarked.",
+      "onScreen": [
+        "ginko",
+        "tetsu"
+      ],
+      "duration": 9.3,
+      "lines": [
+        "vo_M09_intro_010",
+        "vo_M09_intro_020"
+      ]
+    },
+    {
+      "id": "M09_intro_s2",
+      "place": {
+        "region": "den",
+        "anchor": "spawn_nest"
+      },
+      "framing": "Haru, with Kobu riding on his back, leans in to listen.",
+      "onScreen": [
+        "haru",
+        "kobu"
+      ],
+      "duration": 2.9,
+      "lines": [
+        "vo_M09_intro_030"
+      ]
+    },
+    {
+      "id": "M09_intro_s3",
+      "place": {
+        "region": "shotengai",
+        "anchor": "drop_tobacco_machine"
+      },
+      "framing": "Establishing, heavy rain: the tobacco machine glowing alone at the end of the row, nobody near it, the coin return flap a little open.",
+      "onScreen": [],
+      "duration": 2.2
+    },
+    {
+      "id": "M09_intro_s4",
+      "place": {
+        "region": "shotengai",
+        "anchor": "koban_corner"
+      },
+      "framing": "Cut-away, partial: a man's long shadow stretches over the wet tiles. A flashlight clicks on and its beam slides along the shutters toward the machine. We do not see him (M09 shows his shoes and face).",
+      "onScreen": [
+        "mori (shadow and flashlight only)"
+      ],
+      "duration": 2.2
+    },
+    {
+      "id": "M09_intro_s5",
+      "place": {
+        "region": "den",
+        "anchor": "hatch"
+      },
+      "framing": "Ginko at the hatch, rain light on her fur.",
+      "onScreen": [
+        "ginko",
+        "haru"
+      ],
+      "duration": 4.1,
+      "lines": [
+        "vo_M09_intro_040"
+      ]
+    }
+  ]
+}

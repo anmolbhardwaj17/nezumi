@@ -3017,3 +3017,8 @@ Round 2 uses ElevenLabs Voice Design (v3 model `eleven_ttv_v3`), one prompt per 
 - Why: Anmol, "when the region changes, the phone lags, then it becomes heavy again". A stall under the held frame or the loading screen is not seen; the same stall in play is.
 
 - 2026-11-18: Partial work that is clearly better than before gets committed without asking, with the task kept open and marked PARTIAL in its notes (Anmol). Why: he prefers progress on main over work sitting in the tree.
+
+## 2026-11-18 P7-353 mission intros (writing)
+- Each core mission gets `src/data/cutscenes/<Mxx>_intro.json` with its lines inline (`lines`, ids `vo_<Mxx>_intro_010` up), plus `kind: "intro"`, `follows`, `bridge`, `premise`, `estSeconds`, and per shot `onScreen` (who is in it). Shots carry place and anchor (from regions.json) but no camera or actors yet: P7-354 stages them and wires the lines. Why: keeps the writing reviewable and the files valid for `validateCutscene` today.
+- M01 already has CH1_intro, and M49 already opens with M49_climb: both still get a short intro that plays between (M01 after the Chapter 1 card, M49 before the climb). M24 and M28 intros end on a past-era shot so the flashback opens on a match cut.
+- Story calls made: capsules reach the clan down the kitchen pipe under Kurosawa's seal (M04); Mori's name is said once early (M04) and Gonzo's once in M17, as hints; the den is empty after the raid, so the clan sleeps under the back alley stairs before M43; old Kurosawa appears only as a silhouette at his kamidana (M49); Shiro's silent bell hangs on Haru's chain in M50.

@@ -1,0 +1,113 @@
+{
+  "id": "M41_intro",
+  "mission": "M41",
+  "kind": "intro",
+  "title": "Sirens",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "CH4_end (Gonzo: \"The cat wants the old man.\" Ginko: \"Yes. Come. We go home.\"), the Chapter 4 complete card, then the Chapter 5 start card (Oath of the Gutter).",
+  "bridge": "They get home to warn Tetsu. He takes it calmly, while above them the vans are already parking.",
+  "premise": "Shiro wants Tetsu. Tonight, Mori and Kujo come for the whole den.",
+  "region": "den",
+  "variant": {
+    "time": "night",
+    "weather": "heavy_rain",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 19.1,
+  "lines": [
+    {
+      "id": "vo_M41_intro_010",
+      "speaker": "haru",
+      "text": "The cat wants you, Oyabun. Gonzo was paid to bring you.",
+      "direction": "urgent"
+    },
+    {
+      "id": "vo_M41_intro_020",
+      "speaker": "tetsu",
+      "text": "Then the cat can wait one more night. He has had practice.",
+      "direction": "calm, slow"
+    },
+    {
+      "id": "vo_M41_intro_030",
+      "speaker": "miso",
+      "text": "Nobody goes anywhere before supper. Not cats, not bosses.",
+      "direction": "loud, warm"
+    },
+    {
+      "id": "vo_M41_intro_040",
+      "speaker": "mori",
+      "text": "Shizuka ni.",
+      "direction": "low, an order",
+      "romaji": "Shizuka ni.",
+      "meaning": "Quietly."
+    }
+  ],
+  "shots": [
+    {
+      "id": "M41_intro_s1",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Haru, soaked from the arena, in front of Tetsu, who pours tea as if nothing is wrong.",
+      "onScreen": [
+        "haru",
+        "tetsu",
+        "ginko"
+      ],
+      "duration": 10.4,
+      "lines": [
+        "vo_M41_intro_010",
+        "vo_M41_intro_020"
+      ]
+    },
+    {
+      "id": "M41_intro_s2",
+      "place": {
+        "region": "den",
+        "anchor": "stove"
+      },
+      "framing": "Miso at the pot, the whole clan around her.",
+      "onScreen": [
+        "miso",
+        "kobu"
+      ],
+      "duration": 4.5,
+      "lines": [
+        "vo_M41_intro_030"
+      ]
+    },
+    {
+      "id": "M41_intro_s3",
+      "place": {
+        "region": "shotengai",
+        "anchor": "ramen_noren"
+      },
+      "framing": "Cut-away above: the arcade in heavy rain. Three white vans roll in with their lights off and stop outside Hotaru Ramen. Mori steps out beside a masked Kujo man and raises a hand.",
+      "onScreen": [
+        "mori",
+        "kujo_staff"
+      ],
+      "duration": 2,
+      "lines": [
+        "vo_M41_intro_040"
+      ]
+    },
+    {
+      "id": "M41_intro_s4",
+      "place": {
+        "region": "den",
+        "anchor": "hatch"
+      },
+      "framing": "A thin white light slides across the den wall through the grate. Tetsu sets down his cup and looks up.",
+      "onScreen": [
+        "tetsu"
+      ],
+      "duration": 2.2
+    }
+  ]
+}

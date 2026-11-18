@@ -1,0 +1,108 @@
+{
+  "id": "M49_intro",
+  "mission": "M49",
+  "kind": "intro",
+  "title": "White Cat, Red Neon",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "M46_tetsu (Tetsu leaves alone to face Shiro; Ginko: \"He always was. Come. We follow.\"). M47 and M48 are held back side jobs. M49 already opens with M49_climb (the roof door); this intro plays before it.",
+  "bridge": "The walk Ginko promised: through the typhoon to Kurosawa HQ, Tetsu ahead, Haru and Ginko behind. It ends at the foot of the building, so M49_climb's open roof door picks up.",
+  "premise": "Shiro waits on the highest light in Kurohama. Tetsu walks to him alone.",
+  "region": "kurosawa_hq",
+  "variant": {
+    "time": "night",
+    "weather": "storm",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 21.1,
+  "lines": [
+    {
+      "id": "vo_M49_intro_010",
+      "speaker": "tetsu",
+      "text": "The highest light in Kurohama. Of course he chose it.",
+      "direction": "to himself, slow"
+    },
+    {
+      "id": "vo_M49_intro_020",
+      "speaker": "shiro",
+      "text": "Thirty years, old rat. I kept the bell quiet for you.",
+      "direction": "soft, cold, unhurried"
+    },
+    {
+      "id": "vo_M49_intro_030",
+      "speaker": "ginko",
+      "text": "He is not hiding. He wants to be seen.",
+      "direction": "low"
+    },
+    {
+      "id": "vo_M49_intro_040",
+      "speaker": "haru",
+      "text": "Denki packed my thread-line twice. I checked it three times.",
+      "direction": "nervous, joking"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M49_intro_s1",
+      "place": {
+        "region": "kurosawa_hq",
+        "anchor": "genkan"
+      },
+      "framing": "Establishing: the Kurosawa-gumi building in the typhoon, rain sideways, the huge red neon sign flickering on the roof. Tetsu, small and alone, walks up the flooded street to the genkan.",
+      "onScreen": [
+        "tetsu"
+      ],
+      "duration": 4.8,
+      "lines": [
+        "vo_M49_intro_010"
+      ]
+    },
+    {
+      "id": "M49_intro_s2",
+      "place": {
+        "region": "kurosawa_hq",
+        "anchor": "office_tatami"
+      },
+      "framing": "Cut-away, partial: a lit window on the second floor. A man's silhouette kneels at the kamidana and does not move. (Old Kurosawa. If the interior is not built, a painted still of the lit window from the street.)",
+      "onScreen": [
+        "kurosawa (silhouette only)"
+      ],
+      "duration": 2.2
+    },
+    {
+      "id": "M49_intro_s3",
+      "place": {
+        "region": "kurosawa_hq",
+        "anchor": "roof_sign"
+      },
+      "framing": "On the neon sign's frame, a white cat sits in the red glow, rain running off him, his bell stuffed silent.",
+      "onScreen": [
+        "shiro"
+      ],
+      "duration": 5.2,
+      "lines": [
+        "vo_M49_intro_020"
+      ]
+    },
+    {
+      "id": "M49_intro_s4",
+      "place": {
+        "region": "kurosawa_hq",
+        "anchor": "genkan"
+      },
+      "framing": "Haru and Ginko soaked behind a planter across the street.",
+      "onScreen": [
+        "ginko",
+        "haru"
+      ],
+      "duration": 8.9,
+      "lines": [
+        "vo_M49_intro_030",
+        "vo_M49_intro_040"
+      ]
+    }
+  ]
+}

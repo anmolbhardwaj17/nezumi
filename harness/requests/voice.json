@@ -20775,6 +20775,1070 @@
       "direction": "whispered, through teeth",
       "mission": "M49",
       "updated": "2026-11-08T22:15:19.298Z"
+    },
+    {
+      "id": "vo_M01_intro_010",
+      "speaker": "tetsu",
+      "text": "That one. The boy who talks in his sleep.",
+      "direction": "slow, low, a little amused",
+      "mission": "M01",
+      "updated": "2026-11-18T16:20:35.311Z"
+    },
+    {
+      "id": "vo_M01_intro_020",
+      "speaker": "ginko",
+      "text": "He snores too, Oyabun. And he eats for three.",
+      "direction": "deadpan",
+      "mission": "M01",
+      "updated": "2026-11-18T16:20:35.346Z"
+    },
+    {
+      "id": "vo_M01_intro_030",
+      "speaker": "tetsu",
+      "text": "So did I. Wake him. See if his feet are quieter than his mouth.",
+      "direction": "warm, slow, a smile under it",
+      "mission": "M01",
+      "updated": "2026-11-18T16:20:35.381Z"
+    },
+    {
+      "id": "vo_M01_intro_040",
+      "speaker": "ginko",
+      "text": "I will not tell him it is a test.",
+      "direction": "dry, quiet, a hint of fun",
+      "mission": "M01",
+      "updated": "2026-11-18T16:20:35.416Z"
+    },
+    {
+      "id": "vo_M02_intro_010",
+      "speaker": "tetsu",
+      "text": "So. Ginko says you are quiet. Ginko says nothing nice about anyone.",
+      "direction": "slow, gravelly, amused",
+      "mission": "M02",
+      "updated": "2026-11-18T16:20:35.452Z"
+    },
+    {
+      "id": "vo_M02_intro_020",
+      "speaker": "haru",
+      "text": "Thank you, Oyabun. I think?",
+      "direction": "nervous laugh",
+      "mission": "M02",
+      "updated": "2026-11-18T16:20:35.489Z"
+    },
+    {
+      "id": "vo_M02_intro_030",
+      "speaker": "miso",
+      "text": "Quiet is nice. Full is nicer. My pantry has three crumbs and a button!",
+      "direction": "loud, scolding, comic",
+      "mission": "M02",
+      "updated": "2026-11-18T16:20:35.526Z"
+    },
+    {
+      "id": "vo_M02_intro_040",
+      "speaker": "tetsu",
+      "text": "Up there, a man throws away a feast every night. Bring some home.",
+      "direction": "slow, plain, the first order",
+      "mission": "M02",
+      "updated": "2026-11-18T16:20:35.562Z"
+    },
+    {
+      "id": "vo_M04_intro_010",
+      "speaker": "ginko",
+      "text": "It came down the kitchen pipe. Kurosawa's seal. Still warm.",
+      "direction": "cool, low",
+      "mission": "M04",
+      "updated": "2026-11-18T16:20:35.596Z"
+    },
+    {
+      "id": "vo_M04_intro_020",
+      "speaker": "haru",
+      "text": "Warm? Who carries a message in their pocket?",
+      "direction": "mouth full, curious",
+      "mission": "M04",
+      "updated": "2026-11-18T16:20:35.631Z"
+    },
+    {
+      "id": "vo_M04_intro_030",
+      "speaker": "tetsu",
+      "text": "Men who cannot trust a phone. Mori listens to every line in Kurohama.",
+      "direction": "slow; the name Mori said once, quietly",
+      "mission": "M04",
+      "updated": "2026-11-18T16:20:35.667Z"
+    },
+    {
+      "id": "vo_M04_intro_040",
+      "speaker": "ginko",
+      "text": "The tobacco machine. Coin return. Someone empties it before dawn.",
+      "direction": "precise, over the picture",
+      "mission": "M04",
+      "updated": "2026-11-18T16:20:35.702Z"
+    },
+    {
+      "id": "vo_M04_intro_050",
+      "speaker": "miso",
+      "text": "And he comes home dry, or I scold all of you!",
+      "direction": "loud, fond",
+      "mission": "M04",
+      "updated": "2026-11-18T16:20:35.737Z"
+    },
+    {
+      "id": "vo_M05_intro_010",
+      "speaker": "miso",
+      "text": "Four nights! Denki has not come home in four nights!",
+      "direction": "loud, worried",
+      "mission": "M05",
+      "updated": "2026-11-18T16:20:35.772Z"
+    },
+    {
+      "id": "vo_M05_intro_020",
+      "speaker": "ginko",
+      "text": "He does this. He finds a wire and forgets he has a stomach.",
+      "direction": "deadpan",
+      "mission": "M05",
+      "updated": "2026-11-18T16:20:35.810Z"
+    },
+    {
+      "id": "vo_M05_intro_030",
+      "speaker": "denki",
+      "text": "Ow. Ow! Okay. That one was on purpose.",
+      "direction": "heard inside the vent, fast, squeaky",
+      "mission": "M05",
+      "updated": "2026-11-18T16:20:35.847Z"
+    },
+    {
+      "id": "vo_M05_intro_040",
+      "speaker": "ginko",
+      "text": "Find him. Tell him Obaa is cooking. That always works.",
+      "direction": "dry, over the picture",
+      "mission": "M05",
+      "updated": "2026-11-18T16:20:35.882Z"
+    },
+    {
+      "id": "vo_M07_intro_010",
+      "speaker": "kobu",
+      "text": "Haru brings food home. I can bring food home too.",
+      "direction": "whispered, proud",
+      "mission": "M07",
+      "updated": "2026-11-18T16:20:35.916Z"
+    },
+    {
+      "id": "vo_M07_intro_020",
+      "speaker": "kobu",
+      "text": "Just one noodle. One big runner noodle.",
+      "direction": "whispered, giggly",
+      "mission": "M07",
+      "updated": "2026-11-18T16:20:35.951Z"
+    },
+    {
+      "id": "vo_M07_intro_030",
+      "speaker": "night_cook",
+      "text": "Kondo koso.",
+      "direction": "muttered, pleased with himself",
+      "mission": "M07",
+      "updated": "2026-11-18T16:20:35.986Z"
+    },
+    {
+      "id": "vo_M07_intro_040",
+      "speaker": "haru",
+      "text": "Whiskers dry, as ordered. Mostly. Why is everyone awake?",
+      "direction": "cheeky, then unsure",
+      "mission": "M07",
+      "updated": "2026-11-18T16:20:36.021Z"
+    },
+    {
+      "id": "vo_M07_intro_050",
+      "speaker": "miso",
+      "text": "Kobu? Kobu! Where is my little one?",
+      "direction": "rising panic",
+      "mission": "M07",
+      "updated": "2026-11-18T16:20:36.055Z"
+    },
+    {
+      "id": "vo_M09_intro_010",
+      "speaker": "ginko",
+      "text": "Last night's capsule is still in the coin return. Nobody came.",
+      "direction": "flat, a little tense",
+      "mission": "M09",
+      "updated": "2026-11-18T16:20:36.089Z"
+    },
+    {
+      "id": "vo_M09_intro_020",
+      "speaker": "tetsu",
+      "text": "Kurosawa's men are never late. Not in thirty years.",
+      "direction": "slow, uneasy",
+      "mission": "M09",
+      "updated": "2026-11-18T16:20:36.124Z"
+    },
+    {
+      "id": "vo_M09_intro_030",
+      "speaker": "haru",
+      "text": "Maybe he overslept. I oversleep.",
+      "direction": "light, trying to help",
+      "mission": "M09",
+      "updated": "2026-11-18T16:20:36.159Z"
+    },
+    {
+      "id": "vo_M09_intro_040",
+      "speaker": "ginko",
+      "text": "Bring it back before someone curious finds it.",
+      "direction": "quiet, firm",
+      "mission": "M09",
+      "updated": "2026-11-18T16:20:36.192Z"
+    },
+    {
+      "id": "vo_M10_intro_010",
+      "speaker": "tetsu",
+      "text": "A man with a flashlight. And a runner he did not see.",
+      "direction": "slow, thinking aloud",
+      "mission": "M10",
+      "updated": "2026-11-18T16:20:36.226Z"
+    },
+    {
+      "id": "vo_M10_intro_020",
+      "speaker": "ginko",
+      "text": "He is close, Oyabun. Closer every week.",
+      "direction": "low",
+      "mission": "M10",
+      "updated": "2026-11-18T16:20:36.261Z"
+    },
+    {
+      "id": "vo_M10_intro_030",
+      "speaker": "tetsu",
+      "text": "Then the clan needs sworn paws. Not borrowed ones.",
+      "direction": "decided, warm",
+      "mission": "M10",
+      "updated": "2026-11-18T16:20:36.295Z"
+    },
+    {
+      "id": "vo_M10_intro_040",
+      "speaker": "miso",
+      "text": "A ceremony? Tonight? I have no rice ready!",
+      "direction": "flustered, loud",
+      "mission": "M10",
+      "updated": "2026-11-18T16:20:36.329Z"
+    },
+    {
+      "id": "vo_M10_intro_050",
+      "speaker": "miso",
+      "text": "I have rice ready. I always have rice ready.",
+      "direction": "calm again, proud",
+      "mission": "M10",
+      "updated": "2026-11-18T16:20:36.363Z"
+    },
+    {
+      "id": "vo_M11_intro_010",
+      "speaker": "tetsu",
+      "text": "Kurosawa liked your runs. Now he trusts us with his money house.",
+      "direction": "slow, proud",
+      "mission": "M11",
+      "updated": "2026-11-18T16:20:36.398Z"
+    },
+    {
+      "id": "vo_M11_intro_020",
+      "speaker": "bagman",
+      "text": "Ichi, ni, san...",
+      "direction": "counting under his breath",
+      "mission": "M11",
+      "updated": "2026-11-18T16:20:36.432Z"
+    },
+    {
+      "id": "vo_M11_intro_030",
+      "speaker": "haru",
+      "text": "A courier with a chain. Do I get a bigger capsule?",
+      "direction": "cocky",
+      "mission": "M11",
+      "updated": "2026-11-18T16:20:36.466Z"
+    },
+    {
+      "id": "vo_M11_intro_040",
+      "speaker": "ginko",
+      "text": "You get a louder building. Tuck the chain in. It shines.",
+      "direction": "deadpan",
+      "mission": "M11",
+      "updated": "2026-11-18T16:20:36.502Z"
+    },
+    {
+      "id": "vo_M16_intro_010",
+      "speaker": "kujo_staff",
+      "text": "Koko da.",
+      "direction": "flat, businesslike",
+      "mission": "M16",
+      "updated": "2026-11-18T16:20:36.536Z"
+    },
+    {
+      "id": "vo_M16_intro_020",
+      "speaker": "denki",
+      "text": "Vans! In the alley! With a picture of a rat with a line through it!",
+      "direction": "very fast, out of breath",
+      "mission": "M16",
+      "updated": "2026-11-18T16:20:36.570Z"
+    },
+    {
+      "id": "vo_M16_intro_030",
+      "speaker": "denki",
+      "text": "That is us! That is a picture of us!",
+      "direction": "squeaky, outraged",
+      "mission": "M16",
+      "updated": "2026-11-18T16:20:36.604Z"
+    },
+    {
+      "id": "vo_M16_intro_040",
+      "speaker": "tetsu",
+      "text": "The pups' nest is in that alley. Four of them. Asleep.",
+      "direction": "slow, very quiet",
+      "mission": "M16",
+      "updated": "2026-11-18T16:20:36.638Z"
+    },
+    {
+      "id": "vo_M16_intro_050",
+      "speaker": "miso",
+      "text": "Then why is everyone standing? Go! Go, go!",
+      "direction": "loud",
+      "mission": "M16",
+      "updated": "2026-11-18T16:20:36.673Z"
+    },
+    {
+      "id": "vo_M17_intro_010",
+      "speaker": "dobu_grunt",
+      "text": "That's him. The small one. Gold chain.",
+      "direction": "rough, low",
+      "mission": "M17",
+      "updated": "2026-11-18T16:20:36.707Z"
+    },
+    {
+      "id": "vo_M17_intro_020",
+      "speaker": "dobu_lieutenant",
+      "text": "Follow him. Don't touch. Gonzo wants to know where they eat.",
+      "direction": "calm, heavy; the name Gonzo said once",
+      "mission": "M17",
+      "updated": "2026-11-18T16:20:36.742Z"
+    },
+    {
+      "id": "vo_M17_intro_030",
+      "speaker": "haru",
+      "text": "Back before the soup gets cold, Obaa.",
+      "direction": "cheerful",
+      "mission": "M17",
+      "updated": "2026-11-18T16:20:36.777Z"
+    },
+    {
+      "id": "vo_M17_intro_040",
+      "speaker": "miso",
+      "text": "My soup is never cold. Your excuses are.",
+      "direction": "scolding, fond",
+      "mission": "M17",
+      "updated": "2026-11-18T16:20:36.812Z"
+    },
+    {
+      "id": "vo_M18_intro_010",
+      "speaker": "ginko",
+      "text": "They watch the streets now, Oyabun.",
+      "direction": "low, controlled",
+      "mission": "M18",
+      "updated": "2026-11-18T16:20:36.847Z"
+    },
+    {
+      "id": "vo_M18_intro_020",
+      "speaker": "tetsu",
+      "text": "Then we stop using the streets.",
+      "direction": "slow, simple",
+      "mission": "M18",
+      "updated": "2026-11-18T16:20:36.880Z"
+    },
+    {
+      "id": "vo_M18_intro_030",
+      "speaker": "denki",
+      "text": "Up! Over! A hook and a line! I have drawings!",
+      "direction": "fast, thrilled",
+      "mission": "M18",
+      "updated": "2026-11-18T16:20:36.915Z"
+    },
+    {
+      "id": "vo_M18_intro_040",
+      "speaker": "haru",
+      "text": "Denki, these drawings are on a napkin.",
+      "direction": "dry",
+      "mission": "M18",
+      "updated": "2026-11-18T16:20:36.949Z"
+    },
+    {
+      "id": "vo_M18_intro_050",
+      "speaker": "denki",
+      "text": "A very technical napkin!",
+      "direction": "offended, squeaky",
+      "mission": "M18",
+      "updated": "2026-11-18T16:20:36.984Z"
+    },
+    {
+      "id": "vo_M20_intro_010",
+      "speaker": "tetsu",
+      "text": "The Golden Dragon again. Same hour. Same route.",
+      "direction": "slow, uneasy",
+      "mission": "M20",
+      "updated": "2026-11-18T16:20:37.018Z"
+    },
+    {
+      "id": "vo_M20_intro_020",
+      "speaker": "ginko",
+      "text": "Kurosawa asked for it. He pays for habits.",
+      "direction": "flat",
+      "mission": "M20",
+      "updated": "2026-11-18T16:20:37.052Z"
+    },
+    {
+      "id": "vo_M20_intro_030",
+      "speaker": "tetsu",
+      "text": "Habits are the first thing a hunter learns.",
+      "direction": "quiet, heavy",
+      "mission": "M20",
+      "updated": "2026-11-18T16:20:37.088Z"
+    },
+    {
+      "id": "vo_M20_intro_040",
+      "speaker": "haru",
+      "text": "Obaa's hachimaki. For luck. I'm covered.",
+      "direction": "cocky, cheerful",
+      "mission": "M20",
+      "updated": "2026-11-18T16:20:37.122Z"
+    },
+    {
+      "id": "vo_M22_intro_010",
+      "speaker": "tetsu",
+      "text": "The gutters belong to him now. He said that?",
+      "direction": "slow, almost amused",
+      "mission": "M22",
+      "updated": "2026-11-18T16:20:37.156Z"
+    },
+    {
+      "id": "vo_M22_intro_020",
+      "speaker": "haru",
+      "text": "Word for word. Gold tooth and all.",
+      "direction": "tired, bitter",
+      "mission": "M22",
+      "updated": "2026-11-18T16:20:37.191Z"
+    },
+    {
+      "id": "vo_M22_intro_030",
+      "speaker": "tetsu",
+      "text": "Gonzo always loved a speech. Kurosawa will not love a lost capsule.",
+      "direction": "dry, heavy",
+      "mission": "M22",
+      "updated": "2026-11-18T16:20:37.226Z"
+    },
+    {
+      "id": "vo_M22_intro_040",
+      "speaker": "ginko",
+      "text": "Someone saw where it went. A bird on the roofs sees everything.",
+      "direction": "cool, certain",
+      "mission": "M22",
+      "updated": "2026-11-18T16:20:37.262Z"
+    },
+    {
+      "id": "vo_M22_intro_050",
+      "speaker": "miso",
+      "text": "Daylight? Up there? Take a hat! Rats burn!",
+      "direction": "loud, worried",
+      "mission": "M22",
+      "updated": "2026-11-18T16:20:37.296Z"
+    },
+    {
+      "id": "vo_M23_intro_010",
+      "speaker": "priest",
+      "text": "Kiri ga koi na.",
+      "direction": "old, mild, to himself",
+      "mission": "M23",
+      "updated": "2026-11-18T16:20:37.331Z"
+    },
+    {
+      "id": "vo_M23_intro_020",
+      "speaker": "haru",
+      "text": "\"Except one.\" One what? He just flew off!",
+      "direction": "indignant",
+      "mission": "M23",
+      "updated": "2026-11-18T16:20:37.367Z"
+    },
+    {
+      "id": "vo_M23_intro_030",
+      "speaker": "ginko",
+      "text": "Crows love leaving things unsaid. Walk softly.",
+      "direction": "dry",
+      "mission": "M23",
+      "updated": "2026-11-18T16:20:37.401Z"
+    },
+    {
+      "id": "vo_M24_intro_010",
+      "speaker": "haru",
+      "text": "A white cat, Oyabun. Bobbed tail. He didn't chase. He waited.",
+      "direction": "fast, shaken",
+      "mission": "M24",
+      "updated": "2026-11-18T16:20:37.436Z"
+    },
+    {
+      "id": "vo_M24_intro_020",
+      "speaker": "tetsu",
+      "text": "A bell. Did he wear a bell?",
+      "direction": "very quiet, after a long pause",
+      "mission": "M24",
+      "updated": "2026-11-18T16:20:37.470Z"
+    },
+    {
+      "id": "vo_M24_intro_030",
+      "speaker": "haru",
+      "text": "A red collar. The bell was stuffed with paper. Silent.",
+      "direction": "puzzled",
+      "mission": "M24",
+      "updated": "2026-11-18T16:20:37.504Z"
+    },
+    {
+      "id": "vo_M24_intro_040",
+      "speaker": "tetsu",
+      "text": "Miso. The kettle. This one is long.",
+      "direction": "slow, tired",
+      "mission": "M24",
+      "updated": "2026-11-18T16:20:37.538Z"
+    },
+    {
+      "id": "vo_M24_intro_050",
+      "speaker": "kobu",
+      "text": "Is it a scary one? I like scary ones.",
+      "direction": "squeaky, eager",
+      "mission": "M24",
+      "updated": "2026-11-18T16:20:37.572Z"
+    },
+    {
+      "id": "vo_M26_intro_010",
+      "speaker": "ginko",
+      "text": "Mori has twelve of our capsules. Twelve messages Kurosawa thinks are lost.",
+      "direction": "precise, grim",
+      "mission": "M26",
+      "updated": "2026-11-18T16:20:37.609Z"
+    },
+    {
+      "id": "vo_M26_intro_020",
+      "speaker": "tetsu",
+      "text": "Kurosawa wants to know what Mori has read. So do I.",
+      "direction": "slow",
+      "mission": "M26",
+      "updated": "2026-11-18T16:20:37.643Z"
+    },
+    {
+      "id": "vo_M26_intro_030",
+      "speaker": "ginko",
+      "text": "He writes everything down. The notebook never leaves him.",
+      "direction": "dry",
+      "mission": "M26",
+      "updated": "2026-11-18T16:20:37.676Z"
+    },
+    {
+      "id": "vo_M26_intro_040",
+      "speaker": "haru",
+      "text": "Never? Not even in the bath?",
+      "direction": "joking",
+      "mission": "M26",
+      "updated": "2026-11-18T16:20:37.712Z"
+    },
+    {
+      "id": "vo_M26_intro_050",
+      "speaker": "ginko",
+      "text": "That is what you will find out.",
+      "direction": "a rare audible smile",
+      "mission": "M26",
+      "updated": "2026-11-18T16:20:37.747Z"
+    },
+    {
+      "id": "vo_M27_intro_010",
+      "speaker": "ginko",
+      "text": "One letter, over and over. \"S fed.\" \"S at the window.\"",
+      "direction": "reading, low",
+      "mission": "M27",
+      "updated": "2026-11-18T16:20:37.781Z"
+    },
+    {
+      "id": "vo_M27_intro_020",
+      "speaker": "denki",
+      "text": "S for sushi! S for spaghetti! S for... scary?",
+      "direction": "fast, the last word small",
+      "mission": "M27",
+      "updated": "2026-11-18T16:20:37.816Z"
+    },
+    {
+      "id": "vo_M27_intro_030",
+      "speaker": "ginko",
+      "text": "Mori goes home at dusk. Whoever S is, they live there.",
+      "direction": "cool",
+      "mission": "M27",
+      "updated": "2026-11-18T16:20:37.851Z"
+    },
+    {
+      "id": "vo_M27_intro_040",
+      "speaker": "haru",
+      "text": "So I walk him home. Like a very quiet date.",
+      "direction": "cheeky",
+      "mission": "M27",
+      "updated": "2026-11-18T16:20:37.886Z"
+    },
+    {
+      "id": "vo_M27_intro_050",
+      "speaker": "mori",
+      "text": "Osaki ni.",
+      "direction": "polite, tired",
+      "mission": "M27",
+      "updated": "2026-11-18T16:20:37.920Z"
+    },
+    {
+      "id": "vo_M28_intro_010",
+      "speaker": "haru",
+      "text": "Mori held the cat like family, Oyabun. He called him Shiro.",
+      "direction": "quiet, careful",
+      "mission": "M28",
+      "updated": "2026-11-18T16:20:37.956Z"
+    },
+    {
+      "id": "vo_M28_intro_020",
+      "speaker": "tetsu",
+      "text": "Then he lived. All these years, he lived.",
+      "direction": "barely above a whisper",
+      "mission": "M28",
+      "updated": "2026-11-18T16:20:37.993Z"
+    },
+    {
+      "id": "vo_M28_intro_030",
+      "speaker": "miso",
+      "text": "You told the boy \"another night.\" This is another night.",
+      "direction": "soft, firm, no scolding",
+      "mission": "M28",
+      "updated": "2026-11-18T16:20:38.028Z"
+    },
+    {
+      "id": "vo_M28_intro_040",
+      "speaker": "tetsu",
+      "text": "It was a storm like this one. Sit close.",
+      "direction": "slow, low",
+      "mission": "M28",
+      "updated": "2026-11-18T16:20:38.063Z"
+    },
+    {
+      "id": "vo_M28_intro_050",
+      "speaker": "kobu",
+      "text": "I'm asleep. Keep going.",
+      "direction": "whispered, obviously awake",
+      "mission": "M28",
+      "updated": "2026-11-18T16:20:38.097Z"
+    },
+    {
+      "id": "vo_M30_intro_010",
+      "speaker": "kobu",
+      "text": "Haru... is the white cat bad? Or just sad?",
+      "direction": "small, sleepy",
+      "mission": "M30",
+      "updated": "2026-11-18T16:20:38.131Z"
+    },
+    {
+      "id": "vo_M30_intro_020",
+      "speaker": "haru",
+      "text": "I don't know yet, Kobu. Maybe both.",
+      "direction": "gentle",
+      "mission": "M30",
+      "updated": "2026-11-18T16:20:38.165Z"
+    },
+    {
+      "id": "vo_M30_intro_030",
+      "speaker": "ginko",
+      "text": "Karasu left this at the hatch. A crow does not come down for nothing.",
+      "direction": "cool",
+      "mission": "M30",
+      "updated": "2026-11-18T16:20:38.199Z"
+    },
+    {
+      "id": "vo_M30_intro_040",
+      "speaker": "ginko",
+      "text": "Rooftops. Tonight. Bring your fastest feet.",
+      "direction": "dry",
+      "mission": "M30",
+      "updated": "2026-11-18T16:20:38.234Z"
+    },
+    {
+      "id": "vo_M31_intro_010",
+      "speaker": "haru",
+      "text": "He said... tell Tetsu I remember the flood.",
+      "direction": "careful, low",
+      "mission": "M31",
+      "updated": "2026-11-18T16:20:38.270Z"
+    },
+    {
+      "id": "vo_M31_intro_020",
+      "speaker": "tetsu",
+      "text": "So do I. Every night it rains.",
+      "direction": "slow, after a pause",
+      "mission": "M31",
+      "updated": "2026-11-18T16:20:38.306Z"
+    },
+    {
+      "id": "vo_M31_intro_030",
+      "speaker": "ginko",
+      "text": "Kurosawa has asked twice for his lost message. A third time, he finds other rats.",
+      "direction": "precise",
+      "mission": "M31",
+      "updated": "2026-11-18T16:20:38.339Z"
+    },
+    {
+      "id": "vo_M31_intro_040",
+      "speaker": "tetsu",
+      "text": "Then fetch it. From under Gonzo's nose.",
+      "direction": "firm",
+      "mission": "M31",
+      "updated": "2026-11-18T16:20:38.374Z"
+    },
+    {
+      "id": "vo_M31_intro_050",
+      "speaker": "miso",
+      "text": "In that black water? Eat first. Two bowls. No arguing.",
+      "direction": "scolding, loving",
+      "mission": "M31",
+      "updated": "2026-11-18T16:20:38.408Z"
+    },
+    {
+      "id": "vo_M33_intro_010",
+      "speaker": "ginko",
+      "text": "Lamps, towers, a hundred grunts. Gutter rats are not that rich.",
+      "direction": "thinking aloud",
+      "mission": "M33",
+      "updated": "2026-11-18T16:20:38.445Z"
+    },
+    {
+      "id": "vo_M33_intro_020",
+      "speaker": "tetsu",
+      "text": "Someone pays Gonzo. And Gonzo writes down everything he is paid.",
+      "direction": "slow",
+      "mission": "M33",
+      "updated": "2026-11-18T16:20:38.478Z"
+    },
+    {
+      "id": "vo_M33_intro_030",
+      "speaker": "gonzo",
+      "text": "Fish. Thursdays. Always fish.",
+      "direction": "murmured, deep, to himself",
+      "mission": "M33",
+      "updated": "2026-11-18T16:20:38.513Z"
+    },
+    {
+      "id": "vo_M33_intro_040",
+      "speaker": "haru",
+      "text": "A gutter boss with a book. Can he even read?",
+      "direction": "cheeky",
+      "mission": "M33",
+      "updated": "2026-11-18T16:20:38.548Z"
+    },
+    {
+      "id": "vo_M33_intro_050",
+      "speaker": "ginko",
+      "text": "Bring it home. We will read it for him.",
+      "direction": "dry",
+      "mission": "M33",
+      "updated": "2026-11-18T16:20:38.584Z"
+    },
+    {
+      "id": "vo_M35_intro_010",
+      "speaker": "haru",
+      "text": "Why would Gonzo write down a cat? A cat doesn't pay.",
+      "direction": "puzzled",
+      "mission": "M35",
+      "updated": "2026-11-18T16:20:38.620Z"
+    },
+    {
+      "id": "vo_M35_intro_020",
+      "speaker": "tetsu",
+      "text": "Everything pays, Haru. Or is paid for.",
+      "direction": "slow, closing the subject",
+      "mission": "M35",
+      "updated": "2026-11-18T16:20:38.657Z"
+    },
+    {
+      "id": "vo_M35_intro_030",
+      "speaker": "ginko",
+      "text": "That can wait. Mori's page gave us a keypad code.",
+      "direction": "cool",
+      "mission": "M35",
+      "updated": "2026-11-18T16:20:38.693Z"
+    },
+    {
+      "id": "vo_M35_intro_040",
+      "speaker": "denki",
+      "text": "And I built a magnet! It pulls metal! Mostly my whiskers!",
+      "direction": "fast, proud, wincing",
+      "mission": "M35",
+      "updated": "2026-11-18T16:20:38.729Z"
+    },
+    {
+      "id": "vo_M38_intro_010",
+      "speaker": "dobu_envoy",
+      "text": "Gonzo is tired of war. Boiler room. Tomorrow night. Bring the silver one.",
+      "direction": "rough, too polite",
+      "mission": "M38",
+      "updated": "2026-11-18T16:20:38.765Z"
+    },
+    {
+      "id": "vo_M38_intro_020",
+      "speaker": "miso",
+      "text": "A truce? From Gonzo? I would sooner trust a cat with my fish.",
+      "direction": "loud, scornful",
+      "mission": "M38",
+      "updated": "2026-11-18T16:20:38.800Z"
+    },
+    {
+      "id": "vo_M38_intro_030",
+      "speaker": "tetsu",
+      "text": "When a winner asks for peace, ask what he is buying.",
+      "direction": "slow",
+      "mission": "M38",
+      "updated": "2026-11-18T16:20:38.836Z"
+    },
+    {
+      "id": "vo_M38_intro_040",
+      "speaker": "ginko",
+      "text": "We go. We listen. We eat nothing they offer.",
+      "direction": "deadpan",
+      "mission": "M38",
+      "updated": "2026-11-18T16:20:38.870Z"
+    },
+    {
+      "id": "vo_M40_intro_010",
+      "speaker": "gonzo",
+      "text": "Little courier! Come down to my water! Let's finish it!",
+      "direction": "booming, echoing up the pipes",
+      "mission": "M40",
+      "updated": "2026-11-18T16:20:38.907Z"
+    },
+    {
+      "id": "vo_M40_intro_020",
+      "speaker": "kobu",
+      "text": "Haru, is that him? He's so loud!",
+      "direction": "scared, squeaky",
+      "mission": "M40",
+      "updated": "2026-11-18T16:20:38.941Z"
+    },
+    {
+      "id": "vo_M40_intro_030",
+      "speaker": "tetsu",
+      "text": "If you do not go down, he comes up. Through our floor.",
+      "direction": "slow, plain",
+      "mission": "M40",
+      "updated": "2026-11-18T16:20:38.976Z"
+    },
+    {
+      "id": "vo_M40_intro_040",
+      "speaker": "haru",
+      "text": "Then I go down. Someone has to teach him an inside voice.",
+      "direction": "cocky, a little scared",
+      "mission": "M40",
+      "updated": "2026-11-18T16:20:39.013Z"
+    },
+    {
+      "id": "vo_M40_intro_050",
+      "speaker": "miso",
+      "text": "Come back in one piece. And dry. Dry would be nice.",
+      "direction": "scolding, then soft",
+      "mission": "M40",
+      "updated": "2026-11-18T16:20:39.051Z"
+    },
+    {
+      "id": "vo_M41_intro_010",
+      "speaker": "haru",
+      "text": "The cat wants you, Oyabun. Gonzo was paid to bring you.",
+      "direction": "urgent",
+      "mission": "M41",
+      "updated": "2026-11-18T16:20:39.086Z"
+    },
+    {
+      "id": "vo_M41_intro_020",
+      "speaker": "tetsu",
+      "text": "Then the cat can wait one more night. He has had practice.",
+      "direction": "calm, slow",
+      "mission": "M41",
+      "updated": "2026-11-18T16:20:39.122Z"
+    },
+    {
+      "id": "vo_M41_intro_030",
+      "speaker": "miso",
+      "text": "Nobody goes anywhere before supper. Not cats, not bosses.",
+      "direction": "loud, warm",
+      "mission": "M41",
+      "updated": "2026-11-18T16:20:39.159Z"
+    },
+    {
+      "id": "vo_M41_intro_040",
+      "speaker": "mori",
+      "text": "Shizuka ni.",
+      "direction": "low, an order",
+      "mission": "M41",
+      "updated": "2026-11-18T16:20:39.193Z"
+    },
+    {
+      "id": "vo_M43_intro_010",
+      "speaker": "miso",
+      "text": "Eat, little one. Tetsu would scold me if you got thin.",
+      "direction": "tired, tender",
+      "mission": "M43",
+      "updated": "2026-11-18T16:20:39.229Z"
+    },
+    {
+      "id": "vo_M43_intro_020",
+      "speaker": "kobu",
+      "text": "It's three nights now. Haru promised. Haru doesn't break promises.",
+      "direction": "small, stubborn",
+      "mission": "M43",
+      "updated": "2026-11-18T16:20:39.264Z"
+    },
+    {
+      "id": "vo_M43_intro_030",
+      "speaker": "ginko",
+      "text": "Karasu is back. Look at him. He found something.",
+      "direction": "low, a spark of hope",
+      "mission": "M43",
+      "updated": "2026-11-18T16:20:39.299Z"
+    },
+    {
+      "id": "vo_M43_intro_040",
+      "speaker": "haru",
+      "text": "Something shiny, I hope. I'm out of shiny.",
+      "direction": "tired joke",
+      "mission": "M43",
+      "updated": "2026-11-18T16:20:39.334Z"
+    },
+    {
+      "id": "vo_M44_intro_010",
+      "speaker": "dobu_grunt",
+      "text": "Courier. You're opening his cage. Open ours too.",
+      "direction": "rough, desperate",
+      "mission": "M44",
+      "updated": "2026-11-18T16:20:39.368Z"
+    },
+    {
+      "id": "vo_M44_intro_020",
+      "speaker": "haru",
+      "text": "You ambushed me. Twice.",
+      "direction": "flat",
+      "mission": "M44",
+      "updated": "2026-11-18T16:20:39.402Z"
+    },
+    {
+      "id": "vo_M44_intro_030",
+      "speaker": "dobu_grunt",
+      "text": "And Kujo won't ask which gang we're in.",
+      "direction": "low",
+      "mission": "M44",
+      "updated": "2026-11-18T16:20:39.438Z"
+    },
+    {
+      "id": "vo_M44_intro_040",
+      "speaker": "tetsu",
+      "text": "Every cage, Haru. The gutter is the gutter.",
+      "direction": "slow, certain",
+      "mission": "M44",
+      "updated": "2026-11-18T16:20:39.474Z"
+    },
+    {
+      "id": "vo_M46_intro_010",
+      "speaker": "kujo_staff",
+      "text": "Isoge! Shuppatsu da!",
+      "direction": "shouted over wind",
+      "mission": "M46",
+      "updated": "2026-11-18T16:20:39.509Z"
+    },
+    {
+      "id": "vo_M46_intro_020",
+      "speaker": "dobu_grunt",
+      "text": "Your old rat. Top cage. They loaded him first.",
+      "direction": "shouting, helpful now",
+      "mission": "M46",
+      "updated": "2026-11-18T16:20:39.543Z"
+    },
+    {
+      "id": "vo_M46_intro_030",
+      "speaker": "ginko",
+      "text": "When that boat clears the breakwater, he is gone.",
+      "direction": "cold, steady",
+      "mission": "M46",
+      "updated": "2026-11-18T16:20:39.578Z"
+    },
+    {
+      "id": "vo_M46_intro_040",
+      "speaker": "haru",
+      "text": "Then it doesn't clear the breakwater.",
+      "direction": "determined",
+      "mission": "M46",
+      "updated": "2026-11-18T16:20:39.613Z"
+    },
+    {
+      "id": "vo_M49_intro_010",
+      "speaker": "tetsu",
+      "text": "The highest light in Kurohama. Of course he chose it.",
+      "direction": "to himself, slow",
+      "mission": "M49",
+      "updated": "2026-11-18T16:20:39.649Z"
+    },
+    {
+      "id": "vo_M49_intro_020",
+      "speaker": "shiro",
+      "text": "Thirty years, old rat. I kept the bell quiet for you.",
+      "direction": "soft, cold, unhurried",
+      "mission": "M49",
+      "updated": "2026-11-18T16:20:39.683Z"
+    },
+    {
+      "id": "vo_M49_intro_030",
+      "speaker": "ginko",
+      "text": "He is not hiding. He wants to be seen.",
+      "direction": "low",
+      "mission": "M49",
+      "updated": "2026-11-18T16:20:39.718Z"
+    },
+    {
+      "id": "vo_M49_intro_040",
+      "speaker": "haru",
+      "text": "Denki packed my thread-line twice. I checked it three times.",
+      "direction": "nervous, joking",
+      "mission": "M49",
+      "updated": "2026-11-18T16:20:39.752Z"
+    },
+    {
+      "id": "vo_M50_intro_010",
+      "speaker": "sweeper",
+      "text": "Ii tenki da na.",
+      "direction": "cheerful, easy",
+      "mission": "M50",
+      "updated": "2026-11-18T16:20:39.786Z"
+    },
+    {
+      "id": "vo_M50_intro_020",
+      "speaker": "miso",
+      "text": "All night on a roof! In a typhoon! Both of you!",
+      "direction": "furious, relieved",
+      "mission": "M50",
+      "updated": "2026-11-18T16:20:39.821Z"
+    },
+    {
+      "id": "vo_M50_intro_030",
+      "speaker": "tetsu",
+      "text": "We were very careful, Miso.",
+      "direction": "meek, a smile",
+      "mission": "M50",
+      "updated": "2026-11-18T16:20:39.856Z"
+    },
+    {
+      "id": "vo_M50_intro_040",
+      "speaker": "miso",
+      "text": "Careful! Ha! Sit. Soup at sundown. Everyone. That is an order.",
+      "direction": "scolding, tender",
+      "mission": "M50",
+      "updated": "2026-11-18T16:20:39.889Z"
+    },
+    {
+      "id": "vo_M50_intro_050",
+      "speaker": "ginko",
+      "text": "Haru. One more run before you sleep.",
+      "direction": "dry, warm",
+      "mission": "M50",
+      "updated": "2026-11-18T16:20:39.923Z"
     }
   ]
 }

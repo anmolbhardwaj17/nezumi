@@ -1,0 +1,107 @@
+{
+  "id": "M30_intro",
+  "mission": "M30",
+  "kind": "intro",
+  "title": "White on the Rooftops",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "M28_flood (the dogcatcher takes the kitten; Tetsu: \"I chose my own... I heard his bell. Then I did not.\"). M29 is a held back side job.",
+  "bridge": "The night after the story. The den is quiet and nobody sleeps well. Then a message comes down from the roofs.",
+  "premise": "Karasu has news worth more than shiny things, and the white cat is out in the rain.",
+  "region": "den",
+  "variant": {
+    "time": "night",
+    "weather": "heavy_rain",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 21.5,
+  "lines": [
+    {
+      "id": "vo_M30_intro_010",
+      "speaker": "kobu",
+      "text": "Haru... is the white cat bad? Or just sad?",
+      "direction": "small, sleepy"
+    },
+    {
+      "id": "vo_M30_intro_020",
+      "speaker": "haru",
+      "text": "I don't know yet, Kobu. Maybe both.",
+      "direction": "gentle"
+    },
+    {
+      "id": "vo_M30_intro_030",
+      "speaker": "ginko",
+      "text": "Karasu left this at the hatch. A crow does not come down for nothing.",
+      "direction": "cool"
+    },
+    {
+      "id": "vo_M30_intro_040",
+      "speaker": "ginko",
+      "text": "Rooftops. Tonight. Bring your fastest feet.",
+      "direction": "dry"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M30_intro_s1",
+      "place": {
+        "region": "den",
+        "anchor": "spawn_nest"
+      },
+      "framing": "Haru awake in his nest; Kobu creeps over.",
+      "onScreen": [
+        "kobu",
+        "haru"
+      ],
+      "duration": 7.8,
+      "lines": [
+        "vo_M30_intro_010",
+        "vo_M30_intro_020"
+      ]
+    },
+    {
+      "id": "M30_intro_s2",
+      "place": {
+        "region": "den",
+        "anchor": "hatch"
+      },
+      "framing": "Ginko at the hatch holding a black feather tied with red thread.",
+      "onScreen": [
+        "ginko",
+        "haru"
+      ],
+      "duration": 9.3,
+      "lines": [
+        "vo_M30_intro_030",
+        "vo_M30_intro_040"
+      ]
+    },
+    {
+      "id": "M30_intro_s3",
+      "place": {
+        "region": "rooftops",
+        "anchor": "karasu_nest"
+      },
+      "framing": "Establishing, heavy rain: Karasu hunched in his dish, watching the ladder.",
+      "onScreen": [
+        "karasu"
+      ],
+      "duration": 2.2
+    },
+    {
+      "id": "M30_intro_s4",
+      "place": {
+        "region": "rooftops",
+        "anchor": "billboard_catwalk"
+      },
+      "framing": "Across the gap, the giant neon sign. On its catwalk, a white cat sits perfectly still in the red glow, rain running off him.",
+      "onScreen": [
+        "shiro"
+      ],
+      "duration": 2.2
+    }
+  ]
+}

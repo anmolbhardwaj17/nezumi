@@ -1,0 +1,115 @@
+{
+  "id": "M10_intro",
+  "mission": "M10",
+  "kind": "intro",
+  "title": "Sakazuki",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "M09 end talk (Ginko: \"Not yet. Rest. Tomorrow we find out how much he knows.\"). M09 has no outro scene.",
+  "bridge": "The next night, clear sky. Tetsu has thought about the man with the flashlight all day, and made a decision.",
+  "premise": "The watcher is getting closer, so the clan needs sworn runners. Tonight Haru earns the cup.",
+  "region": "den",
+  "variant": {
+    "time": "night",
+    "weather": "clear",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 23.8,
+  "lines": [
+    {
+      "id": "vo_M10_intro_010",
+      "speaker": "tetsu",
+      "text": "A man with a flashlight. And a runner he did not see.",
+      "direction": "slow, thinking aloud"
+    },
+    {
+      "id": "vo_M10_intro_020",
+      "speaker": "ginko",
+      "text": "He is close, Oyabun. Closer every week.",
+      "direction": "low"
+    },
+    {
+      "id": "vo_M10_intro_030",
+      "speaker": "tetsu",
+      "text": "Then the clan needs sworn paws. Not borrowed ones.",
+      "direction": "decided, warm"
+    },
+    {
+      "id": "vo_M10_intro_040",
+      "speaker": "miso",
+      "text": "A ceremony? Tonight? I have no rice ready!",
+      "direction": "flustered, loud"
+    },
+    {
+      "id": "vo_M10_intro_050",
+      "speaker": "miso",
+      "text": "I have rice ready. I always have rice ready.",
+      "direction": "calm again, proud"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M10_intro_s1",
+      "place": {
+        "region": "den",
+        "anchor": "shrine"
+      },
+      "framing": "Close: the bottle-cap shrine. Tetsu's paw sets the thimble cup straight on its tea tin lid; the candle beside it bends.",
+      "onScreen": [
+        "tetsu"
+      ],
+      "duration": 5.6,
+      "lines": [
+        "vo_M10_intro_010"
+      ]
+    },
+    {
+      "id": "M10_intro_s2",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Ginko kneels beside Tetsu; low voices, the den asleep around them.",
+      "onScreen": [
+        "ginko",
+        "tetsu"
+      ],
+      "duration": 7.8,
+      "lines": [
+        "vo_M10_intro_020",
+        "vo_M10_intro_030"
+      ]
+    },
+    {
+      "id": "M10_intro_s3",
+      "place": {
+        "region": "ramen_kitchen",
+        "anchor": "counter_edge"
+      },
+      "framing": "Cut-away above: the night cook alone at the counter after close, pouring sake into a small cup; the bottle catches the light.",
+      "onScreen": [
+        "night_cook"
+      ],
+      "duration": 2.2
+    },
+    {
+      "id": "M10_intro_s4",
+      "place": {
+        "region": "den",
+        "anchor": "stove"
+      },
+      "framing": "Miso spins round at her stove, flour flying.",
+      "onScreen": [
+        "miso"
+      ],
+      "duration": 8.2,
+      "lines": [
+        "vo_M10_intro_040",
+        "vo_M10_intro_050"
+      ]
+    }
+  ]
+}

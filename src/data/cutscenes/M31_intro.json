@@ -1,0 +1,117 @@
+{
+  "id": "M31_intro",
+  "mission": "M31",
+  "kind": "intro",
+  "title": "Into the Drowned Quarter",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "CH3_end (Shiro lets Haru go: \"Tell Tetsu I remember the flood.\" Ginko: \"Tetsu has to hear that message. All of it.\"), the Chapter 3 complete card, then the Chapter 4 start card (Drowned Quarter).",
+  "bridge": "Home that night. Haru gives Shiro's message at last; Tetsu takes it quietly and turns the clan toward the war below.",
+  "premise": "Kurosawa wants his stolen message back. It is somewhere in Gonzo's flooded drains.",
+  "region": "den",
+  "variant": {
+    "time": "night",
+    "weather": "clear",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 24.5,
+  "lines": [
+    {
+      "id": "vo_M31_intro_010",
+      "speaker": "haru",
+      "text": "He said... tell Tetsu I remember the flood.",
+      "direction": "careful, low"
+    },
+    {
+      "id": "vo_M31_intro_020",
+      "speaker": "tetsu",
+      "text": "So do I. Every night it rains.",
+      "direction": "slow, after a pause"
+    },
+    {
+      "id": "vo_M31_intro_030",
+      "speaker": "ginko",
+      "text": "Kurosawa has asked twice for his lost message. A third time, he finds other rats.",
+      "direction": "precise"
+    },
+    {
+      "id": "vo_M31_intro_040",
+      "speaker": "tetsu",
+      "text": "Then fetch it. From under Gonzo's nose.",
+      "direction": "firm"
+    },
+    {
+      "id": "vo_M31_intro_050",
+      "speaker": "miso",
+      "text": "In that black water? Eat first. Two bowls. No arguing.",
+      "direction": "scolding, loving"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M31_intro_s1",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Haru in front of Tetsu, the made-rat token new on his chain.",
+      "onScreen": [
+        "haru",
+        "tetsu"
+      ],
+      "duration": 7.4,
+      "lines": [
+        "vo_M31_intro_010",
+        "vo_M31_intro_020"
+      ]
+    },
+    {
+      "id": "M31_intro_s2",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Ginko steps in, all business.",
+      "onScreen": [
+        "ginko",
+        "tetsu"
+      ],
+      "duration": 10.1,
+      "lines": [
+        "vo_M31_intro_030",
+        "vo_M31_intro_040"
+      ]
+    },
+    {
+      "id": "M31_intro_s3",
+      "place": {
+        "region": "storm_drains",
+        "anchor": "entrance_grate"
+      },
+      "framing": "Establishing below the grate: black water slides down a long tunnel; far off, lighter lamps flicker on junk towers and a sentry's shape turns.",
+      "onScreen": [
+        "dobu_sentry (far)"
+      ],
+      "duration": 2.2
+    },
+    {
+      "id": "M31_intro_s4",
+      "place": {
+        "region": "den",
+        "anchor": "stove"
+      },
+      "framing": "Miso fills two bowls at once.",
+      "onScreen": [
+        "miso",
+        "haru"
+      ],
+      "duration": 4.8,
+      "lines": [
+        "vo_M31_intro_050"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "id": "M11_intro",
+  "mission": "M11",
+  "kind": "intro",
+  "title": "Golden Dragon",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "CH1_end (the sakazuki and the gold chain; above, Mori finds a chewed capsule), the Chapter 1 complete card and results, then the Chapter 2 start card (Paper Lanterns).",
+  "bridge": "A new chapter, some weeks on. Haru is a courier now, chain and all, and Kurosawa's work is growing.",
+  "premise": "Kurosawa now trusts the clan inside his money house: the Golden Dragon pachinko parlor.",
+  "region": "shotengai",
+  "variant": {
+    "time": "night",
+    "weather": "clear",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 22.2,
+  "lines": [
+    {
+      "id": "vo_M11_intro_010",
+      "speaker": "tetsu",
+      "text": "Kurosawa liked your runs. Now he trusts us with his money house.",
+      "direction": "slow, proud"
+    },
+    {
+      "id": "vo_M11_intro_020",
+      "speaker": "bagman",
+      "text": "Ichi, ni, san...",
+      "direction": "counting under his breath",
+      "romaji": "Ichi, ni, san...",
+      "meaning": "One, two, three..."
+    },
+    {
+      "id": "vo_M11_intro_030",
+      "speaker": "haru",
+      "text": "A courier with a chain. Do I get a bigger capsule?",
+      "direction": "cocky"
+    },
+    {
+      "id": "vo_M11_intro_040",
+      "speaker": "ginko",
+      "text": "You get a louder building. Tuck the chain in. It shines.",
+      "direction": "deadpan"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M11_intro_s1",
+      "place": {
+        "region": "shotengai",
+        "anchor": "pachinko_entrance"
+      },
+      "framing": "Establishing: the Golden Dragon front blazing gold and red, the doors slide open and a roar of steel balls spills into the night street.",
+      "onScreen": [],
+      "duration": 2.2
+    },
+    {
+      "id": "M11_intro_s2",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Tetsu holds up a capsule with a gold band round it.",
+      "onScreen": [
+        "tetsu",
+        "haru",
+        "ginko"
+      ],
+      "duration": 5.6,
+      "lines": [
+        "vo_M11_intro_010"
+      ]
+    },
+    {
+      "id": "M11_intro_s3",
+      "place": {
+        "region": "pachinko",
+        "anchor": "staff_desk"
+      },
+      "framing": "Cut-away: the back staff room. The bagman under a desk lamp counts bills, lips moving; a cigarette box sits open on the desk.",
+      "onScreen": [
+        "bagman"
+      ],
+      "duration": 2.2,
+      "lines": [
+        "vo_M11_intro_020"
+      ]
+    },
+    {
+      "id": "M11_intro_s4",
+      "place": {
+        "region": "den",
+        "anchor": "hatch"
+      },
+      "framing": "Haru at the hatch, polishing his gold chain on his fur.",
+      "onScreen": [
+        "haru",
+        "ginko"
+      ],
+      "duration": 10,
+      "lines": [
+        "vo_M11_intro_030",
+        "vo_M11_intro_040"
+      ]
+    },
+    {
+      "id": "M11_intro_s5",
+      "place": {
+        "region": "shotengai",
+        "anchor": "drain_grate_b"
+      },
+      "framing": "Hint: as Haru heads out, in a drain grate behind him, two eyes and a chain of pull tabs glint, then slide back into the dark.",
+      "onScreen": [
+        "dobu-kai rat (eyes only)"
+      ],
+      "duration": 2.2
+    }
+  ]
+}

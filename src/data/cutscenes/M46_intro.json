@@ -1,0 +1,95 @@
+{
+  "id": "M46_intro",
+  "mission": "M46",
+  "kind": "intro",
+  "title": "Typhoon Warning",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "M44_empty (Tetsu's cage is empty; Ginko: \"The Dobu-kai are ours tonight. Do not forget what that means.\"). M45 is a held back side job.",
+  "bridge": "Straight on, the same storm: the freed rats lead Haru to the pier as the typhoon hits.",
+  "premise": "Tetsu is on the Kujo boat. If it clears the breakwater, he is gone.",
+  "region": "harbor",
+  "variant": {
+    "time": "night",
+    "weather": "storm",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 15.9,
+  "lines": [
+    {
+      "id": "vo_M46_intro_010",
+      "speaker": "kujo_staff",
+      "text": "Isoge! Shuppatsu da!",
+      "direction": "shouted over wind",
+      "romaji": "Isoge! Shuppatsu da!",
+      "meaning": "Hurry! We are leaving!"
+    },
+    {
+      "id": "vo_M46_intro_020",
+      "speaker": "dobu_grunt",
+      "text": "Your old rat. Top cage. They loaded him first.",
+      "direction": "shouting, helpful now"
+    },
+    {
+      "id": "vo_M46_intro_030",
+      "speaker": "ginko",
+      "text": "When that boat clears the breakwater, he is gone.",
+      "direction": "cold, steady"
+    },
+    {
+      "id": "vo_M46_intro_040",
+      "speaker": "haru",
+      "text": "Then it doesn't clear the breakwater.",
+      "direction": "determined"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M46_intro_s1",
+      "place": {
+        "region": "harbor",
+        "anchor": "dock_edge"
+      },
+      "framing": "Establishing: the harbor in the typhoon, waves slapping the dock, floodlights swinging. A crane lifts a cage high over the Kujo boat.",
+      "onScreen": [],
+      "duration": 2.2
+    },
+    {
+      "id": "M46_intro_s2",
+      "place": {
+        "region": "harbor",
+        "anchor": "kujo_boat"
+      },
+      "framing": "Kujo crew on the deck in rain gear, shouting over the wind.",
+      "onScreen": [
+        "kujo_staff"
+      ],
+      "duration": 2.2,
+      "lines": [
+        "vo_M46_intro_010"
+      ]
+    },
+    {
+      "id": "M46_intro_s3",
+      "place": {
+        "region": "harbor",
+        "anchor": "container_maze"
+      },
+      "framing": "Haru, Ginko and a soaked Dobu-kai rat pressed behind a container, wind howling past.",
+      "onScreen": [
+        "haru",
+        "ginko",
+        "dobu_grunt"
+      ],
+      "duration": 11.5,
+      "lines": [
+        "vo_M46_intro_020",
+        "vo_M46_intro_030",
+        "vo_M46_intro_040"
+      ]
+    }
+  ]
+}

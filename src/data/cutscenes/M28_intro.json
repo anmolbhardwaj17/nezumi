@@ -1,0 +1,130 @@
+{
+  "id": "M28_intro",
+  "mission": "M28",
+  "kind": "intro",
+  "title": "Flood Night",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "M27_outro (Haru: \"He called him Shiro. Like a pet. Like family.\" Ginko: \"Tetsu has to hear this. Come home.\").",
+  "bridge": "That same night, a storm. Haru gives Tetsu the name, and the old rat tells the part he held back in M16 (\"Another night, Haru\").",
+  "premise": "The cat is alive. Tetsu finally tells the night of the great flood.",
+  "region": "den",
+  "variant": {
+    "time": "night",
+    "weather": "storm",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 24.7,
+  "lines": [
+    {
+      "id": "vo_M28_intro_010",
+      "speaker": "haru",
+      "text": "Mori held the cat like family, Oyabun. He called him Shiro.",
+      "direction": "quiet, careful"
+    },
+    {
+      "id": "vo_M28_intro_020",
+      "speaker": "tetsu",
+      "text": "Then he lived. All these years, he lived.",
+      "direction": "barely above a whisper"
+    },
+    {
+      "id": "vo_M28_intro_030",
+      "speaker": "miso",
+      "text": "You told the boy \"another night.\" This is another night.",
+      "direction": "soft, firm, no scolding"
+    },
+    {
+      "id": "vo_M28_intro_040",
+      "speaker": "tetsu",
+      "text": "It was a storm like this one. Sit close.",
+      "direction": "slow, low"
+    },
+    {
+      "id": "vo_M28_intro_050",
+      "speaker": "kobu",
+      "text": "I'm asleep. Keep going.",
+      "direction": "whispered, obviously awake"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M28_intro_s1",
+      "place": {
+        "region": "den",
+        "anchor": "hatch"
+      },
+      "framing": "Establishing: storm. Rain pours through the hatch; water already runs in the trench.",
+      "onScreen": [],
+      "duration": 2.2
+    },
+    {
+      "id": "M28_intro_s2",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Haru kneels at the mat, out of breath. Tetsu does not move.",
+      "onScreen": [
+        "haru",
+        "tetsu"
+      ],
+      "duration": 8.9,
+      "lines": [
+        "vo_M28_intro_010",
+        "vo_M28_intro_020"
+      ]
+    },
+    {
+      "id": "M28_intro_s3",
+      "place": {
+        "region": "den",
+        "anchor": "stove"
+      },
+      "framing": "Miso sets down a cup of tea by Tetsu, gently.",
+      "onScreen": [
+        "miso",
+        "tetsu"
+      ],
+      "duration": 4.8,
+      "lines": [
+        "vo_M28_intro_030"
+      ]
+    },
+    {
+      "id": "M28_intro_s4",
+      "place": {
+        "region": "den",
+        "anchor": "spawn_nest"
+      },
+      "framing": "Tetsu looks toward the nests; Kobu's eyes are wide open in the dark.",
+      "onScreen": [
+        "tetsu",
+        "kobu"
+      ],
+      "duration": 6.6,
+      "lines": [
+        "vo_M28_intro_040",
+        "vo_M28_intro_050"
+      ]
+    },
+    {
+      "id": "M28_intro_s5",
+      "place": {
+        "region": "den",
+        "anchor": "shrine",
+        "variant": {
+          "time": "night",
+          "weather": "storm",
+          "era": "past"
+        }
+      },
+      "framing": "The old shrine shelf high on the wall, where pups were once carried. Slow push in as the rain gets louder.",
+      "onScreen": [],
+      "duration": 2.2
+    }
+  ]
+}

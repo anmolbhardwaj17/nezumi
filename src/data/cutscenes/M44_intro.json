@@ -1,0 +1,105 @@
+{
+  "id": "M44_intro",
+  "mission": "M44",
+  "kind": "intro",
+  "title": "Cages",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "M43_outro (Tetsu in his cage: \"The third wire is the master. Go quietly, Haru.\").",
+  "bridge": "The same moment: as Haru turns to go, the other cages speak up.",
+  "premise": "Clan rats and Dobu-kai rats share the same cages. Tetsu wants every one of them opened.",
+  "region": "kujo_facility",
+  "variant": {
+    "time": "night",
+    "weather": "storm",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 18.4,
+  "lines": [
+    {
+      "id": "vo_M44_intro_010",
+      "speaker": "dobu_grunt",
+      "text": "Courier. You're opening his cage. Open ours too.",
+      "direction": "rough, desperate"
+    },
+    {
+      "id": "vo_M44_intro_020",
+      "speaker": "haru",
+      "text": "You ambushed me. Twice.",
+      "direction": "flat"
+    },
+    {
+      "id": "vo_M44_intro_030",
+      "speaker": "dobu_grunt",
+      "text": "And Kujo won't ask which gang we're in.",
+      "direction": "low"
+    },
+    {
+      "id": "vo_M44_intro_040",
+      "speaker": "tetsu",
+      "text": "Every cage, Haru. The gutter is the gutter.",
+      "direction": "slow, certain"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M44_intro_s1",
+      "place": {
+        "region": "kujo_facility",
+        "anchor": "cage_room"
+      },
+      "framing": "Haru passes the cage rows; a scarred Dobu-kai rat presses to his bars.",
+      "onScreen": [
+        "dobu_grunt",
+        "haru"
+      ],
+      "duration": 9.9,
+      "lines": [
+        "vo_M44_intro_010",
+        "vo_M44_intro_020",
+        "vo_M44_intro_030"
+      ]
+    },
+    {
+      "id": "M44_intro_s2",
+      "place": {
+        "region": "kujo_facility",
+        "anchor": "cage_room"
+      },
+      "framing": "Cut-away: a Kujo worker walks the rows with a clipboard, ticking cages, never looking down.",
+      "onScreen": [
+        "kujo_staff"
+      ],
+      "duration": 2.2
+    },
+    {
+      "id": "M44_intro_s3",
+      "place": {
+        "region": "kujo_facility",
+        "anchor": "tetsu_cage"
+      },
+      "framing": "Tetsu at his bars, quiet.",
+      "onScreen": [
+        "tetsu",
+        "haru"
+      ],
+      "duration": 4.1,
+      "lines": [
+        "vo_M44_intro_040"
+      ]
+    },
+    {
+      "id": "M44_intro_s4",
+      "place": {
+        "region": "kujo_facility",
+        "anchor": "security_office"
+      },
+      "framing": "Establishing across the hall: the security office door, a cable bundle on the wall, a camera above it.",
+      "onScreen": [],
+      "duration": 2.2
+    }
+  ]
+}

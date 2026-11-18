@@ -1,0 +1,106 @@
+{
+  "id": "M01_intro",
+  "mission": "M01",
+  "kind": "intro",
+  "title": "Rain on Tin",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "CH1_intro (Tetsu introduces Kurohama and the clan; ends on Haru asleep), then the Chapter 1 card (Gutter Born).",
+  "bridge": "Same rainy hour as the end of CH1_intro, but we turn from the sleeping boy to the two who are watching him. His wake-up in M01 becomes a test he does not know about.",
+  "premise": "Tetsu wants to know if the loud new boy can move quietly. Ginko sets him a test without telling him.",
+  "region": "den",
+  "variant": {
+    "time": "night",
+    "weather": "rain",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 21.7,
+  "lines": [
+    {
+      "id": "vo_M01_intro_010",
+      "speaker": "tetsu",
+      "text": "That one. The boy who talks in his sleep.",
+      "direction": "slow, low, a little amused"
+    },
+    {
+      "id": "vo_M01_intro_020",
+      "speaker": "ginko",
+      "text": "He snores too, Oyabun. And he eats for three.",
+      "direction": "deadpan"
+    },
+    {
+      "id": "vo_M01_intro_030",
+      "speaker": "tetsu",
+      "text": "So did I. Wake him. See if his feet are quieter than his mouth.",
+      "direction": "warm, slow, a smile under it"
+    },
+    {
+      "id": "vo_M01_intro_040",
+      "speaker": "ginko",
+      "text": "I will not tell him it is a test.",
+      "direction": "dry, quiet, a hint of fun"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M01_intro_s1",
+      "place": {
+        "region": "den",
+        "anchor": "hatch"
+      },
+      "framing": "Establishing, low under the hatch: rain sheets over the grate above, drips fall into the den in bright threads, candle stubs flicker. No one speaks.",
+      "onScreen": [],
+      "duration": 2.2
+    },
+    {
+      "id": "M01_intro_s2",
+      "place": {
+        "region": "den",
+        "anchor": "hatch"
+      },
+      "framing": "Two shot at the hatch, rain light from above: Tetsu, old and still, and Ginko beside him, both looking across the den toward the nests. Their faces half in shadow.",
+      "onScreen": [
+        "tetsu",
+        "ginko"
+      ],
+      "duration": 8.6,
+      "lines": [
+        "vo_M01_intro_010",
+        "vo_M01_intro_020"
+      ]
+    },
+    {
+      "id": "M01_intro_s3",
+      "place": {
+        "region": "den",
+        "anchor": "spawn_nest"
+      },
+      "framing": "Their view, long lens: Haru a small lump in the shredded receipt nest, nicked ear twitching. A slow pan carries on across the route he will run: the chopstick ladder, the bottle-cap shrine on its dais, the wet pipe over the drain.",
+      "onScreen": [
+        "haru (asleep)"
+      ],
+      "duration": 6.4,
+      "lines": [
+        "vo_M01_intro_030"
+      ]
+    },
+    {
+      "id": "M01_intro_s4",
+      "place": {
+        "region": "den",
+        "anchor": "hatch"
+      },
+      "framing": "Close on Ginko: the faintest half smile, then she turns toward the nests to call him.",
+      "onScreen": [
+        "ginko"
+      ],
+      "duration": 4.5,
+      "lines": [
+        "vo_M01_intro_040"
+      ]
+    }
+  ]
+}

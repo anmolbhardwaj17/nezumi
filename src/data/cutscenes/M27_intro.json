@@ -1,0 +1,132 @@
+{
+  "id": "M27_intro",
+  "mission": "M27",
+  "kind": "intro",
+  "title": "The Inspector's Cat",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "M26_outro (Haru in the sump with the page: \"Rob the police? I love it.\").",
+  "bridge": "Back at the den the page is read. Before any robbery, one letter keeps coming back.",
+  "premise": "Mori's notes keep naming someone called S. Whoever S is lives at Mori's home.",
+  "region": "den",
+  "variant": {
+    "time": "dusk",
+    "weather": "clear",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 23.5,
+  "lines": [
+    {
+      "id": "vo_M27_intro_010",
+      "speaker": "ginko",
+      "text": "One letter, over and over. \"S fed.\" \"S at the window.\"",
+      "direction": "reading, low"
+    },
+    {
+      "id": "vo_M27_intro_020",
+      "speaker": "denki",
+      "text": "S for sushi! S for spaghetti! S for... scary?",
+      "direction": "fast, the last word small"
+    },
+    {
+      "id": "vo_M27_intro_030",
+      "speaker": "ginko",
+      "text": "Mori goes home at dusk. Whoever S is, they live there.",
+      "direction": "cool"
+    },
+    {
+      "id": "vo_M27_intro_040",
+      "speaker": "haru",
+      "text": "So I walk him home. Like a very quiet date.",
+      "direction": "cheeky"
+    },
+    {
+      "id": "vo_M27_intro_050",
+      "speaker": "mori",
+      "text": "Osaki ni.",
+      "direction": "polite, tired",
+      "romaji": "Osaki ni.",
+      "meaning": "I am off. See you tomorrow."
+    }
+  ],
+  "shots": [
+    {
+      "id": "M27_intro_s1",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "The torn notebook page flat under a candle, the letter S circled in pencil again and again.",
+      "onScreen": [
+        "ginko"
+      ],
+      "duration": 5.2,
+      "lines": [
+        "vo_M27_intro_010"
+      ]
+    },
+    {
+      "id": "M27_intro_s2",
+      "place": {
+        "region": "den",
+        "anchor": "denki_bench"
+      },
+      "framing": "Denki bouncing at his bench.",
+      "onScreen": [
+        "denki"
+      ],
+      "duration": 4.5,
+      "lines": [
+        "vo_M27_intro_020"
+      ]
+    },
+    {
+      "id": "M27_intro_s3",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Ginko and Haru; Tetsu listens in the background, silent.",
+      "onScreen": [
+        "ginko",
+        "haru",
+        "tetsu"
+      ],
+      "duration": 9.6,
+      "lines": [
+        "vo_M27_intro_030",
+        "vo_M27_intro_040"
+      ]
+    },
+    {
+      "id": "M27_intro_s4",
+      "place": {
+        "region": "koban",
+        "anchor": "koban_door"
+      },
+      "framing": "Cut-away at dusk: Mori steps out of the station, buttons his coat, a fish parcel under his arm, and nods back inside.",
+      "onScreen": [
+        "mori"
+      ],
+      "duration": 2,
+      "lines": [
+        "vo_M27_intro_050"
+      ]
+    },
+    {
+      "id": "M27_intro_s5",
+      "place": {
+        "region": "rooftops",
+        "anchor": "mori_window"
+      },
+      "framing": "Establishing: an apartment window above the alley, warm light. A white tail tip flicks across the sill, then is gone.",
+      "onScreen": [
+        "shiro (tail tip only)"
+      ],
+      "duration": 2.2
+    }
+  ]
+}

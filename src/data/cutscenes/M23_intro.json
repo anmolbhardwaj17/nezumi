@@ -1,0 +1,109 @@
+{
+  "id": "M23_intro",
+  "mission": "M23",
+  "kind": "intro",
+  "title": "The Offering Table",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "M22_outro (Karasu: \"Nobody searches the gods' table. Except one. Walk softly there.\" Haru: \"One what?\").",
+  "bridge": "Karasu never answered. The intro carries Haru's question to the shrine that night, into the fog.",
+  "premise": "The stolen capsule sits on the shrine's offering table. Something else watches that table.",
+  "region": "inari_shrine",
+  "variant": {
+    "time": "night",
+    "weather": "fog",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 16.5,
+  "lines": [
+    {
+      "id": "vo_M23_intro_010",
+      "speaker": "priest",
+      "text": "Kiri ga koi na.",
+      "direction": "old, mild, to himself",
+      "romaji": "Kiri ga koi na.",
+      "meaning": "The fog is thick tonight."
+    },
+    {
+      "id": "vo_M23_intro_020",
+      "speaker": "haru",
+      "text": "\"Except one.\" One what? He just flew off!",
+      "direction": "indignant"
+    },
+    {
+      "id": "vo_M23_intro_030",
+      "speaker": "ginko",
+      "text": "Crows love leaving things unsaid. Walk softly.",
+      "direction": "dry"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M23_intro_s1",
+      "place": {
+        "region": "inari_shrine",
+        "anchor": "steps_bottom"
+      },
+      "framing": "Establishing: night fog, the shrine steps climb into a tunnel of red torii, stone lanterns glow.",
+      "onScreen": [],
+      "duration": 2.2
+    },
+    {
+      "id": "M23_intro_s2",
+      "place": {
+        "region": "inari_shrine",
+        "anchor": "priest_house"
+      },
+      "framing": "The old priest sweeps the gravel under a lantern and squints into the fog.",
+      "onScreen": [
+        "priest"
+      ],
+      "duration": 2.5,
+      "lines": [
+        "vo_M23_intro_010"
+      ]
+    },
+    {
+      "id": "M23_intro_s3",
+      "place": {
+        "region": "rooftops",
+        "anchor": "ladder_top"
+      },
+      "framing": "Haru and Ginko on a roof edge above the shrine hill, fog below them.",
+      "onScreen": [
+        "haru",
+        "ginko"
+      ],
+      "duration": 7.4,
+      "lines": [
+        "vo_M23_intro_020",
+        "vo_M23_intro_030"
+      ]
+    },
+    {
+      "id": "M23_intro_s4",
+      "place": {
+        "region": "inari_shrine",
+        "anchor": "fox_statue_left"
+      },
+      "framing": "A stone fox in its red bib, fog rolling past. For a heartbeat a white shape sits on top of it. The fog closes, and it is only stone.",
+      "onScreen": [
+        "shiro (a white shape, one beat)"
+      ],
+      "duration": 2.2
+    },
+    {
+      "id": "M23_intro_s5",
+      "place": {
+        "region": "inari_shrine",
+        "anchor": "offering_table"
+      },
+      "framing": "The destination: the offering table with inari sushi and sake, a brass capsule half under the cloth.",
+      "onScreen": [],
+      "duration": 2.2
+    }
+  ]
+}

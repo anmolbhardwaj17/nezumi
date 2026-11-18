@@ -1,0 +1,106 @@
+{
+  "id": "M20_intro",
+  "mission": "M20",
+  "kind": "intro",
+  "title": "The Ambush",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "M18_outro (on the rooftop in the rain, Denki hands Haru Obaa Miso's hachimaki). M19 is a held back side job.",
+  "bridge": "A stormy night soon after. Haru wears the hachimaki for the first time, on an old, safe route.",
+  "premise": "The same drop, the same hour, the same route. Tetsu does not like it.",
+  "region": "den",
+  "variant": {
+    "time": "night",
+    "weather": "heavy_rain",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 19.2,
+  "lines": [
+    {
+      "id": "vo_M20_intro_010",
+      "speaker": "tetsu",
+      "text": "The Golden Dragon again. Same hour. Same route.",
+      "direction": "slow, uneasy"
+    },
+    {
+      "id": "vo_M20_intro_020",
+      "speaker": "ginko",
+      "text": "Kurosawa asked for it. He pays for habits.",
+      "direction": "flat"
+    },
+    {
+      "id": "vo_M20_intro_030",
+      "speaker": "tetsu",
+      "text": "Habits are the first thing a hunter learns.",
+      "direction": "quiet, heavy"
+    },
+    {
+      "id": "vo_M20_intro_040",
+      "speaker": "haru",
+      "text": "Obaa's hachimaki. For luck. I'm covered.",
+      "direction": "cocky, cheerful"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M20_intro_s1",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Tetsu and Ginko at the mat, rain loud on the hatch.",
+      "onScreen": [
+        "tetsu",
+        "ginko"
+      ],
+      "duration": 11.5,
+      "lines": [
+        "vo_M20_intro_010",
+        "vo_M20_intro_020",
+        "vo_M20_intro_030"
+      ]
+    },
+    {
+      "id": "M20_intro_s2",
+      "place": {
+        "region": "pachinko",
+        "anchor": "machine_row_a"
+      },
+      "framing": "Cut-away under a row of machines, among spilled steel balls: a brown tail slides out of sight.",
+      "onScreen": [
+        "dobu-kai rat (tail only)"
+      ],
+      "duration": 2.2
+    },
+    {
+      "id": "M20_intro_s3",
+      "place": {
+        "region": "back_alley",
+        "anchor": "drain_entrance"
+      },
+      "framing": "Establishing: the storm drain mouth in heavy rain, black water rushing in. Deep inside, something big shifts, and a gold tooth catches one flash of lightning.",
+      "onScreen": [
+        "gonzo (silhouette, tooth glint only)"
+      ],
+      "duration": 2.2
+    },
+    {
+      "id": "M20_intro_s4",
+      "place": {
+        "region": "den",
+        "anchor": "hatch"
+      },
+      "framing": "Haru ties the red hachimaki round his head, grinning.",
+      "onScreen": [
+        "haru"
+      ],
+      "duration": 3.3,
+      "lines": [
+        "vo_M20_intro_040"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "id": "M50_intro",
+  "mission": "M50",
+  "kind": "intro",
+  "title": "Oath of the Gutter",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "M49_rescue (Shiro walks into the rain and leaves his bell; Tetsu: \"Good. It means we are alive.\").",
+  "bridge": "The morning after. The storm is gone and the city is washed clean. At home, Miso has been waiting all night.",
+  "premise": "The war is over. One easy run before the feast.",
+  "region": "shotengai",
+  "variant": {
+    "time": "day",
+    "weather": "clear",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 20.9,
+  "lines": [
+    {
+      "id": "vo_M50_intro_010",
+      "speaker": "sweeper",
+      "text": "Ii tenki da na.",
+      "direction": "cheerful, easy",
+      "romaji": "Ii tenki da na.",
+      "meaning": "Nice weather, isn't it."
+    },
+    {
+      "id": "vo_M50_intro_020",
+      "speaker": "miso",
+      "text": "All night on a roof! In a typhoon! Both of you!",
+      "direction": "furious, relieved"
+    },
+    {
+      "id": "vo_M50_intro_030",
+      "speaker": "tetsu",
+      "text": "We were very careful, Miso.",
+      "direction": "meek, a smile"
+    },
+    {
+      "id": "vo_M50_intro_040",
+      "speaker": "miso",
+      "text": "Careful! Ha! Sit. Soup at sundown. Everyone. That is an order.",
+      "direction": "scolding, tender"
+    },
+    {
+      "id": "vo_M50_intro_050",
+      "speaker": "ginko",
+      "text": "Haru. One more run before you sleep.",
+      "direction": "dry, warm"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M50_intro_s1",
+      "place": {
+        "region": "shotengai",
+        "anchor": "west_exit"
+      },
+      "framing": "Establishing: dawn sun reaches into the arcade for the first time in the game. Puddles shine; a sweeper whistles as he works.",
+      "onScreen": [
+        "sweeper"
+      ],
+      "duration": 2.5,
+      "lines": [
+        "vo_M50_intro_010"
+      ]
+    },
+    {
+      "id": "M50_intro_s2",
+      "place": {
+        "region": "den",
+        "anchor": "hatch"
+      },
+      "framing": "Tetsu and Haru, soaked and bandaged, climb down the hatch. Miso waits with her hands on her hips.",
+      "onScreen": [
+        "miso",
+        "tetsu",
+        "haru"
+      ],
+      "duration": 12.5,
+      "lines": [
+        "vo_M50_intro_020",
+        "vo_M50_intro_030",
+        "vo_M50_intro_040"
+      ]
+    },
+    {
+      "id": "M50_intro_s3",
+      "place": {
+        "region": "den",
+        "anchor": "spawn_nest"
+      },
+      "framing": "Close: Haru's gold chain. Hanging from it now, a small brass bell stuffed with paper.",
+      "onScreen": [
+        "haru"
+      ],
+      "duration": 2.2
+    },
+    {
+      "id": "M50_intro_s4",
+      "place": {
+        "region": "den",
+        "anchor": "hatch"
+      },
+      "framing": "Ginko, the first sunlight on her silver fur.",
+      "onScreen": [
+        "ginko",
+        "haru"
+      ],
+      "duration": 3.7,
+      "lines": [
+        "vo_M50_intro_050"
+      ]
+    }
+  ]
+}

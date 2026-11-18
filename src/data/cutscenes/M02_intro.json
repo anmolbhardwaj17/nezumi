@@ -1,0 +1,108 @@
+{
+  "id": "M02_intro",
+  "mission": "M02",
+  "kind": "intro",
+  "title": "Kitchen After Close",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "M01_outro (Ginko: \"That was the stairs. Tetsu-sama will want to meet you.\" Haru turns to the hatch).",
+  "bridge": "A few minutes later: the meeting Ginko promised. Haru stands in front of Tetsu for the first time, and learns the clan is hungry.",
+  "premise": "The pantry is bare, and the cook upstairs throws away a feast every night.",
+  "region": "den",
+  "variant": {
+    "time": "night",
+    "weather": "rain",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 22.7,
+  "lines": [
+    {
+      "id": "vo_M02_intro_010",
+      "speaker": "tetsu",
+      "text": "So. Ginko says you are quiet. Ginko says nothing nice about anyone.",
+      "direction": "slow, gravelly, amused"
+    },
+    {
+      "id": "vo_M02_intro_020",
+      "speaker": "haru",
+      "text": "Thank you, Oyabun. I think?",
+      "direction": "nervous laugh"
+    },
+    {
+      "id": "vo_M02_intro_030",
+      "speaker": "miso",
+      "text": "Quiet is nice. Full is nicer. My pantry has three crumbs and a button!",
+      "direction": "loud, scolding, comic"
+    },
+    {
+      "id": "vo_M02_intro_040",
+      "speaker": "tetsu",
+      "text": "Up there, a man throws away a feast every night. Bring some home.",
+      "direction": "slow, plain, the first order"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M02_intro_s1",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Low, from beside the mat: Tetsu on his sushi-mat tatami under the drip, tea bag haori, cloudy left eye. Haru stands far too straight in front of him; Ginko off to one side.",
+      "onScreen": [
+        "tetsu",
+        "haru",
+        "ginko"
+      ],
+      "duration": 8.1,
+      "lines": [
+        "vo_M02_intro_010",
+        "vo_M02_intro_020"
+      ]
+    },
+    {
+      "id": "M02_intro_s2",
+      "place": {
+        "region": "den",
+        "anchor": "pantry"
+      },
+      "framing": "Obaa Miso bustles into frame and swings the pantry shelf into view: one crumb, a button, a single dry noodle.",
+      "onScreen": [
+        "miso",
+        "haru"
+      ],
+      "duration": 6.4,
+      "lines": [
+        "vo_M02_intro_030"
+      ]
+    },
+    {
+      "id": "M02_intro_s3",
+      "place": {
+        "region": "ramen_kitchen",
+        "anchor": "mop_bucket"
+      },
+      "framing": "Cut-away above, through the floor: the night cook mops the steel floor under the hood lamp after close. Stock pots, a trash bin piled with chashu ends. He flicks the mop at a shadow and grunts.",
+      "onScreen": [
+        "night_cook"
+      ],
+      "duration": 6,
+      "lines": [
+        "vo_M02_intro_040"
+      ]
+    },
+    {
+      "id": "M02_intro_s4",
+      "place": {
+        "region": "ramen_kitchen",
+        "anchor": "floor_drain"
+      },
+      "framing": "Rat height under the floor drain: light and steam through the bars, the wet mop slides across them and away.",
+      "onScreen": [],
+      "duration": 2.2
+    }
+  ]
+}

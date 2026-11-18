@@ -1,0 +1,109 @@
+{
+  "id": "M43_intro",
+  "mission": "M43",
+  "kind": "intro",
+  "title": "Kujo Facility",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "M41_caught (Tetsu is caged; Kobu: \"Is Tetsu-san coming home?\" Haru: \"Yes. I promise.\"). M42 is a held back side job.",
+  "bridge": "Three nights later. The clan has no home, only the space under the alley stairs. Kobu still asks.",
+  "premise": "The vans all go to one place. Karasu has found it.",
+  "region": "back_alley",
+  "variant": {
+    "time": "night",
+    "weather": "rain",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 22.2,
+  "lines": [
+    {
+      "id": "vo_M43_intro_010",
+      "speaker": "miso",
+      "text": "Eat, little one. Tetsu would scold me if you got thin.",
+      "direction": "tired, tender"
+    },
+    {
+      "id": "vo_M43_intro_020",
+      "speaker": "kobu",
+      "text": "It's three nights now. Haru promised. Haru doesn't break promises.",
+      "direction": "small, stubborn"
+    },
+    {
+      "id": "vo_M43_intro_030",
+      "speaker": "ginko",
+      "text": "Karasu is back. Look at him. He found something.",
+      "direction": "low, a spark of hope"
+    },
+    {
+      "id": "vo_M43_intro_040",
+      "speaker": "haru",
+      "text": "Something shiny, I hope. I'm out of shiny.",
+      "direction": "tired joke"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M43_intro_s1",
+      "place": {
+        "region": "back_alley",
+        "anchor": "stairs"
+      },
+      "framing": "The clan huddled under the external stairs in the rain, the oath scroll wrapped in plastic beside them.",
+      "onScreen": [
+        "miso",
+        "kobu",
+        "haru",
+        "ginko",
+        "denki"
+      ],
+      "duration": 9.6,
+      "lines": [
+        "vo_M43_intro_010",
+        "vo_M43_intro_020"
+      ]
+    },
+    {
+      "id": "M43_intro_s2",
+      "place": {
+        "region": "harbor",
+        "anchor": "facility_gate"
+      },
+      "framing": "Cut-away: a white van drives through the rain to a grey building by the harbor. Cold white light. The gate rolls shut.",
+      "onScreen": [],
+      "duration": 2.2
+    },
+    {
+      "id": "M43_intro_s3",
+      "place": {
+        "region": "kujo_facility",
+        "anchor": "tetsu_cage"
+      },
+      "framing": "Cut-away inside: rows of cages under hard light. In one, an old grey rat sits very still, his haori gone, his cloudy eye open.",
+      "onScreen": [
+        "tetsu"
+      ],
+      "duration": 2.2
+    },
+    {
+      "id": "M43_intro_s4",
+      "place": {
+        "region": "back_alley",
+        "anchor": "stairs"
+      },
+      "framing": "A crow lands on the stair rail above them. Ginko looks up.",
+      "onScreen": [
+        "ginko",
+        "haru",
+        "karasu"
+      ],
+      "duration": 8.2,
+      "lines": [
+        "vo_M43_intro_030",
+        "vo_M43_intro_040"
+      ]
+    }
+  ]
+}

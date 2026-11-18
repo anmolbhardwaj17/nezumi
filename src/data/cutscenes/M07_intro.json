@@ -1,0 +1,119 @@
+{
+  "id": "M07_intro",
+  "mission": "M07",
+  "kind": "intro",
+  "title": "The Night Cook's Trap",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "M05_outro (Ginko: \"Haru. Come home before dawn. And keep your whiskers dry.\").",
+  "bridge": "Haru does come home before dawn, but while he was out at Denki's, little Kobu had his own idea.",
+  "premise": "Kobu wanted to be a runner like Haru. He went up into the kitchen alone, where the cook has set traps.",
+  "region": "den",
+  "variant": {
+    "time": "night",
+    "weather": "rain",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 18.3,
+  "lines": [
+    {
+      "id": "vo_M07_intro_010",
+      "speaker": "kobu",
+      "text": "Haru brings food home. I can bring food home too.",
+      "direction": "whispered, proud"
+    },
+    {
+      "id": "vo_M07_intro_020",
+      "speaker": "kobu",
+      "text": "Just one noodle. One big runner noodle.",
+      "direction": "whispered, giggly"
+    },
+    {
+      "id": "vo_M07_intro_030",
+      "speaker": "night_cook",
+      "text": "Kondo koso.",
+      "direction": "muttered, pleased with himself",
+      "romaji": "Kondo koso.",
+      "meaning": "This time, for sure."
+    },
+    {
+      "id": "vo_M07_intro_040",
+      "speaker": "haru",
+      "text": "Whiskers dry, as ordered. Mostly. Why is everyone awake?",
+      "direction": "cheeky, then unsure"
+    },
+    {
+      "id": "vo_M07_intro_050",
+      "speaker": "miso",
+      "text": "Kobu? Kobu! Where is my little one?",
+      "direction": "rising panic"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M07_intro_s1",
+      "place": {
+        "region": "den",
+        "anchor": "kitchen_pipe"
+      },
+      "framing": "Earlier, low and dark: Kobu, chubby, bandaged tail, big ears up, squeezes into the kitchen pipe while the den sleeps.",
+      "onScreen": [
+        "kobu"
+      ],
+      "duration": 8.1,
+      "lines": [
+        "vo_M07_intro_010",
+        "vo_M07_intro_020"
+      ]
+    },
+    {
+      "id": "M07_intro_s2",
+      "place": {
+        "region": "ramen_kitchen",
+        "anchor": "floor_drain"
+      },
+      "framing": "Cut-away: the night cook kneels by the floor drain under the hood lamp, setting a glue tray and a little wire cage. A tired, pleased grin.",
+      "onScreen": [
+        "night_cook"
+      ],
+      "duration": 2,
+      "lines": [
+        "vo_M07_intro_030"
+      ]
+    },
+    {
+      "id": "M07_intro_s3",
+      "place": {
+        "region": "den",
+        "anchor": "hatch"
+      },
+      "framing": "Grey pre-dawn: Haru drops in through the hatch, dripping, shaking out his whiskers.",
+      "onScreen": [
+        "haru"
+      ],
+      "duration": 4.5,
+      "lines": [
+        "vo_M07_intro_040"
+      ]
+    },
+    {
+      "id": "M07_intro_s4",
+      "place": {
+        "region": "den",
+        "anchor": "spawn_nest"
+      },
+      "framing": "Miso kneels by a small empty nest, a paw on the cold shredded paper.",
+      "onScreen": [
+        "miso",
+        "ginko"
+      ],
+      "duration": 3.7,
+      "lines": [
+        "vo_M07_intro_050"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "id": "M05_intro",
+  "mission": "M05",
+  "kind": "intro",
+  "title": "Grates and Gutters",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "M04_outro (Ginko, Tetsu and Haru look out at the wet arcade: \"I will not let you down, Tetsu-san.\").",
+  "bridge": "The next night, heavier rain. The same arcade is now full of hoses, and the clan's mechanic has gone missing.",
+  "premise": "Denki has not come home in four nights. Haru goes to find his hidden workshop.",
+  "region": "den",
+  "variant": {
+    "time": "night",
+    "weather": "heavy_rain",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 21.9,
+  "lines": [
+    {
+      "id": "vo_M05_intro_010",
+      "speaker": "miso",
+      "text": "Four nights! Denki has not come home in four nights!",
+      "direction": "loud, worried"
+    },
+    {
+      "id": "vo_M05_intro_020",
+      "speaker": "ginko",
+      "text": "He does this. He finds a wire and forgets he has a stomach.",
+      "direction": "deadpan"
+    },
+    {
+      "id": "vo_M05_intro_030",
+      "speaker": "denki",
+      "text": "Ow. Ow! Okay. That one was on purpose.",
+      "direction": "heard inside the vent, fast, squeaky",
+      "offscreen": "unseen"
+    },
+    {
+      "id": "vo_M05_intro_040",
+      "speaker": "ginko",
+      "text": "Find him. Tell him Obaa is cooking. That always works.",
+      "direction": "dry, over the picture"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M05_intro_s1",
+      "place": {
+        "region": "den",
+        "anchor": "denki_bench"
+      },
+      "framing": "Denki's bench, empty: cold solder, loose LED beads, a half chewed cable, dust on everything.",
+      "onScreen": [
+        "miso"
+      ],
+      "duration": 4.8,
+      "lines": [
+        "vo_M05_intro_010"
+      ]
+    },
+    {
+      "id": "M05_intro_s2",
+      "place": {
+        "region": "den",
+        "anchor": "shop_stall"
+      },
+      "framing": "Ginko at the wall map, not looking up.",
+      "onScreen": [
+        "ginko",
+        "haru"
+      ],
+      "duration": 6,
+      "lines": [
+        "vo_M05_intro_020"
+      ]
+    },
+    {
+      "id": "M05_intro_s3",
+      "place": {
+        "region": "back_alley",
+        "anchor": "denki_vent"
+      },
+      "framing": "Cut-away, show before telling: the back alley in heavy rain, a broken vent low on the wall. Inside, a tiny LED blinks, then a spark and a puff of smoke.",
+      "onScreen": [],
+      "duration": 4.1,
+      "lines": [
+        "vo_M05_intro_030"
+      ]
+    },
+    {
+      "id": "M05_intro_s4",
+      "place": {
+        "region": "shotengai",
+        "anchor": "alley_mouth"
+      },
+      "framing": "Cut-away: a street sweeper hoses the arcade tiles under the sodium lamps; the spray pushes water and litter toward the drains.",
+      "onScreen": [
+        "sweeper"
+      ],
+      "duration": 2.2
+    },
+    {
+      "id": "M05_intro_s5",
+      "place": {
+        "region": "back_alley",
+        "anchor": "cat_crate"
+      },
+      "framing": "The flooded alley floor; a fat cat asleep on a beer crate right on the dry route. Above it, a grey police junction box bolted to the wall, one little red light.",
+      "onScreen": [
+        "alley cat (asleep)"
+      ],
+      "duration": 4.8,
+      "lines": [
+        "vo_M05_intro_040"
+      ]
+    }
+  ]
+}

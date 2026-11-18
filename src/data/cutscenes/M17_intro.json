@@ -1,0 +1,109 @@
+{
+  "id": "M17_intro",
+  "mission": "M17",
+  "kind": "intro",
+  "title": "Gutter Society",
+  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "follows": "M16_flood (Tetsu counts the sleeping pups and almost tells Haru about a choice; Miso's onigiri).",
+  "bridge": "The next night. The clan has just counted its own; now we see that someone else has been counting them too.",
+  "premise": "A routine run to the izakaya. Two strangers are waiting to follow the boy with the gold chain.",
+  "region": "gadoshita",
+  "variant": {
+    "time": "night",
+    "weather": "rain",
+    "era": "present"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.6,
+  "fadeOut": 0.6,
+  "estSeconds": 18.5,
+  "lines": [
+    {
+      "id": "vo_M17_intro_010",
+      "speaker": "dobu_grunt",
+      "text": "That's him. The small one. Gold chain.",
+      "direction": "rough, low"
+    },
+    {
+      "id": "vo_M17_intro_020",
+      "speaker": "dobu_lieutenant",
+      "text": "Follow him. Don't touch. Gonzo wants to know where they eat.",
+      "direction": "calm, heavy; the name Gonzo said once"
+    },
+    {
+      "id": "vo_M17_intro_030",
+      "speaker": "haru",
+      "text": "Back before the soup gets cold, Obaa.",
+      "direction": "cheerful"
+    },
+    {
+      "id": "vo_M17_intro_040",
+      "speaker": "miso",
+      "text": "My soup is never cold. Your excuses are.",
+      "direction": "scolding, fond"
+    }
+  ],
+  "shots": [
+    {
+      "id": "M17_intro_s1",
+      "place": {
+        "region": "gadoshita",
+        "anchor": "track_pillar"
+      },
+      "framing": "Establishing under the tracks: red lanterns, yakitori smoke, a train thunders overhead and everything shakes. On a steel girder above the stalls, two big brown rats with pull-tab chains look toward the arcade.",
+      "onScreen": [
+        "dobu_grunt",
+        "dobu_lieutenant"
+      ],
+      "duration": 3.7,
+      "lines": [
+        "vo_M17_intro_010"
+      ]
+    },
+    {
+      "id": "M17_intro_s2",
+      "place": {
+        "region": "gadoshita",
+        "anchor": "track_pillar"
+      },
+      "framing": "Closer, half in lantern light: the bigger one chews a stolen skewer; a scar crosses his eye.",
+      "onScreen": [
+        "dobu_lieutenant"
+      ],
+      "duration": 5.2,
+      "lines": [
+        "vo_M17_intro_020"
+      ]
+    },
+    {
+      "id": "M17_intro_s3",
+      "place": {
+        "region": "shotengai",
+        "anchor": "ramen_noren"
+      },
+      "framing": "Haru slips under the ramen noren with a capsule; Miso calls after him from the gap.",
+      "onScreen": [
+        "haru",
+        "miso"
+      ],
+      "duration": 7.4,
+      "lines": [
+        "vo_M17_intro_030",
+        "vo_M17_intro_040"
+      ]
+    },
+    {
+      "id": "M17_intro_s4",
+      "place": {
+        "region": "gadoshita",
+        "anchor": "izakaya_counter"
+      },
+      "framing": "Establishing the destination: the izakaya counter glowing under the tracks, a sake cup, the master's hands at the grill.",
+      "onScreen": [
+        "izakaya master (hands only)"
+      ],
+      "duration": 2.2
+    }
+  ]
+}
