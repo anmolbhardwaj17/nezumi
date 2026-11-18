@@ -75,7 +75,8 @@ describe('the real data maps completely (P7-350)', () => {
   });
   it('resolves the toon of the cast entries Anmol set', () => {
     const by = (sp) => all.jobs.find((x) => x.speaker === sp);
-    expect(by('ginko').toon).toMatchObject({ semitones: 3, tempo: 1.15 });
+    // Anmol 2026-11-18: Ginko moved from light toon to version C (+1.5 semitones, speed follows pitch, no atempo echo).
+    expect(by('ginko').toon).toMatchObject({ semitones: 1.5, tempo: 1.0905 });
     expect(by('denki').toon).toMatchObject({ semitones: 0, tempo: 0.85 });
     expect(by('haru').toon).toBeNull();
     expect(by('officer_bike').castKey).toBe('police_officer');
