@@ -2994,3 +2994,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-19 00:42 [P7-357] added: Voice out of sync on phone and tablet over the network: old line plays on the next screen (Anmol)
 - 2026-11-19 00:42 order set: P7-357, P7-354
 - 2026-11-19 00:42 mentor message mmwmi02pq handled: Filed P7-357 at priority 1: over the network, voice files load late and an old line keeps playing on the next screen. Fix: preload voices, stop old lines on every change, wait briefly for a late voice, and test on a slow phone connection.
+- 2026-11-19 00:43 [P7-357] start (attempt 1): Voice out of sync on phone and tablet over the network: old line plays on the next screen (Anmol)
