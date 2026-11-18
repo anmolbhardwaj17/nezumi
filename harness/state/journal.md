@@ -2985,3 +2985,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-18 17:10 [P7-356] added: Phone lag at region changes and the 'heavy' stretch after (Anmol) (Opus)
 - 2026-11-18 17:10 order set: P7-356, P7-353, P7-354
 - 2026-11-18 17:10 mentor message mmwm1vc54 handled: Confirmed by the trace: the worst stalls are region changes and the seconds after arrival. Filed P7-356 on Opus to target exactly that, starting from the paused lag-fix work.
+- 2026-11-18 17:12 [P7-356] start (attempt 1): Phone lag at region changes and the 'heavy' stretch after (Anmol) (Opus)
