@@ -221,6 +221,8 @@ export interface ProbeState {
     /** P2B-018 (see `audioBus.probeState`). */
     conditions?: { time: string; weather: string; low: boolean; rain: number };
     rain?: { weather: string; target: number; level: number };
+    /** P7-355: the rain layers playing, their power sum (trimmed, before the cap and duck), the cap's scale and the voice duck now. */
+    rainMix?: { layers: number; sum: number; cap: number; duck: number };
     active?: Array<{ id: string; key: string; inRange: boolean; playing: boolean; level: number }>;
     oneShots?: Array<{ id: string; next: number | null; last: number | null; busyUntil: number; plays: number; skipped: number; min: number; max: number; dur: number }>;
     swells?: Array<{ env: string; start: number; sec: number; peak: number; value: number }>;
@@ -238,6 +240,8 @@ export interface ProbeState {
   music: ProbeMusic;
   meter: MeterReading;
   muted: boolean;
+  /** P7-352: the page-away machine (`awayState.ts`): its phase, what holds it, the master gain now and a held voice file's place. */
+  away: { phase: 'active' | 'away' | 'waking'; reasons: string[]; master: number | null; voiceHeld: boolean; voicePos: number | null };
   volumes: Record<'master' | 'music' | 'sfx' | 'voice' | 'chatter' | 'ambience', number>;
   /**
    * P6-001: the procedural chatter. `lines` played, `cut` stopped early, `skipped` at volume 0, `msMax` the worst render of
@@ -255,6 +259,7 @@ export type AudioLogEvent =
   | { t: number; type: 'chatter:prepare'; asked: number; made: number; ms: number; context: boolean }
   | { t: number; type: 'chatter:resume'; speaker: string; line: string | null; offset: number }
   | { t: number; type: 'context'; state: ProbeContextState }
+  | { t: number; type: 'away'; phase: 'active' | 'away' | 'waking' }
   /** P2B-026: a one-shot's swell at its peak (the train's rumble at its loudest; `peak` is the exact time, `t` the step). */
   | { t: number; type: 'ambience:peak'; env: string; id: string; peak: number };
 

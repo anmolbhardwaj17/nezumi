@@ -20,6 +20,7 @@
  * is the browser one (a delivered file decoded once per id, else the procedural placeholder of `placeholders.ts`).
  */
 import type { Vec3Tuple } from '../core/events';
+import { RAIN_TRIM, isRainLayer, rainStackScale } from './rainMix';
 import { conditionsMatch, rainLevel, type AmbienceConditions, type AmbienceWhen } from './ambienceData';
 import { OPEN, type OcclusionValue } from './occlusion';
 import { placeholderBuffer } from './placeholders';
@@ -147,6 +148,8 @@ export interface AmbienceMixerDeps {
    * the cloth sways by), about 0.82 to 1.18; none: 1. The rain level itself (`rain`) is not changed.
    */
   gust?: (region: string) => number;
+  /** P7-355: the rain layers' gain factor now (1, less while a voice line plays; `MusicDirector.rainDuckGain`). */
+  rainDuck?: () => number;
 }
 
 interface Loop {
@@ -171,6 +174,8 @@ interface Loop {
   /** P2B-018: base gain x rain x envelope (frozen once it leaves) and the rain level part (null: not a rain loop). */
   level: number;
   rain: number | null;
+  /** P7-355: a rain layer (trimmed, capped with the others and ducked under a voice line). */
+  rainLayer: boolean;
 }
 
 export interface AmbienceProbeLoop {
@@ -210,6 +215,8 @@ export class AmbienceMixer {
   private cond: { time: string; weather: string; low: boolean } = { time: 'night', weather: 'clear', low: false };
   private rainNow = 0;
   private rainSnap = true;
+  /** P7-355: the gain factor the rain layers got in the last update: the trim, the stack cap's scale and the voice duck. */
+  private rainK = { trim: RAIN_TRIM, cap: 1, duck: 1, sum: 0 };
   /** Counts for tests: voices started and stopped. */
   readonly stats = { started: 0, stopped: 0 };
 
@@ -355,7 +362,7 @@ export class AmbienceMixer {
       for (const [key, w] of want) {
         let l = this.current.get(key);
         if (!l) {
-          l = { key, id: w.id, bed: w.bed, region: this.region, specs: w.specs, voice: null, x: 0, dir: 1, dist: 0, pan: 0, d: w.d, pos: w.pos, gain: 0, occ: OPEN, level: w.level, rain: w.rain };
+          l = { key, id: w.id, bed: w.bed, region: this.region, specs: w.specs, voice: null, x: 0, dir: 1, dist: 0, pan: 0, d: w.d, pos: w.pos, gain: 0, occ: OPEN, level: w.level, rain: w.rain, rainLayer: isRainLayer(w.id, w.specs.some((o) => o.rain === true)) };
           this.current.set(key, l);
           this.deps.log?.({ type: 'ambience:start', id: w.id, pos: w.pos, gain: 0 });
         }
@@ -372,20 +379,23 @@ export class AmbienceMixer {
     // At most one new voice per update: a first placeholder synthesizes for up to 10 ms, so the three loops of a region
     // entered start over three steps, never in one frame (the swap frame least of all).
     this.startBudget = 1;
-    for (const l of this.current.values()) {
-      l.x = Math.min(1, l.x + step);
-      this.drive(l, vol);
-    }
+    for (const l of this.current.values()) l.x = Math.min(1, l.x + step);
     for (let i = this.leaving.length - 1; i >= 0; i--) {
       const l = this.leaving[i] as Loop;
       l.x = Math.max(0, l.x - step);
       if (l.x <= 0) {
         this.leaving.splice(i, 1);
         this.kill(l, 0.02);
-        continue;
       }
-      this.drive(l, vol, false);
     }
+    // P7-355: the rain layers heard together are capped, and all of them duck while a voice line plays.
+    const heard: number[] = [];
+    for (const l of this.current.values()) if (l.rainLayer) heard.push(fadeCurve(l.x) * l.dist * l.level * RAIN_TRIM);
+    for (const l of this.leaving) if (l.rainLayer) heard.push(fadeCurve(l.x) * l.dist * l.level * RAIN_TRIM);
+    const cap = rainStackScale(heard);
+    this.rainK = { trim: RAIN_TRIM, cap, duck: this.deps.rainDuck?.() ?? 1, sum: Math.sqrt(heard.reduce((a, h) => a + h * h, 0)) };
+    for (const l of this.current.values()) this.drive(l, vol);
+    for (const l of this.leaving) this.drive(l, vol, false);
   }
 
   private panOf(pos: Vec3Tuple, d: number): number {
@@ -394,7 +404,7 @@ export class AmbienceMixer {
   }
 
   private drive(l: Loop, vol: number, mayStart = true): void {
-    l.gain = fadeCurve(l.x) * l.dist * l.level * vol;
+    l.gain = fadeCurve(l.x) * l.dist * l.level * vol * (l.rainLayer ? this.rainK.trim * this.rainK.cap * this.rainK.duck : 1);
     if (!l.voice && mayStart && this.startBudget > 0) {
       this.startBudget--;
       l.voice = this.deps.backend(l.id, { bed: l.bed, key: l.key });
@@ -446,6 +456,11 @@ export class AmbienceMixer {
     for (const l of this.current.values()) add(l, false);
     for (const l of this.leaving) add(l, true);
     return out;
+  }
+
+  /** P7-355, the probe: the rain layers' power sum (after the trim, before the cap and duck), the cap's scale and the voice duck now. */
+  rainMix(): { layers: number; sum: number; cap: number; duck: number } {
+    return { layers: [...this.current.values(), ...this.leaving].filter((l) => l.rainLayer).length, sum: r4(this.rainK.sum), cap: r4(this.rainK.cap), duck: r4(this.rainK.duck) };
   }
 
   /** Loops alive (current and fading out), for tests. */

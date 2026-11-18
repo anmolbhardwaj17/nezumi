@@ -473,6 +473,30 @@ describe('music director: ducks and stingers (P2B-016)', () => {
     expect(r.d.duckDb()).toBe(0);
   });
 
+  it('P7-355: the rain ducks 9 dB under a dialogue line or a spoken line, and comes back over about a second after', () => {
+    const r = rig();
+    expect(r.d.rainDuckGain()).toBe(1);
+    r.d.voiceLine(true, 3);
+    r.d.rainDuckGain(); // the mixer reads it every step
+    r.clock.t += 0.3;
+    expect(r.d.rainDuckGain()).toBeCloseTo(Math.pow(10, -9 / 20), 6);
+    r.d.voiceLine(false);
+    r.d.rainDuckGain();
+    r.clock.t += 0.6;
+    expect(r.d.rainDuckGain()).toBeGreaterThan(0.36);
+    expect(r.d.rainDuckGain()).toBeLessThan(1);
+    r.clock.t += 1;
+    expect(r.d.rainDuckGain()).toBe(1);
+    r.d.rainSpeech(2); // a hub line has no dialogue event
+    r.d.rainDuckGain();
+    r.clock.t += 0.3;
+    expect(r.d.rainDuckGain()).toBeCloseTo(Math.pow(10, -9 / 20), 6);
+    r.clock.t += 3;
+    r.d.rainDuckGain();
+    r.clock.t += 1.3;
+    expect(r.d.rainDuckGain()).toBe(1);
+  });
+
   it('a line with no end event (a stopped dialogue) stops ducking after its safety time', () => {
     const r = rig();
     r.d.voiceLine(true, 2);

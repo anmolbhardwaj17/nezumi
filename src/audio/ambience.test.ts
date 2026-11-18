@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../core/events';
 import { AMBIENCE_FADE_SEC, AmbienceMixer, bedGain, boxBedGain, boxDistance, distanceGain, fadeCurve, isBed, type AmbienceSource, type AmbienceVoice } from './ambience';
 import { AudioBus } from './audioBus';
+import { RAIN_STACK_CAP, RAIN_TRIM } from './rainMix';
 
 interface FakeVoice extends AmbienceVoice {
   id: string;
@@ -10,7 +11,7 @@ interface FakeVoice extends AmbienceVoice {
   stoppedWith: number | null;
 }
 
-function rig(volume = 0.56) {
+function rig(volume = 0.56, rainDuck?: () => number) {
   const t = { now: 0 };
   const voices: FakeVoice[] = [];
   const vol = { v: volume };
@@ -36,6 +37,7 @@ function rig(volume = 0.56) {
     volume: () => vol.v,
     now: () => t.now,
     log: (e) => log.push(`${e.type} ${e.id}`),
+    ...(rainDuck ? { rainDuck } : {}),
   });
   const step = (sec: number, dt = 1 / 60): void => {
     for (let i = 0; i < Math.round(sec / dt); i++) {
@@ -219,7 +221,7 @@ describe('AmbienceMixer', () => {
     expect(loops.filter((l) => l.id === 'sfx_roof_drip_puddle')).toHaveLength(2);
     const bed = loops.find((l) => l.bed);
     expect(bed).toMatchObject({ pos: null, fade: 1 });
-    expect(bed?.gain).toBeCloseTo(0.56, 5);
+    expect(bed?.gain).toBeCloseTo(0.56 * RAIN_TRIM, 5); // P7-355: the rain bed plays at the base trim
     const pans: number[] = [];
     for (let i = 0; i < 24; i++) {
       step(1);
@@ -344,7 +346,7 @@ describe('conditions, rain and swells (P2B-018)', () => {
       else {
         expect(l?.rain).toBeCloseTo(level, 6);
         expect(l?.level).toBeCloseTo(level, 6);
-        expect(l?.gain).toBeCloseTo(distanceGain(2, 6) * level, 4);
+        expect(l?.gain).toBeCloseTo(distanceGain(2, 6) * level * RAIN_TRIM, 4); // P7-355: the rain trim
       }
       // A base gain multiplies too.
       expect(loop(mixer, HUM.id)?.gain).toBeCloseTo(distanceGain(Math.hypot(1, 0, 0), 4) * 0.5, 4);
@@ -418,5 +420,40 @@ describe('conditions, rain and swells (P2B-018)', () => {
     env.v = 0;
     tick(1.5);
     expect(mixer.probeLoops().some((l) => l.id === RUMBLE.id)).toBe(false);
+  });
+});
+
+describe('rain layers under a voice line (P7-355)', () => {
+  const RAIN: AmbienceSource = { id: 'sfx_amb_rain_on_window', pos: [0, 1, -2], radius: 6, rain: true };
+  const HUM: AmbienceSource = { id: 'sfx_amb_fridge_hum', pos: [1, 1, 0], radius: 4, gain: 0.5 };
+  const STORM: AmbienceSource[] = [0, 1, 2, 3, 4, 5].map((i) => ({ id: `sfx_amb_rain_on_metal`, pos: [i, 1, -1], radius: 6, rain: true }));
+
+  it('the duck lowers the rain only, not the hum', () => {
+    let duck = 1;
+    const { mixer, step } = rig(1, () => duck);
+    mixer.setRegion('ramen_kitchen', [RAIN, HUM]);
+    mixer.setConditions('night', 'heavy_rain', false);
+    at(mixer, [0, 1, 0]);
+    step(1.5);
+    const rain = mixer.probeLoops().find((l) => l.id === RAIN.id)?.gain ?? 0;
+    const hum = mixer.probeLoops().find((l) => l.id === HUM.id)?.gain ?? 0;
+    duck = 0.35;
+    step(0.1);
+    expect(mixer.probeLoops().find((l) => l.id === RAIN.id)?.gain).toBeCloseTo(rain * 0.35, 4);
+    expect(mixer.probeLoops().find((l) => l.id === HUM.id)?.gain).toBeCloseTo(hum, 6);
+    expect(mixer.rainMix().duck).toBeCloseTo(0.35, 4);
+  });
+
+  it('stacked rain loops are held to the cap (power sum of the trimmed gains)', () => {
+    const { mixer, step } = rig(1);
+    // Different ids so each plays as its own loop.
+    const many = STORM.map((s, i) => ({ ...s, id: `sfx_amb_rain_${i}` }));
+    mixer.setRegion('harbor', many);
+    mixer.setConditions('night', 'heavy_rain', false);
+    at(mixer, [2, 1, 0]);
+    step(2);
+    const sum = Math.sqrt(mixer.probeLoops().reduce((a, l) => a + l.gain * l.gain, 0));
+    expect(sum).toBeLessThanOrEqual(RAIN_STACK_CAP + 1e-6);
+    expect(mixer.rainMix().cap).toBeLessThan(1);
   });
 });

@@ -20556,6 +20556,77 @@
 {"name":"touch_mech_carry","touch":true,"lockstep":true,"steps":[{"viewport":[844,390],"wait":600},{"eval":"(window.__touchMech = [\"gnaw\", \"slow_gnaw\", \"carry\", \"deliver\", \"bulky_carry\", \"hide\", \"magnet\", \"heist\"], true)"},{"script":"harness/verify/scripts/touch_mechanics.js","timeout":600000,"stallMs":240000}],"_note":"P7-342 (Anmol: every mission mechanic easy on a phone, tablet and laptop): a phone on its side (hasTouch + isMobile, 844x390), each mechanic's key moment by real CDP touches only (the stick and the on screen buttons; staging is the lab or checkpoint load and its setup). Each case: the button it needs is on screen, 44 px or more, a tap or hold does it (the game's own event), hints drawn for touch. Cases: gnaw (rope, Chew held), slow gnaw (the old page, Chew tapped slowly, never torn), carry (M04 capsule, the context button), deliver (M04 coin return), bulky carry (M33 ledger), hide (M02, Hide then Leave), magnet charm (magnet_lab, the Pull button), heist (HEISTLAB: vent A by the stick, a code plate by standing still, the drawer by Pull). docs/MOBILE_MECHANICS.md. Shots p7_342_<case>_844x390."},
 {"name":"touch_mech_fight","touch":true,"lockstep":true,"steps":[{"viewport":[844,390],"wait":600},{"eval":"(window.__touchMech = [\"takedown\", \"shield\", \"group_combat\", \"pepper_pellet\", \"ally\", \"mass_escort\", \"cooking\"], true)"},{"script":"harness/verify/scripts/touch_mechanics.js","timeout":600000,"stallMs":240000}],"_note":"P7-342 (Anmol: every mission mechanic easy on a phone, tablet and laptop): a phone on its side (hasTouch + isMobile, 844x390), each mechanic's key moment by real CDP touches only (the stick and the on screen buttons; staging is the lab or checkpoint load and its setup). Each case: the button it needs is on screen, 44 px or more, a tap or hold does it (the game's own event), hints drawn for touch. Cases: sneak takedown (camp_lab, the Sneak toggle then the Takedown context button), bottle-cap shield (combat_lab, Block held raises the guard), group combat (two grunts, Dodge and Bite), pepper pellet (the Throw button), ally commands (ALLYLAB, Wait and Follow), mass escort (prisoner_lab, Squeak calls them), cooking (the chop step by taps on the stage, touch how to). docs/MOBILE_MECHANICS.md. Shots p7_342_<case>_844x390."},
 {"name":"touch_mech_boss","touch":true,"lockstep":true,"steps":[{"viewport":[844,390],"wait":600},{"eval":"(window.__touchMech = [\"crow_dodge\", \"boss_chase\", \"boss_fight\", \"final_boss\", \"swim_current\", \"floating_platform\", \"gas_cycle\"], true)"},{"script":"harness/verify/scripts/touch_mechanics.js","timeout":600000,"stallMs":240000}],"_note":"P7-342 (Anmol: every mission mechanic easy on a phone, tablet and laptop): a phone on its side (hasTouch + isMobile, 844x390), each mechanic's key moment by real CDP touches only (the stick and the on screen buttons; staging is the lab or checkpoint load and its setup). Each case: the button it needs is on screen, 44 px or more, a tap or hold does it (the game's own event), hints drawn for touch. Cases: M22 crow dive (the step hint brings a Dodge button outside a fight), M30 boss chase (Dodge on the tank leap), M40 boss fight (Dodge and Bite), M49 final boss (Squeak and Dodge), swim across a current (stick only), floating platform (Jump onto the ferry raft), gas cycle (stick past its rim sprints through the safe phase). docs/MOBILE_MECHANICS.md. Shots p7_342_<case>_844x390."},
-{"name":"touch_mech_tablet","touch":true,"lockstep":true,"steps":[{"viewport":[1180,820],"wait":600},{"eval":"(window.__touchMech = [\"crow_dodge\", \"magnet\", \"takedown\", \"cooking\"], true)"},{"script":"harness/verify/scripts/touch_mechanics.js","timeout":600000,"stallMs":240000}],"_note":"P7-342 the same touch mechanic cases on a tablet (hasTouch + isMobile, 1180x820, the bigger button unit): M22's crow dive (the hinted Dodge button), the magnet's Pull button, the sneak takedown (Sneak toggle, Takedown) and the cooking chop by taps. Shots p7_342_<case>_1180x820."}
-]
+{"name":"touch_mech_tablet","touch":true,"lockstep":true,"steps":[{"viewport":[1180,820],"wait":600},{"eval":"(window.__touchMech = [\"crow_dodge\", \"magnet\", \"takedown\", \"cooking\"], true)"},{"script":"harness/verify/scripts/touch_mechanics.js","timeout":600000,"stallMs":240000}],"_note":"P7-342 the same touch mechanic cases on a tablet (hasTouch + isMobile, 1180x820, the bigger button unit): M22's crow dive (the hinted Dodge button), the magnet's Pull button, the sneak takedown (Sneak toggle, Takedown) and the cooking chop by taps. Shots p7_342_<case>_1180x820."},
+  {
+   "name": "audio_away",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "LAB"
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'LAB' && window.__nezumi.debug.state().region === 'stealth_lab'",
+     "timeout": 15000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 8000
+    },
+    {
+     "script": "harness/verify/scripts/audio_away.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P7-352: the page leaves (visibility hidden + pagehide, then a window blur) during a voiced line (M18_open) with the music on at desktop size: a blur does nothing. Master gain 0 and the context suspended within 0.6 s, the meter silent, the voice file held in place, the pause screen up; back: sound up within 0.5 s, still on the pause screen, Resume lets the voice go on from where it stopped."
+  },
+  {
+   "name": "audio_away_phone",
+   "lockstep": true,
+   "touch": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "viewport": [
+      844,
+      390
+     ]
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "LAB"
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'LAB' && window.__nezumi.debug.state().region === 'stealth_lab'",
+     "timeout": 15000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 30000
+    },
+    {
+     "script": "harness/verify/scripts/audio_away.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P7-352: the page leaves (visibility hidden + pagehide, then a window blur) during a voiced line (M18_open) with the music on at 844 x 390 with touch: a blur is the same as hidden. Master gain 0 and the context suspended within 0.6 s, the meter silent, the voice file held in place, the pause screen up; back: sound up within 0.5 s, still on the pause screen, Resume lets the voice go on from where it stopped."
+  }
+ ]
 }

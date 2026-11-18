@@ -170,7 +170,8 @@ try {
       // A rain loop's gain is its distance gain times its level (rain x base gain) times the volumes.
       const spec = l.bed ? null : l;
       const dg = spec ? distGain(l.distance, radiusOf(l, v.region)) : bedGain(l.distance, radiusOf(l, v.region));
-      const g = dg * l.level * vol();
+      // P7-355: a rain loop also plays at the rain trim 0.6, the stack cap and the voice duck (probe ambience.rainMix).
+      const g = dg * l.level * vol() * 0.6 * (a.rainMix ? a.rainMix.cap * a.rainMix.duck : 1);
       // P6-025: the typhoon's box bed from inside the shed: outside its box and through the wall, thin on purpose (under the distance gain).
       if (v.thin === l.id) {
         if (!(l.gain < g)) return fail(`${v.name}: ${l.id} gain ${l.gain} is not thin in the shed (over ${r3(g)})`);

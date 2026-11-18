@@ -4,6 +4,7 @@ import { AI_TRACE } from './actors/ai/aiTrace';
 import * as THREE from 'three';
 import { assets, type AudioId } from './assets/registry';
 import { AudioBus } from './audio/audioBus';
+import { watchAway } from './audio/awayWatch';
 import { ambienceFor } from './audio/ambienceData';
 import { REVERB_FADE, offlineTail, type IrKind } from './audio/reverb';
 import type { MusicUpdate } from './audio/music';
@@ -1422,6 +1423,17 @@ async function boot(): Promise<void> {
     if (title?.shell.visible || pause.visible || resultsScreen.shell.visible || hub.cardVisible || cooking.visible) void fullscreen.toggle();
   });
   input.onPress('ui_cancel', () => pauseOrBack(false));
+  // P7-352: the tab hidden, the app switched away or a bfcache freeze: the bus fades out, suspends and holds the voice line, and
+  // play waits in the pause menu. Coming back resumes the context and fades in; the player taps Resume (the held line goes on then).
+  watchAway(audio, {
+    onAway: () => {
+      if (game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !loading.covering && !loading.dipping && !retryFlow.active && !endBeat.active && !game.loop.paused) openPause();
+    },
+  });
+  // Back with no menu up (title, results, cooking): the held line goes on at once.
+  audio.onAwayEnd = () => {
+    if (!pause.visible && !cooking.visible && !resultsScreen.shell.visible && dialogue.currentId) audio.resumeChatter();
+  };
   // Losing the mouse (Escape while locked) opens the pause menu, like most games.
   let wasLocked = false;
   document.addEventListener('pointerlockchange', () => {

@@ -213,6 +213,8 @@ One row per module the P2B phase added or made the standard (STYLE_BIBLE "Look a
 | `src/audio/foley.ts` | Claw foley ids, surfaces, gains and jitter (pure); P3-048 the foley mix level (`foleyPlayGain`) and the file trim and low pass; P5-008 `BuiltRegion.foleyDamp` (every tile and concrete floor steps wet at any height and weather: the drains' brick; `FoleyEnv.damp`) | `foleySpots`, `foleyDamp` | `region('foley')`; `audio_foley`; `foleySoft.test.ts` |
 | `src/audio/music.ts` | The music director (pure): scenes, moods, layer targets, ducks, the limiter numbers | cutscene `music` | `audio('state').music`; `audio_music`, `audio_music_scenes`, `audio_music_ch2` |
 | `src/audio/musicPlayer.ts` | The director's Web Audio half: voices on the bar grid, stingers | none | `audio('musicCpu')`; `audio_music_audible` |
+| `src/audio/awayState.ts`, `awayWatch.ts` (P7-352) | The page-away state machine (hidden, pagehide, a touch blur; `AudioBus.setAway` runs its actions: fade the master 0.2 s, suspend the context, hold the voice) and the browser listeners; main.ts opens the pause menu on away | `awayState.test.ts`, `awayBus.test.ts` | `audio('state').away`; `audio_away`, `audio_away_phone` |
+| `src/audio/rainMix.ts` (P7-355) | Rain layers: base trim 0.6, power-sum cap 0.7 over the layers heard together, -9 dB duck while a voice line plays (`MusicDirector.rainDuckGain`), loudness constants and the table | `rainMix.test.ts` | `audio('state').ambience.rainMix` |
 | `src/audio/placeholderMusic.ts` | Procedural stems in D rendered in idle slices | none | `audio('musicOffline')`; `placeholderMusic.test.ts` |
 
 ## Player verbs (P1-004)

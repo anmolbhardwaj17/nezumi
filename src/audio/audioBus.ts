@@ -5,6 +5,7 @@ import { OneShotScheduler, type OneShotDef, type OneShotPlay } from './oneShots'
 import { oneShotBuffer, oneShotClass, oneShotTake } from './oneShotSynth';
 import { placeholderBuffer, placeholderLoop } from './placeholders';
 import { blipFor } from './blip';
+import { AwayState, type AwayAction, type AwayContextState, type AwaySource } from './awayState';
 import { Sfx_IDS } from '../assets/ids.generated';
 import { SFX_LOOP_MIX, SFX_RATE, SFX_SYNTH_MIX, SfxVoiceCap, placeholderRoute, playJitter, sfxClassBuffer, type SfxClass } from './sfxSynth';
 import { FOLEY_FILE_CUTOFF, foleyBases, foleyPlayGain, isFoleyId, VARIANTS } from './foley';
@@ -49,6 +50,8 @@ export interface SoundLike {
   /** P7-263: Howler's `pause` and `playing`, so a pause holds a voice file where it is (a fake without them is stopped instead). */
   pause?(id?: number): unknown;
   playing?(id?: number): boolean;
+  /** P7-352: Howler's `seek(id)`: where the play is, in seconds (for the probe). */
+  seek?(id?: number): unknown;
 }
 
 export interface AudioDeps {
@@ -94,6 +97,10 @@ const ONE_SHOT_MAX = 400;
 const METER_FRAME = 8192;
 const METER_POLL_MS = 50;
 
+/** P7-352: the master fades to 0 over this long when the page leaves, and back up over `AWAY_FADE_IN` on return. */
+const AWAY_FADE_OUT = 0.2;
+const AWAY_FADE_IN = 0.15;
+
 export interface VoiceHandle {
   /** Playing a real file. False for a missing file (silent; subtitles use their estimated time). */
   readonly real: boolean;
@@ -104,6 +111,9 @@ export interface VoiceHandle {
   pause(): boolean;
   /** P7-263: plays the rest of a file `pause` held. */
   resume(): boolean;
+  /** P7-352: a file `pause` is holding now, and where it is (seconds; null when unknown), for the probe. */
+  readonly held?: boolean;
+  position?(): number | null;
 }
 
 /** How one foley sound plays: the occlusion low pass, the reverb send, the pitch jitter and the floor under it. */
@@ -229,6 +239,8 @@ export class AudioBus {
       envelope: (name) => (name.startsWith('window:') ? (noiseWindowSync.envelope?.(name) ?? 0) : this.ambienceShots.envelope(name)),
       // P2B-027: rain swells and dips with the region's wind gusts (sim time, as the cloth sways).
       gust: (region) => windRainGainAt(region, this.now()),
+      // P7-355: the rain layers duck under a voice line.
+      rainDuck: () => this.musicDirector.rainDuckGain(),
     });
     // P2B-026: a swell's peak goes in the log (the arcade's train light sweep peaks on it).
     this.ambienceShots = new OneShotScheduler(
@@ -495,7 +507,66 @@ export class AudioBus {
   setMuted(on: boolean): void {
     this.muted = on;
     const g = this.master?.gain;
-    if (g) g.gain.value = on ? 0 : 1;
+    if (g && !this.away.silenced) g.gain.value = on ? 0 : 1;
+  }
+
+  /** P7-352: the page left (tab hidden, app switched, bfcache) or came back; the machine says what to do (`awayState.ts`). */
+  readonly away = new AwayState();
+  private awayTimer: ReturnType<typeof setTimeout> | null = null;
+  /** P7-352: called once the sound is back (context running, master faded in). */
+  onAwayEnd: (() => void) | null = null;
+
+  get isAway(): boolean {
+    return this.away.phase === 'away';
+  }
+
+  setAway(on: boolean, source: AwaySource): void {
+    const was = this.away.phase;
+    this.runAway(on ? this.away.away(source) : this.away.back(source));
+    if (was !== this.away.phase) this.log.push({ t: this.now(), type: 'away', phase: this.away.phase });
+  }
+
+  /** A tap or key while the sound waits to come back: ask the context again. */
+  nudge(): void {
+    this.runAway(this.away.gesture());
+  }
+
+  private runAway(actions: AwayAction[]): void {
+    for (const a of actions) {
+      const ctx = this.ctx ?? (this.deps.context ? this.deps.context() : null);
+      const g = this.master?.gain?.gain;
+      if (a === 'holdVoice') this.pauseChatter();
+      else if (a === 'fadeOut') {
+        if (ctx && g) {
+          const t = ctx.currentTime;
+          g.cancelScheduledValues(t);
+          g.setValueAtTime(g.value, t);
+          g.linearRampToValueAtTime(0, t + AWAY_FADE_OUT);
+        }
+      } else if (a === 'suspend') {
+        if (this.awayTimer !== null) clearTimeout(this.awayTimer);
+        // After the fade (wall clock; the audio thread runs the ramp by itself). Still away then: suspend.
+        this.awayTimer = setTimeout(() => {
+          this.awayTimer = null;
+          if (this.away.phase === 'away') void ctx?.suspend?.().catch(() => undefined);
+        }, AWAY_FADE_OUT * 1000 + 20);
+      } else if (a === 'resume') {
+        if (this.awayTimer !== null) {
+          clearTimeout(this.awayTimer);
+          this.awayTimer = null;
+        }
+        if (!ctx || ctx.state === 'running') this.runAway(this.away.context('running'));
+        else void ctx.resume().then(() => this.runAway(this.away.context(ctx.state as AwayContextState)), () => undefined);
+      } else if (a === 'fadeIn') {
+        if (ctx && g) {
+          const t = ctx.currentTime;
+          g.cancelScheduledValues(t);
+          g.setValueAtTime(0, t);
+          g.linearRampToValueAtTime(this.muted ? 0 : 1, t + AWAY_FADE_IN);
+        }
+        this.onAwayEnd?.();
+      }
+    }
   }
 
   setVolume(channel: AudioChannel, v: number): void {
@@ -970,6 +1041,13 @@ export class AudioBus {
         snd.play(playId);
         return true;
       },
+      get held() {
+        return held;
+      },
+      position: () => {
+        const p = snd?.seek ? Number(snd.seek(playId)) : NaN;
+        return Number.isFinite(p) ? p : null;
+      },
     };
     this.currentVoice = handle;
     return handle;
@@ -981,6 +1059,7 @@ export class AudioBus {
    */
   speak(line: SpokenLine): VoiceHandle {
     this.hushChatter();
+    this.musicDirector.rainSpeech(line.seconds); // P7-355
     if (line.voice) {
       // P7-154: a delivered file that fails to load must not leave the line silent: the chatter takes over, unless another line has started.
       const v: VoiceHandle = this.voice(line.voice, () => {
@@ -1022,6 +1101,7 @@ export class AudioBus {
   pauseChatter(): void {
     this.currentVoice?.pause(); // P7-263: a delivered voice file is held the same way
     const c = this.chatterNow;
+    if (!c && this.heldChatter) return; // P7-352: already held (the pause menu and an away page both ask): keep what was held
     const ctx = c ? this.getContext() : null;
     const left = c && ctx ? c.end - ctx.currentTime : 0;
     const held = c && ctx && left > 0.05 ? { line: c.line, buf: c.buf, offset: Math.max(0, ctx.currentTime - c.start), syllables: c.syllables, seconds: c.seconds } : null;
@@ -1299,6 +1379,7 @@ export class AudioBus {
         // schedule, the swells running and the ambience step CPU.
         conditions: this.ambience.conditions(),
         rain: this.ambience.rainState(),
+        rainMix: this.ambience.rainMix(), // P7-355
         active: this.ambience.activeSources(),
         oneShots: this.ambienceShots.probe(),
         swells: this.ambienceShots.swellState(),
@@ -1311,6 +1392,8 @@ export class AudioBus {
       music: this.musicProbe(),
       meter: this.meter(),
       muted: this.muted,
+      // P7-352: the away machine and what the master bus is set to now (0 while away and while waking to come back).
+      away: { phase: this.away.phase, reasons: this.away.reasons, master: this.master?.gain ? r4(this.master.gain.gain.value) : null, voiceHeld: this.currentVoice?.held ?? false, voicePos: this.currentVoice?.position?.() ?? null },
       volumes: { ...this.volumes },
       // P5-052: what the placeholders played (class takes and beds, voices the cap dropped, blips).
       kit: { synth: this.stats.synth, capped: this.stats.synthCapped, blips: this.stats.blips, voices: this.synthVoices.size },
@@ -1420,8 +1503,11 @@ export class AudioBus {
       this.ctx = ctx;
       this.ctxAfterGesture = userActivated() !== false;
       this.log.push({ t: this.now(), type: 'context', state: ctx.state as ProbeContextState });
-      ctx.addEventListener?.('statechange', () => this.log.push({ t: this.now(), type: 'context', state: ctx.state as ProbeContextState }));
-      if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
+      ctx.addEventListener?.('statechange', () => {
+        this.log.push({ t: this.now(), type: 'context', state: ctx.state as ProbeContextState });
+        this.runAway(this.away.context(ctx.state as AwayContextState)); // P7-352
+      });
+      if (ctx.state === 'suspended' && !this.away.silenced) void ctx.resume().catch(() => undefined);
       this.output(ctx);
       this.prewarmFoley(ctx);
       this.prewarmSynth(ctx);
