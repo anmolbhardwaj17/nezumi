@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-18T19:13:29.722Z",
+  "updated": "2026-11-18T20:32:03.410Z",
   "phases": [
     {
       "id": "P0",
@@ -23433,12 +23433,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-18T19:12:17.382Z",
       "order": 10,
-      "started": "2026-11-18T19:13:29.721Z"
+      "started": "2026-11-18T19:13:29.721Z",
+      "done": "2026-11-18T20:32:03.391Z",
+      "summary": "Voices preload under loading (voiceCache LRU 32, 3 downloads at once) with a rolling window; cutscenes preload 3 shots ahead; any playing voice stops with a 60 ms fade on line end, new line, stop or cutscene end; a clip arriving after its line ended is dropped; captions and shots hold up to 1 s for a late voice. Throttled voice scenarios at phone and tablet size. Barks not preloaded yet. Verifier PASS as cited.",
+      "verified": "PASS: verifier on snapshot b8752425 (2026-11-19): voice_sync_phone and voice_sync_tablet ok with 0 stale voices in every phase (opening lag 0.003 to 0.004 s, late clip dropped); M01 and M24 ok with voice failed 0; stop paths confirmed in code; quick fresh and ok",
+      "commit": "93f96fbf"
     }
   ]
 }
