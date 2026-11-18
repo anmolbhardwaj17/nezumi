@@ -2996,3 +2996,14 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-19 00:42 mentor message mmwmi02pq handled: Filed P7-357 at priority 1: over the network, voice files load late and an old line keeps playing on the next screen. Fix: preload voices, stop old lines on every change, wait briefly for a late voice, and test on a slow phone connection.
 - 2026-11-19 00:43 [P7-357] start (attempt 1): Voice out of sync on phone and tablet over the network: old line plays on the next screen (Anmol)
 - 2026-11-19 02:02 [P7-357] done: Voices preload under loading (voiceCache LRU 32, 3 downloads at once) with a rolling window; cutscenes preload 3 shots ahead; any playing voice stops with a 60 ms fade on line end, new line, stop or cutscene end; a clip arriving after its line ended is dropped; captions and shots hold up to 1 s for a late voice. Throttled voice scenarios at phone and tablet size. Barks not preloaded yet. Verifier PASS as cited. (verified: PASS: verifier on snapshot b8752425 (2026-11-19): voice_sync_phone and voice_sync_tablet ok with 0 stale voices in every phase (opening lag 0.003 to 0.004 s, late clip dropped); M01 and M24 ok with voice failed 0; stop paths confirmed in code; quick fresh and ok)
+- 2026-11-19 04:08 mentor message mmwkzbfm4 handled: Chapter 1 voiced: 409 lines, 0 failed.
+- 2026-11-19 04:08 mentor message mmwkze35r handled: Done: the batch reads the balance once per run only.
+- 2026-11-19 04:08 mentor message mmwkzmhv3 handled: Chapters 2 to 5 voiced: 2366 lines in total, 0 failed.
+- 2026-11-19 04:08 mentor message mmwldoqcu handled: The echo came from the light toon speed step. You picked version C; all 886 Ginko lines re-processed for free.
+- 2026-11-19 04:08 mentor message mmwm1xijz handled: P7-356 ran and is committed as PARTIAL: region change stalls now hide under the fade.
+- 2026-11-19 04:08 mentor message mmwmbdgvx handled: P7-353 done: all 30 intro scenes written, see docs/MISSION_INTROS.md.
+- 2026-11-19 04:08 mentor message mmwmbeftp handled: Each intro follows what plays before it (outro, chapter end or card) without repeating it.
+- 2026-11-19 04:08 mentor message mmwmbezz6 handled: Mysterious means curious and atmospheric, not grim, with a warm or funny beat in every intro.
+- 2026-11-19 04:08 mentor message mmwmcz1jr handled: Intro voices made: 133 lines, 0 failed, 2678 credits.
+- 2026-11-19 04:08 mentor message mmwmi1mj1 handled: P7-357 done and verified: voices preload, stale lines stop, late voices are dropped.
+- 2026-11-19 04:08 mentor message mmwmkofzm handled: ElevenLabs works again; the intro voice lines are generated.

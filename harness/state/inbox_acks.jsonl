@@ -384,3 +384,14 @@
 {"id":"mmwmbc34t","ts":"2026-11-18T16:05:40.573Z","reply":"Got it. No approval step. Mysterious, in-style intros told only through the characters' own lines, and each one shows who the mission is about (the recipient, the officer, the guard). Written on both tickets.","tasks":["P7-353","P7-354"]}
 {"id":"mmwmbcune","ts":"2026-11-18T16:06:16.242Z","reply":"Added: intros also show the places the lines mention, like the destination, the route and landmarks, as establishing shots.","tasks":["P7-353","P7-354"]}
 {"id":"mmwmi02pq","ts":"2026-11-18T19:12:17.467Z","reply":"Filed P7-357 at priority 1: over the network, voice files load late and an old line keeps playing on the next screen. Fix: preload voices, stop old lines on every change, wait briefly for a late voice, and test on a slow phone connection.","tasks":["P7-357"]}
+{"id":"mmwkzbfm4","ts":"2026-11-18T22:38:51.943Z","reply":"Chapter 1 voiced: 409 lines, 0 failed.","tasks":[]}
+{"id":"mmwkze35r","ts":"2026-11-18T22:38:51.976Z","reply":"Done: the batch reads the balance once per run only.","tasks":[]}
+{"id":"mmwkzmhv3","ts":"2026-11-18T22:38:52.009Z","reply":"Chapters 2 to 5 voiced: 2366 lines in total, 0 failed.","tasks":[]}
+{"id":"mmwldoqcu","ts":"2026-11-18T22:38:52.041Z","reply":"The echo came from the light toon speed step. You picked version C; all 886 Ginko lines re-processed for free.","tasks":[]}
+{"id":"mmwm1xijz","ts":"2026-11-18T22:38:52.074Z","reply":"P7-356 ran and is committed as PARTIAL: region change stalls now hide under the fade.","tasks":[]}
+{"id":"mmwmbdgvx","ts":"2026-11-18T22:38:52.109Z","reply":"P7-353 done: all 30 intro scenes written, see docs/MISSION_INTROS.md.","tasks":[]}
+{"id":"mmwmbeftp","ts":"2026-11-18T22:38:52.140Z","reply":"Each intro follows what plays before it (outro, chapter end or card) without repeating it.","tasks":[]}
+{"id":"mmwmbezz6","ts":"2026-11-18T22:38:52.171Z","reply":"Mysterious means curious and atmospheric, not grim, with a warm or funny beat in every intro.","tasks":[]}
+{"id":"mmwmcz1jr","ts":"2026-11-18T22:38:52.203Z","reply":"Intro voices made: 133 lines, 0 failed, 2678 credits.","tasks":[]}
+{"id":"mmwmi1mj1","ts":"2026-11-18T22:38:52.235Z","reply":"P7-357 done and verified: voices preload, stale lines stop, late voices are dropped.","tasks":[]}
+{"id":"mmwmkofzm","ts":"2026-11-18T22:38:52.266Z","reply":"ElevenLabs works again; the intro voice lines are generated.","tasks":[]}
