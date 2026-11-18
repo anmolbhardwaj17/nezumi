@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-18T11:42:24.102Z",
+  "updated": "2026-11-18T13:42:02.509Z",
   "phases": [
     {
       "id": "P0",
@@ -23400,7 +23400,9 @@
       "kind": "bug",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Builder stopped on request after about 2 h (2026-11-18). Region trips: the worst trip stall went from 2850 to 550 ms on phone 4x and is now hidden under the cover (uncovered worst 100 ms). Post-arrival 10 s slow frames went from 2 over 50 ms (worst 250) to 0 over 50 (worst 33) on the quiet trace. Desktop: trip 950 to 167 ms, GC 972 to 413 ms. Fixes: sliced prewarm under the cover with a rewarm at the swap, navmesh built ahead, arrival climb surfaces warmed, a stall cap of 2 steps per frame over 0.1 s, and phones or Low build the next region under the trip cover instead of during play. Not proven on the FINAL tree: both final phone traces ran with another project loading the machine (load up to 9.8); verify --quick last ran on an earlier tree. Before done: on a quiet machine rerun verify --quick and the phone_low 4x 600 s trace, then the verifier. Work uncommitted in the tree (with P7-346's)."
+      ],
       "created": "2026-11-18T11:40:42.473Z",
       "order": 10,
       "started": "2026-11-18T11:42:24.101Z"
