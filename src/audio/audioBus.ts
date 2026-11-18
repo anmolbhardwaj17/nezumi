@@ -39,7 +39,7 @@ export type AudioChannel = 'master' | 'music' | 'sfx' | 'voice' | 'chatter' | 'a
 /** Minimal slice of a Howl we use, so tests can fake it. */
 export interface SoundLike {
   play(id?: number): number | void;
-  stop(): void;
+  stop(id?: number): void;
   volume(v?: number): unknown;
   duration(): number;
   loop(v?: boolean): unknown;
@@ -50,6 +50,8 @@ export interface SoundLike {
   /** P7-263: Howler's `pause` and `playing`, so a pause holds a voice file where it is (a fake without them is stopped instead). */
   pause?(id?: number): unknown;
   playing?(id?: number): boolean;
+  /** P7-357: Howler's `fade(from, to, ms, id)`, for the short fade when a voice is stopped. */
+  fade?(from: number, to: number, ms: number, id?: number): unknown;
   /** P7-352: Howler's `seek(id)`: where the play is, in seconds (for the probe). */
   seek?(id?: number): unknown;
 }
@@ -101,12 +103,20 @@ const METER_POLL_MS = 50;
 const AWAY_FADE_OUT = 0.2;
 const AWAY_FADE_IN = 0.15;
 
+import { VoiceCache } from './voiceCache';
+
+/** P7-357: a voice that is stopped fades out over this long (s), so a cut never clicks. */
+export const VOICE_STOP_FADE = 0.06;
+
 export interface VoiceHandle {
   /** Playing a real file. False for a missing file (silent; subtitles use their estimated time). */
   readonly real: boolean;
   /** Length of the file in seconds once known, null when there is no file. */
   duration: Promise<number | null>;
-  stop(): void;
+  /** Stops the file (and drops it if it has not arrived yet: a late clip never plays). `fadeSec` 0 cuts at once. */
+  stop(fadeSec?: number): void;
+  /** P7-357: the file is decoded and playing starts at once (false: the line is waiting for the network). */
+  readonly ready?: boolean;
   /** P7-263: holds a playing file where it is (false when nothing was playing or the file has no pause). */
   pause(): boolean;
   /** P7-263: plays the rest of a file `pause` held. */
@@ -163,6 +173,8 @@ export class AudioBus {
   private readonly cache = new Map<string, Promise<SoundLike | null>>();
   private readonly loops = new Map<string, LoopEntry>();
   private currentVoice: VoiceHandle | null = null;
+  /** P7-357: the voice clips loaded ahead (the mission's and the cutscene's lines) and kept for a while. */
+  private readonly voiceCache = new VoiceCache((url) => this.makeSound(url, false, this.volumes.voice * this.volumes.master));
   /** P6-001: the chatter sounding now, and what it has played (`speak`). */
   private chatterNow: { src: AudioBufferSourceNode; gain: GainNode; end: number; start: number; buf: AudioBuffer; line: SpokenLine; speaker: string; syllables: number; seconds: number } | null = null;
   /** P7-154: the chatter a pause cut short, with how far it had played; `resumeChatter` plays the rest. Any other speak or hush drops it. */
@@ -986,11 +998,47 @@ export class AudioBus {
   /** Check staging only (P7-351): voice files count as not delivered, so every line takes the procedural chatter path. */
   voiceFilesOff = false;
 
-  /** Plays a voice line by id. Silent (and quiet in the console) when the file has not been delivered. */
-  voice(id: string, onFail?: () => void): VoiceHandle {
-    this.currentVoice?.stop();
+  /** The URL of a voice id's delivered file (null: none, or check staging has them off). */
+  private voiceUrl(id: string): string | null {
+    return this.voiceFilesOff ? null : this.deps.urlFor(id);
+  }
+
+  /**
+   * P7-357: asks for these voice clips ahead (a mission's opening lines under its loading screen, a cutscene's lines before it
+   * plays, the lines after the one being said). `urgent` goes before everything queued. Resolves with how many are ready when
+   * all are, or after `waitMs` (never rejects), so a caller can wait under a cover for a short while and go on.
+   */
+  preloadVoices(ids: readonly string[], opts: { urgent?: boolean; waitMs?: number } = {}): Promise<number> {
+    const urls: string[] = [];
+    for (const id of ids) {
+      const u = this.voiceUrl(id);
+      if (u && !urls.includes(u)) urls.push(u);
+    }
+    if (urls.length === 0) return Promise.resolve(0);
+    const all = this.voiceCache.want(urls, opts.urgent ?? false);
+    const count = (): number => urls.filter((u) => this.voiceCache.ready(u)).length;
+    if (opts.waitMs === undefined) return all.then(count);
+    return Promise.race([all, new Promise<void>((r) => setTimeout(r, opts.waitMs))]).then(count);
+  }
+
+  /** P7-357: a line's voice file is decoded and plays at once (true too when there is no file: nothing to wait for). */
+  voiceReady(id: string | undefined): boolean {
+    if (!id) return true;
+    const u = this.voiceUrl(id);
+    return !u || this.voiceCache.ready(u);
+  }
+
+  /** P7-357: stops the voice file now sounding or still loading, with a short fade: its line ended, a new line starts, the screen changed. */
+  stopVoice(fadeSec = VOICE_STOP_FADE): void {
+    const v = this.currentVoice;
     this.currentVoice = null;
-    const url = this.voiceFilesOff ? null : this.deps.urlFor(id);
+    v?.stop(fadeSec);
+  }
+
+  /** Plays a voice line by id. Silent (and quiet in the console) when the file has not been delivered. */
+  voice(id: string, onFail?: () => void, key?: string): VoiceHandle {
+    this.stopVoice();
+    const url = this.voiceUrl(id);
     if (!url) {
       this.stats.voiceMissing++;
       return SILENT_VOICE;
@@ -1000,8 +1048,14 @@ export class AudioBus {
     let held = false;
     let playId: number | undefined;
     let snd: SoundLike | null = null;
+    let started = false;
     const gain = this.volumes.voice * this.volumes.master;
-    const duration = this.sound(url, false, gain).then((s) => {
+    const readyAtAsk = this.voiceCache.ready(url);
+    const askedAt = clockMs();
+    const logVoice = (type: 'voice:start' | 'voice:stop' | 'voice:drop', extra: { pos?: number | null } = {}): void => {
+      this.log.push({ t: this.now(), type, id, w: r4(clockMs() / 1000), ask: r4(askedAt / 1000), ready: readyAtAsk, ...(key ? { line: key } : {}), ...extra });
+    };
+    const duration = this.voiceCache.get(url).then((s) => {
       snd = s;
       if (!s) {
         // P7-154: the file is listed but would not load or decode. The caller may fall back (`speak` plays the chatter).
@@ -1012,22 +1066,40 @@ export class AudioBus {
         return null;
       }
       if (stopped) {
-        s.stop();
+        // P7-357: a clip that arrives after its line ended is dropped, never played late.
+        logVoice('voice:drop');
         return null;
       }
       s.volume(gain);
       const pid = s.play();
       if (typeof pid === 'number') playId = pid; // Howler resumes a paused play only by its id
+      started = true;
+      logVoice('voice:start');
       const d = s.duration();
       return Number.isFinite(d) && d > 0 ? d : null;
     });
     const handle: VoiceHandle = {
       real: true,
       duration,
-      stop: () => {
+      get ready() {
+        return readyAtAsk;
+      },
+      stop: (fadeSec = 0) => {
+        if (stopped) return;
         stopped = true;
+        const wasHeld = held;
         held = false;
-        snd?.stop();
+        const s = snd;
+        if (!s || !started) return;
+        const pos = s.seek ? Number(s.seek(playId)) : NaN;
+        logVoice('voice:stop', { pos: Number.isFinite(pos) ? r4(pos) : null });
+        const id2 = playId;
+        if (fadeSec > 0 && !wasHeld && s.fade && id2 !== undefined && s.playing?.(id2) !== false) {
+          s.fade(gain, 0, fadeSec * 1000, id2);
+          setTimeout(() => s.stop(id2), fadeSec * 1000 + 20);
+        } else {
+          s.stop(id2);
+        }
       },
       pause: () => {
         if (stopped || held || !snd || !snd.pause || snd.playing?.(playId) === false) return false;
@@ -1064,11 +1136,10 @@ export class AudioBus {
       // P7-154: a delivered file that fails to load must not leave the line silent: the chatter takes over, unless another line has started.
       const v: VoiceHandle = this.voice(line.voice, () => {
         if (this.currentVoice === v && !this.chatterNow) this.startChatter(line);
-      });
+      }, line.key);
       if (v.real) return v;
     } else {
-      this.currentVoice?.stop();
-      this.currentVoice = null;
+      this.stopVoice();
     }
     this.startChatter(line);
     return SILENT_VOICE;
@@ -1237,11 +1308,16 @@ export class AudioBus {
     const key = `${url}|${loop}`;
     let p = this.cache.get(key);
     if (!p) {
-      const route = this.master && !this.deps.context ? { ctx: this.master.ctx, input: this.master.input, send: this.reverb.input(this.master.ctx) } : undefined;
-      p = (this.deps.createSound ? this.deps.createSound(url, { loop, volume }) : defaultCreateSound(url, { loop, volume }, route)).catch(() => null);
+      p = this.makeSound(url, loop, volume);
       this.cache.set(key, p);
     }
     return p;
+  }
+
+  /** Makes the sound of a file (Howler by default); null on any failure. */
+  private makeSound(url: string, loop: boolean, volume: number): Promise<SoundLike | null> {
+    const route = this.master && !this.deps.context ? { ctx: this.master.ctx, input: this.master.input, send: this.reverb.input(this.master.ctx) } : undefined;
+    return (this.deps.createSound ? this.deps.createSound(url, { loop, volume }) : defaultCreateSound(url, { loop, volume }, route)).catch(() => null);
   }
 
   /**
@@ -1398,6 +1474,7 @@ export class AudioBus {
       // P5-052: what the placeholders played (class takes and beds, voices the cap dropped, blips).
       kit: { synth: this.stats.synth, capped: this.stats.synthCapped, blips: this.stats.blips, voices: this.synthVoices.size },
       chatter: this.chatterProbe(),
+      voices: this.voiceCache.stats(),
     };
   }
 

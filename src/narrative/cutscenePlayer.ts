@@ -97,6 +97,11 @@ export interface CutsceneHost {
   /** P7-305: renders the chatter of lines said soon (the opening shot's and the next one's) under the same cover. */
   prepareLines?(lines: readonly DialogueLine[]): void;
   /**
+   * P7-357: loads voice clips ahead (a cutscene's shots under its cover, then the next shots as it plays). Resolves with how many
+   * are ready when all are or after `waitMs`; never rejects.
+   */
+  preloadVoices?(ids: readonly string[], o?: { urgent?: boolean; waitMs?: number }): Promise<number>;
+  /**
    * P7-305 attempt 3: draws one frame from the next shot's first camera pose (then the frame on screen as usual), so a plain
    * cut in the same region makes and uploads nothing the new view needs. Returns its ms.
    */
@@ -134,6 +139,8 @@ export interface CutsceneHost {
     stop(): void;
     readonly active: boolean;
     readonly currentId: string | null;
+    /** P7-357: the line on screen waits for its voice file (a slow network): the shot holds its clock meanwhile. */
+    readonly holding?: boolean;
   };
   /** The lines a shot will play (its dialogue, filtered by `lines`, or the `lines` looked up by id). */
   linesFor(shot: ShotDef): Promise<DialogueLine[]>;
@@ -248,6 +255,11 @@ const AHEAD_SHARE = 0.3;
 export const START_HOLD = 8;
 /** P7-305 attempt 3: sim seconds before a shot's end that the next shot's view is drawn once ahead (a plain cut only). */
 export const PREWARM_LEAD = 0.5;
+/** P7-357: the first shots whose voice clips are waited for before a cutscene starts (and kept loaded ahead while it plays), the longest wait (wall ms) under a cover and without one, and how many later clips load in the background. */
+export const VOICE_FIRST_SHOTS = 3;
+export const VOICE_WAIT_COVERED_MS = 3500;
+export const VOICE_WAIT_MS = 1200;
+const VOICE_BACKGROUND = 12;
 /** P2-121: a hand over shot's subtitle tilt eases out over this long (sim seconds) after its last line. */
 const HANDOVER_EASE = 1.2;
 
@@ -336,6 +348,13 @@ export class CutscenePlayer {
     // Lines first (async file loads), so the timeline knows every line's time before the first frame.
     this.lineCache = new Map();
     await Promise.all(def.shots.map(async (s) => this.lineCache.set(s.id, await this.host.linesFor(s))));
+    // P7-357: the voice clips of the first shots load before the first frame (under the cover that hides the start, a short wait
+    // otherwise); the rest follow in the background and, shot by shot, as the cutscene plays. A late clip then only holds a shot.
+    if (this.host.preloadVoices) {
+      const first = def.shots.slice(0, VOICE_FIRST_SHOTS).flatMap((s) => this.voiceIds(s));
+      void this.host.preloadVoices(def.shots.slice(VOICE_FIRST_SHOTS).flatMap((s) => this.voiceIds(s)).slice(0, VOICE_BACKGROUND));
+      await this.host.preloadVoices(first, { urgent: true, waitMs: this.host.covered?.() ? VOICE_WAIT_COVERED_MS : VOICE_WAIT_MS });
+    }
     this.def = def;
     this.tl = buildTimeline(def, (s) => this.lineCache.get(s.id) ?? []);
     this.t = 0;
@@ -418,6 +437,11 @@ export class CutscenePlayer {
     if (!def || !tl) return;
     this.host.cast?.step(dt);
     if (this.waiting) return;
+    // P7-357: the line of this shot waits for its voice file (a slow network, up to about a second): the shot's clock waits too.
+    if (this.host.dialogue.holding) {
+      this.prevT = this.t;
+      return;
+    }
     // P7-305: before anything was seen, the clock waits for the screen that covers the start (at most START_HOLD s).
     if (!this.seenAny && this.shot) {
       if (this.host.covered?.() && this.startHeld < START_HOLD) {
@@ -611,6 +635,11 @@ export class CutscenePlayer {
     return s.place?.region ?? this.def?.region;
   }
 
+  /** The voice ids of a shot's lines. */
+  private voiceIds(s: ShotDef): string[] {
+    return (this.lineCache.get(s.id) ?? []).map((l) => l.voice).filter((v): v is string => !!v);
+  }
+
   private async enter(index: number): Promise<void> {
     const def = this.def;
     const tl = this.tl;
@@ -623,6 +652,8 @@ export class CutscenePlayer {
     if (this.shot) this.runActions(Infinity);
     this.walk = null;
     this.releaseInput();
+    // P7-357: the next shots' voice clips load while this one plays.
+    if (this.host.preloadVoices) void this.host.preloadVoices(def.shots.slice(index + 1, index + 1 + VOICE_FIRST_SHOTS).flatMap((x) => this.voiceIds(x)));
     const region = this.regionOf(s);
     let still = !!s.place?.image;
     let switched = false;

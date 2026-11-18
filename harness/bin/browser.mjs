@@ -318,6 +318,52 @@ async function runAction(ctx, step) {
             return null;
           }
         });
+        // P7-357: a slow network for the rest of the page's life (CDP Network.emulateNetworkConditions, cache off):
+        // `await window.__netThrottle({latencyMs: 400, kbps: 1600})`, `await window.__netThrottle(null)` turns it off. The game's
+        // voice clips then arrive late, as on a phone over a tunnel.
+        let netCdp = null;
+        let voiceRoute = null;
+        await page.exposeFunction('__netThrottle', async (o) => {
+          try {
+            if (voiceRoute) {
+              await page.unroute(/\/audio\/voice\//, voiceRoute).catch(() => undefined);
+              voiceRoute = null;
+            }
+            if (o && o.only) {
+              // `only`: just the requests that match (the voice clips) are slowed, as one shared link: each waits its latency, then
+              // its bytes go through the link one after another. The game's textures and scripts load at full speed, so the clips
+              // are not starved by the 40 MB of art behind them (CDP's emulateNetworkConditionsByRule did not match them here).
+              const bps = (Number(o.kbps) * 1000) / 8;
+              let free = 0;
+              voiceRoute = async (route) => {
+                const resp = await route.fetch();
+                const body = await resp.body();
+                const start = Math.max(Date.now() + (Number(o.latencyMs) || 0), free);
+                free = start + (body.length / bps) * 1000;
+                const wait = free - Date.now();
+                if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+                await route.fulfill({ response: resp, body }).catch(() => undefined);
+              };
+              await page.route(/\/audio\/voice\//, voiceRoute);
+              return true;
+            }
+            if (!netCdp) {
+              netCdp = await page.context().newCDPSession(page);
+              await netCdp.send('Network.enable');
+            }
+            if (!o) {
+              await netCdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+              await netCdp.send('Network.setCacheDisabled', { cacheDisabled: false });
+            } else {
+              const bps = Math.round((Number(o.kbps) * 1000) / 8);
+              await netCdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+              await netCdp.send('Network.emulateNetworkConditions', { offline: false, latency: Number(o.latencyMs) || 0, downloadThroughput: bps, uploadThroughput: bps });
+            }
+            return true;
+          } catch (e) {
+            return String(e && e.message ? e.message : e);
+          }
+        });
         ctx.shotExposed = true;
       }
       // P5-036: real (trusted) mouse and keyboard input for page-side scripts, through Playwright's page.mouse and

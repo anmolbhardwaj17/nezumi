@@ -23,6 +23,14 @@ export interface PlayOptions {
   stillOk?: () => boolean;
 }
 
+/** P7-357: how long (wall ms) a line waits for a voice file that is still arriving before it goes on without it. */
+export const VOICE_HOLD_MS = 1000;
+/** P7-357: how many lines after the one on screen have their voice clips asked for ahead. */
+export const VOICE_AHEAD = 4;
+
+/** The voice ids of these lines. */
+const voicesOf = (lines: readonly DialogueLine[]): string[] => lines.map((l) => l.voice).filter((v): v is string => !!v);
+
 /** Seconds an ending instruction line takes to fade (P2-116). */
 export const LINE_END_FADE_SEC = 0.15;
 
@@ -35,6 +43,8 @@ export class DialogueSystem {
   private readonly runner: DialogueRunner;
   private resolveEnd: (() => void) | null = null;
   private lineToken = 0;
+  /** P7-357: a line whose voice file has not arrived: its caption and clock wait (up to VOICE_HOLD_MS) for it. */
+  private waitVoice: { token: number; since: number; show: () => void } | null = null;
   /** Subtitles on or off (settings UI, P1-008). Voice still plays when off. */
   subtitles = true;
 
@@ -54,6 +64,11 @@ export class DialogueSystem {
     return this.runner.active;
   }
 
+  /** P7-357: the line on screen is waiting for its voice (the cutscene holds its shot meanwhile). */
+  get holding(): boolean {
+    return this.waitVoice !== null;
+  }
+
   get currentId(): string | null {
     return this.runner.id;
   }
@@ -69,7 +84,9 @@ export class DialogueSystem {
    */
   endLine(fadeSec = LINE_END_FADE_SEC): boolean {
     if (!this.runner.endCurrentSoon(fadeSec)) return false;
+    this.waitVoice = null;
     this.audio.hushChatter();
+    this.audio.stopVoice?.();
     if (this.subtitles) this.sink.fadeOut?.(fadeSec * 1000);
     return true;
   }
@@ -123,7 +140,22 @@ export class DialogueSystem {
   }
 
   tick(dt: number): void {
+    const w = this.waitVoice;
+    // The voice is late: after the hold the line goes on without it, and the clip is dropped if it arrives now.
+    if (w && performance.now() - w.since >= VOICE_HOLD_MS) {
+      this.audio.stopVoice?.();
+      this.releaseHold(w.token);
+    }
     this.runner.tick(dt);
+  }
+
+  /** The held line goes on: its caption shows and its clock runs. */
+  private releaseHold(token: number): void {
+    const w = this.waitVoice;
+    if (!w || w.token !== token) return;
+    this.waitVoice = null;
+    this.runner.hold(false);
+    w.show();
   }
 
   skip(): void {
@@ -134,7 +166,9 @@ export class DialogueSystem {
     this.pending?.resolve(true);
     this.pending = null;
     this.runner.stop();
+    this.waitVoice = null;
     this.audio.hushChatter();
+    this.audio.stopVoice?.();
     this.lineToken++;
     this.sink.hide();
     this.bus.emit('subtitle:visible', { visible: false });
@@ -144,22 +178,39 @@ export class DialogueSystem {
 
   private onLine(line: DialogueLine, index: number, total: number): void {
     const token = ++this.lineToken;
+    this.waitVoice = null;
     // A dialogue is waiting for this line end (the answer to a question on screen played first, P2-129): no pause after it.
     if (this.pending) this.runner.dropGap();
-    const t0 = frameTraceOn() ? performance.now() : 0;
-    if (this.subtitles) this.sink.show(line, index, total);
-    if (t0) frameTraceEvent('dlg:show', performance.now() - t0);
-    this.bus.emit('subtitle:visible', { visible: this.subtitles });
-    const answers = this.runner.answering;
-    this.bus.emit('dialogue:line', { speaker: line.speaker, text: line.text, index, total, dialogue: this.runner.id, line: line.id ?? null, seconds: lineSeconds(line), ...(answers ? { answers } : {}), ...(line.offscreen ? { offscreen: line.offscreen } : {}), ...(line.away ? { away: line.away } : {}) });
+    // P7-357: the next lines' voice clips load while this one is said (the first of a dialogue is waited for below).
+    const pos = this.runner.position;
+    if (pos) void this.audio.preloadVoices?.(voicesOf(pos.lines.slice(pos.index, pos.index + 1 + VOICE_AHEAD)), { urgent: true });
+    const show = (): void => {
+      const t0 = frameTraceOn() ? performance.now() : 0;
+      if (this.subtitles) this.sink.show(line, index, total);
+      if (t0) frameTraceEvent('dlg:show', performance.now() - t0);
+      this.bus.emit('subtitle:visible', { visible: this.subtitles });
+      const answers = this.runner.answering;
+      this.bus.emit('dialogue:line', { speaker: line.speaker, text: line.text, index, total, dialogue: this.runner.id, line: line.id ?? null, seconds: lineSeconds(line), ...(answers ? { answers } : {}), ...(line.offscreen ? { offscreen: line.offscreen } : {}), ...(line.away ? { away: line.away } : {}) });
+    };
+    // P7-357: a voice file that is still on its way (a slow network) holds the caption and the line's clock for up to a second.
+    const late = !!line.voice && !(this.audio.voiceReady?.(line.voice) ?? true);
+    const dialogue = this.runner.id;
+    const lineId = line.id ?? null;
+    if (!late) show();
     const t1 = frameTraceOn() ? performance.now() : 0;
     const v = this.audio.speak({ voice: line.voice, speaker: line.speaker, text: line.text, emotion: line.emotion, seconds: lineSeconds(line), key: line.id });
     if (t1) frameTraceEvent('dlg:speak', performance.now() - t1);
+    if (late && !v.real) {
+      show();
+    } else if (late) {
+      this.waitVoice = { token, since: performance.now(), show };
+      this.runner.hold(true);
+    }
     if (v.real) {
-      const dialogue = this.runner.id;
-      const lineId = line.id ?? null;
       void v.duration.then((d) => {
-        if (d === null || token !== this.lineToken) return;
+        if (token !== this.lineToken) return;
+        this.releaseHold(token);
+        if (d === null) return;
         this.runner.setVoiceDuration(d);
         // The voice length, not the text estimate, is what the player must hear whole: mission checks follow it. The
         // tail after it is only a pause (a dialogue waiting for the line end drops it), so it is not counted.
@@ -169,7 +220,9 @@ export class DialogueSystem {
   }
 
   private onEnd(id: string): void {
+    this.waitVoice = null;
     this.audio.hushChatter();
+    this.audio.stopVoice?.();
     this.lineToken++;
     this.sink.hide();
     this.bus.emit('subtitle:visible', { visible: false });

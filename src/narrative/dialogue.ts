@@ -100,6 +100,8 @@ export class DialogueRunner {
   private left = 0;
   /** The part of `left` that is the pause after the line (the gap, or a voice file's tail): `dropGap` skips it. */
   private gap = 0;
+  /** P7-357: the line waits for its voice file (the clock stands still, up to a second); false when the clock runs. */
+  private held = false;
 
   constructor(private readonly cb: DialogueCallbacks) {}
 
@@ -113,6 +115,11 @@ export class DialogueRunner {
 
   get current(): DialogueLine | null {
     return this.def?.lines[this.index] ?? null;
+  }
+
+  /** P7-357: the lines of the running dialogue and the index of the one on screen (for loading the next voices ahead). */
+  get position(): { lines: readonly DialogueLine[]; index: number } | null {
+    return this.def ? { lines: this.def.lines, index: this.index } : null;
   }
 
   /** The line on screen answers the question just before it (P2-129: the pair is one block). */
@@ -151,8 +158,18 @@ export class DialogueRunner {
     this.gap = 0;
   }
 
+  /** P7-357: holds the clock of the line on screen (its voice has not arrived), or lets it run again. */
+  hold(on: boolean): void {
+    this.held = on && this.current !== null;
+  }
+
+  get holding(): boolean {
+    return this.held;
+  }
+
   tick(dt: number): void {
     if (!this.def) return;
+    if (this.held) return;
     this.left -= dt;
     if (this.left <= 0) this.next();
   }
@@ -163,6 +180,7 @@ export class DialogueRunner {
    */
   endCurrentSoon(sec: number): boolean {
     if (!this.current) return false;
+    this.held = false;
     this.left = Math.min(this.left, Math.max(0, sec));
     this.gap = 0;
     return true;
@@ -176,6 +194,7 @@ export class DialogueRunner {
   stop(): void {
     this.def = null;
     this.index = -1;
+    this.held = false;
   }
 
   /** The line on screen is a question and its answer (accepted by the filter) comes next: the pair is one block (P2-129). */
@@ -189,6 +208,7 @@ export class DialogueRunner {
   private next(): void {
     const def = this.def;
     if (!def) return;
+    this.held = false;
     // A dialogue waiting for this line end takes over, unless the line is a question: its answer plays first.
     if (this.index >= 0 && !this.answerDue() && this.cb.boundary?.()) return;
     this.index++;

@@ -28,6 +28,7 @@ import { dishById } from './systems/cooking';
 import { portraitUrlFor, setPortraitVariants } from './ui/dialogue/portraits';
 import { KarasuCast } from './actors/crow/karasuCast';
 import { PortraitCache } from './ui/dialogue/portraitCache';
+import { preloadMissionVoices, type VoiceWindow } from './audio/voicePreload';
 import { missionArchetypes, preloadMissionPortraits, type PortraitPreload } from './ui/dialogue/portraitPreload';
 import { createSubtitleBox } from './ui/dialogue/subtitles';
 import { Game } from './core/game';
@@ -104,7 +105,7 @@ import { CutsceneCast } from './narrative/cutsceneCast';
 import { nearestSpeaker, otherBodyPoints, speakerBodyPoints, speakerFeet } from './narrative/speakers';
 import { TALK_SHOT, talkShotDebug } from './missions/runtime/talkShot';
 import { castMember } from './hub/clan';
-import { findLines, loadDialogue } from './narrative/dialogueData';
+import { findLines, loadDialogue, loadDialogueFile } from './narrative/dialogueData';
 import { lineSeconds } from './narrative/dialogue';
 import { DenHub } from './hub/denHub';
 import { CookingScreen } from './ui/cooking/cookingScreen';
@@ -301,6 +302,9 @@ async function boot(): Promise<void> {
   // P2-134: portraits are decoded before they show (preloaded per mission under its loading screen; a late one stays hidden).
   const portraitCache = new PortraitCache();
   let portraitPreload: PortraitPreload | null = null;
+  /** P7-357: the rolling window of the running mission's voice clips (fed by every line said). */
+  let voiceWindow: VoiceWindow | null = null;
+  game.bus.on('dialogue:line', (e) => voiceWindow?.advance(e.line));
   const subtitleBox = createSubtitleBox(uiRoot, (speaker, lineId) => portraitUrlFor(speaker, (id) => assets.getImageUrl(id), lineId), input, portraitCache);
   const dialogue = new DialogueSystem(game.bus, audio, subtitleBox);
   // AI barks on state changes (CH<n>_bark_<archetype>_<state> for the active mission's chapter, then CH1, then a built in
@@ -394,11 +398,14 @@ async function boot(): Promise<void> {
         const def = mission ? getMissionDef(mission) : undefined;
         const imageUrl = (pid: string): string | null => assets.getImageUrl(pid);
         setPortraitVariants(def?.portraits ?? null);
+        // P7-357: and its first voice clips (the rest roll in as the lines are said), so a slow network never plays a line late.
+        const voices = mission ? preloadMissionVoices({ mission, loadFile: loadDialogueFile, preload: (ids, o) => audio.preloadVoices(ids, o) }) : null;
         const portraits = mission && def ? preloadMissionPortraits({ mission, archetypes: missionArchetypes(def), cache: portraitCache, imageUrl }) : null;
         // P6-039: a story cut (M50's rooftops to the den) always covers the swap with the loading screen and its tip.
         if (o?.story) await loading.cover({ region: id, title: f.title ?? REGION_DEFS[id]?.name ?? id, chapter: missionCardChapter(f.id) }, { story: true });
         await loading.run({ kind: 'mission', region: id, title: f.title ?? REGION_DEFS[id]?.name ?? id, chapter: missionCardChapter(f.id), ...(o?.quiet ? { quiet: true } : {}) }, async (progress) => {
           await regions.load(id, variant, { ...(spawn ? { spawn } : {}), ...(o?.face ? { face: o.face } : {}), onProgress: progress });
+          voiceWindow = voices ? await voices : null;
           if (!portraits || !mission) return;
           const pre = await portraits;
           portraitPreload = pre;
@@ -712,6 +719,7 @@ async function boot(): Promise<void> {
     },
     lineEnded: (id) => {
       audio.hushChatter();
+      audio.stopVoice(); // P7-357
       game.bus.emit('dialogue:end', { id });
     },
   });
@@ -957,6 +965,7 @@ async function boot(): Promise<void> {
     setRain: (a) => render.setRainOverride(a),
     warmCut: () => render.warm(),
     prewarmView: (pose) => render.prewarmView(pose),
+    preloadVoices: (ids, o) => audio.preloadVoices(ids, o),
     prepareLines: (lines) => audio.prepareChatter(lines.map((l) => ({ voice: l.voice, speaker: l.speaker, text: l.text, emotion: l.emotion, seconds: lineSeconds(l), key: l.id }))),
     setKey: (k) => regions.setCutsceneKey(k),
     stage: (args, o) => regions.cutsceneStage(args, o),
@@ -1008,6 +1017,9 @@ async function boot(): Promise<void> {
       play: (id, filter) => dialogue.play(id, filter ? (line) => filter(line) : undefined),
       playLines: (id, lines) => dialogue.playDef({ id, lines }),
       stop: () => dialogue.stop(),
+      get holding() {
+        return dialogue.holding;
+      },
       get active() {
         return dialogue.active;
       },

@@ -247,6 +247,8 @@ export interface ProbeState {
    * P6-001: the procedural chatter. `lines` played, `cut` stopped early, `skipped` at volume 0, `msMax` the worst render of
    * a line, `playing` the one sounding now, `missing` voice ids with no file, `files` voice and sfx files played.
    */
+  /** P7-357: the voice clip cache (decoded `ready`, `loading`, `queued`, `evicted` unloaded). */
+  voices?: { ready: number; loading: number; queued: number; evicted: number };
   chatter: { lines: number; cut: number; skipped: number; resumed: number; msMax: number; prepared: number; preparedHits: number; playing: { speaker: string; syllables: number; seconds: number; left: number } | null; missing: number; files: number; failed: number };
 }
 
@@ -258,6 +260,8 @@ export type AudioLogEvent =
   | { t: number; type: 'chatter:stop'; speaker: string; left: number }
   | { t: number; type: 'chatter:prepare'; asked: number; made: number; ms: number; context: boolean }
   | { t: number; type: 'chatter:resume'; speaker: string; line: string | null; offset: number }
+  /** P7-357: a voice file starts (`ask` is when it was asked for, `ready`: it was decoded then, `line` the line id), stops (`pos` seconds in) or arrives after its line and is dropped. `w` is wall seconds. */
+  | { t: number; type: 'voice:start' | 'voice:stop' | 'voice:drop'; id: string; w: number; ask: number; ready: boolean; line?: string; pos?: number | null }
   | { t: number; type: 'context'; state: ProbeContextState }
   | { t: number; type: 'away'; phase: 'active' | 'away' | 'waking' }
   /** P2B-026: a one-shot's swell at its peak (the train's rumble at its loudest; `peak` is the exact time, `t` the step). */
