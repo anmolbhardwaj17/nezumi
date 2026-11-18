@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-18T16:22:01.913Z",
+  "updated": "2026-11-18T19:12:17.428Z",
   "phases": [
     {
       "id": "P0",
@@ -23372,7 +23372,7 @@
         "Anmol 2026-11-18: stage establishing shots of the places the lines mention (the destination, the route, landmarks) using the region's real geometry, alongside the character cut-aways."
       ],
       "created": "2026-11-17T20:28:58.626Z",
-      "order": 30
+      "order": 20
     },
     {
       "id": "P7-355",
@@ -23420,6 +23420,24 @@
       "created": "2026-11-18T11:40:42.473Z",
       "order": 10,
       "started": "2026-11-18T11:42:24.101Z"
+    },
+    {
+      "id": "P7-357",
+      "phase": "P7",
+      "title": "Voice out of sync on phone and tablet over the network: old line plays on the next screen (Anmol)",
+      "desc": "Anmol 2026-11-18 on phone and tablet over the tunnel: voices, captions and cutscenes drift out of sync; on the next screen he still hears the previous line. Fine on localhost. Likely: voice mp3s load over the network after the caption or shot has already advanced (setVoiceDuration only stretches a line once the file arrives), and a late or still playing voice is not stopped when its line, shot or screen changes. Fix: (1) preload the voice clips of a mission's dialogue and of each cutscene before it starts (under loading, cover or fade; a small rolling window for long missions); (2) stop and fade any playing voice when its line ends, the shot changes, a cutscene or screen changes, or a new line starts; never play a clip whose line is no longer current; (3) when a voice is late, hold the caption and the cutscene shot up to about 1 s for it, then go on without it (no late start); (4) a scenario on a throttled network (CDP Network.emulateNetworkConditions, slow 4G about 400 ms latency and 1.6 Mbps) at phone size that plays M01 dialogue and a cutscene and asserts no voice plays after its line or shot ended and lines start within 0.3 s of their caption once preloaded.",
+      "accept": [
+        "throttled network scenario at phone and tablet size: no stale voice after a line, shot or screen change, voices start with their captions, cutscene shots wait at most about 1 s for a late voice; preload happens under loading or fades; localhost unchanged; M01, M18 and one cutscene heavy mission replay ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-18T19:12:17.382Z",
+      "order": 10
     }
   ]
 }
