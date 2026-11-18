@@ -100,7 +100,8 @@ import { createCutsceneView } from './ui/cutscene/cutsceneView';
 import { createCapsuleKit, type CapsuleKit } from './missions/m04/capsule';
 import { CutscenePlayer, type CutsceneResult } from './narrative/cutscenePlayer';
 import { hasCutscene, loadCutscene, setCutsceneCameraOverride } from './narrative/cutsceneData';
-import { withoutEndCards } from './narrative/cutscene';
+import { withoutEndCards, type CutsceneDef } from './narrative/cutscene';
+import { introIdOf, introSeenKey, missionIntroDue } from './narrative/missionIntro';
 import { CutsceneCast } from './narrative/cutsceneCast';
 import { nearestSpeaker, otherBodyPoints, speakerBodyPoints, speakerFeet } from './narrative/speakers';
 import { TALK_SHOT, talkShotDebug } from './missions/runtime/talkShot';
@@ -1164,6 +1165,52 @@ async function boot(): Promise<void> {
       cutsceneCardLeave = null;
     }
   };
+  /**
+   * P7-354: a core mission's own intro scene (`<Mxx>_intro`) before its first story start (the den board, the results' Next,
+   * New Game after CH1_intro and its card). Never on a retry (the results' Retry restarts the run without the story flow), a
+   * checkpoint or a Continue into a begun mission (`missionIntroDue`). Seen is saved when it starts. An automated page
+   * (`?debug`, a webdriver) plays none unless `intros=1` (the mission replays and the hub scenarios start missions straight);
+   * `intros=0` turns them off on a normal page.
+   */
+  const introQuery = new URLSearchParams(location.search).get('intros');
+  const missionIntrosOn = introQuery === '1' || (introQuery !== '0' && !automated);
+  const missionIntroWanted = (id: string, checkpoint?: number): boolean =>
+    missionIntrosOn && missionIntroDue(id, save.get(), { hasFile: hasCutscene(introIdOf(id)), checkpoint });
+  /** The intro to play before this story start, or null (not due, or written but not staged yet). */
+  const missionIntroFor = async (id: string, checkpoint?: number): Promise<CutsceneDef | null> => {
+    if (!missionIntroWanted(id, checkpoint)) return null;
+    const def = await loadCutscene(introIdOf(id));
+    return def?.staged ? def : null;
+  };
+  const playMissionIntro = async (id: string, def: CutsceneDef): Promise<void> => {
+    const key = introSeenKey(id);
+    save.update((s) => {
+      if (!s.eventsSeen.includes(key)) s.eventsSeen.push(key);
+    });
+    const first = def.shots.find((s) => s.place?.region && !s.place.image)?.place?.region ?? def.region ?? getMissionDef(id)?.start.region ?? 'den';
+    let done: Promise<CutsceneResult> | null = null;
+    // The intro's last frame (or its skip) goes straight to black, so the mission's dip or loading screen never shows a frame
+    // of the region without the cutscene between them.
+    const offEnd = game.bus.on('cutscene:end', (e) => {
+      if (e.id === def.id) void blackFade.to(1, 0);
+    });
+    try {
+      const cover = missionCover(id, first);
+      await loading.run({ kind: 'mission', region: first, title: cover.title, chapter: cover.chapter }, async (progress) => {
+        closePause();
+        missions.abandon();
+        await regions.load(first, { ...(def.variant ?? {}) }, { onProgress: progress });
+        world.resize(window.innerWidth, window.innerHeight);
+        startGame();
+        done = cutscenes.play(def);
+        // The cutscene is up (its black, then its first shot) before the loading screen goes.
+        for (let i = 0; i < 120 && !cutscenes.playing; i++) await painted();
+      });
+      if (done) await done;
+    } finally {
+      offEnd();
+    }
+  };
   const startStory = (id: string | null | undefined, before?: () => void, o: { intro?: boolean; checkpoint?: number } = {}): Promise<void> =>
     storyFlow(async () => {
       if (!id || !getMissionDef(id)) {
@@ -1186,7 +1233,18 @@ async function boot(): Promise<void> {
         if (game.scene === 'title') return; // quit to the title during the intro
       }
       if (chStart && startCardDue(id)) markChapterStart(chStart.n);
-      await cover();
+      const intro = await missionIntroFor(id, o.checkpoint);
+      if (intro) {
+        // P7-354: the mission's intro, then its load from the intro's black (a dip in the same region, else the screen).
+        await cover();
+        before?.();
+        before = undefined;
+        await playMissionIntro(id, intro);
+        if (game.scene === 'title') return; // quit to the title during the intro
+        // Not forced: a chapter start already had its screen before the intro.
+        await loading.cover(missionCover(id), { story: true, instant: true });
+        if (loading.visible) void blackFade.to(0, 0); // the loading screen is over it now
+      } else await cover();
       before?.();
       await missions.start(id, o.checkpoint !== undefined ? { checkpoint: o.checkpoint } : {});
     }, id && getMissionDef(id) ? { kind: 'mission', id } : null);
@@ -1850,6 +1908,12 @@ async function boot(): Promise<void> {
         setLockstep: (on) => game.loop.setLockstep(on),
         clock: () => ({ t: game.loop.simTime, steps: game.loop.stepCount, frame: renderFrame, paused: game.loop.paused, lockstep: game.loop.lockstep, scale: game.loop.timeScale, feel: { ...game.loop.feelInfo(), stats: { ...game.loop.feelStats } } }),
         startMission: async (id, opts) => {
+          // P7-354: `story` starts it the player's way (the story flow: its intro on a first start, its loading screen).
+          if (opts?.story) {
+            void startStory(id, undefined, opts.checkpoint !== undefined ? { checkpoint: opts.checkpoint } : {});
+            for (let i = 0; i < 1200 && !cutscenes.playing && missions.facts().status !== 'running'; i++) await painted();
+            return;
+          }
           if (!opts?.newGame) return missions.start(id, opts);
           // P2-121: the New Game way (a fresh save, the intro, the chapter card): resolves once the intro plays or the mission runs.
           void newGame();

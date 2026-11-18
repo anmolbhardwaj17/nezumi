@@ -3,7 +3,7 @@
   "mission": "M04",
   "kind": "intro",
   "title": "Paper in a Capsule",
-  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "note": "P7-353 wrote it; P7-354 staged it: Kurosawa's capsule at the kitchen pipe's mouth in Ginko's paws, Haru turning from Miso's stove, Tetsu turning the capsule on his mat, the tobacco machine down the wet arcade with an officer's lamp at the bicycle rack, Miso's last word.",
   "follows": "M02_outro (Miso: \"Come see me at the stove. Eat first, then talk.\"), then the den hub.",
   "bridge": "A later night, during one of Miso's suppers: the first real capsule comes down the kitchen pipe while Haru is still eating.",
   "premise": "Old Kurosawa does not trust phones. His sealed message must reach the tobacco machine before dawn.",
@@ -64,6 +64,126 @@
       "duration": 4.8,
       "lines": [
         "vo_M04_intro_010"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            -0.3,
+            0.08,
+            -1.42
+          ],
+          "look": {
+            "at": [
+              0.06,
+              0.04,
+              -1.66
+            ]
+          },
+          "fov": 38
+        },
+        "to": {
+          "at": [
+            -0.27,
+            0.08,
+            -1.45
+          ],
+          "look": {
+            "at": [
+              0.08,
+              0.05,
+              -1.64
+            ]
+          },
+          "fov": 35
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "hub_at_miso"
+        },
+        {
+          "who": "miso",
+          "do": "place",
+          "anchor": "hub_miso"
+        },
+        {
+          "who": "cap",
+          "do": "prop",
+          "prop": "capsule_chewed",
+          "at": [
+            0.02,
+            0,
+            -1.74
+          ],
+          "yaw": 0.6
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            0.16,
+            0,
+            -1.56
+          ],
+          "yaw": -2.3
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              0.02,
+              0.0,
+              -1.74
+            ]
+          }
+        },
+        {
+          "who": "cap",
+          "do": "sfx",
+          "sound": "sfx_capsule_drop",
+          "at": [
+            0.02,
+            0.02,
+            -1.74
+          ],
+          "t": 0.2,
+          "gain": 0.8
+        },
+        {
+          "who": "ginko",
+          "do": "hold",
+          "t": 2.4,
+          "hold": {
+            "item": "cap",
+            "offset": [
+              0,
+              0,
+              0.012
+            ],
+            "rot": [
+              0,
+              1.5708,
+              0
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "t": 2.6,
+          "target": {
+            "at": [
+              -0.36,
+              0.08,
+              -0.72
+            ]
+          }
+        }
       ]
     },
     {
@@ -80,6 +200,82 @@
       "duration": 4.1,
       "lines": [
         "vo_M04_intro_020"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            0.12,
+            0.1,
+            -0.62
+          ],
+          "look": {
+            "at": [
+              -0.42,
+              0.07,
+              -0.9
+            ]
+          },
+          "fov": 40
+        },
+        "to": {
+          "at": [
+            0.08,
+            0.095,
+            -0.64
+          ],
+          "look": {
+            "at": [
+              -0.42,
+              0.07,
+              -0.88
+            ]
+          },
+          "fov": 37
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "miso",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -0.36,
+              0.08,
+              -0.72
+            ]
+          }
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -0.42,
+              0.1,
+              -1.4
+            ]
+          }
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "t": 0.6,
+          "target": {
+            "at": [
+              0.16,
+              0.08,
+              -1.56
+            ]
+          }
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "t": 0.6,
+          "face": "curious"
+        }
       ]
     },
     {
@@ -95,6 +291,99 @@
       "duration": 6,
       "lines": [
         "vo_M04_intro_030"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            3.6,
+            0.15,
+            0.82
+          ],
+          "look": {
+            "at": [
+              3.63,
+              0.21,
+              1.26
+            ]
+          },
+          "fov": 34
+        },
+        "to": {
+          "at": [
+            3.59,
+            0.15,
+            0.86
+          ],
+          "look": {
+            "at": [
+              3.63,
+              0.21,
+              1.26
+            ]
+          },
+          "fov": 31
+        },
+        "ease": "inOut",
+        "sway": 0.003
+      },
+      "actors": [
+        {
+          "who": "ginko",
+          "do": "hold",
+          "hold": {
+            "item": null
+          }
+        },
+        {
+          "who": "tetsu",
+          "do": "place",
+          "anchor": "hub_tetsu"
+        },
+        {
+          "who": "tetsu",
+          "do": "pose",
+          "state": "sit"
+        },
+        {
+          "who": "tetsu",
+          "do": "hold",
+          "hold": {
+            "item": "cap",
+            "offset": [
+              0,
+              0,
+              0.012
+            ],
+            "rot": [
+              0,
+              1.5708,
+              0
+            ]
+          }
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.63,
+              0.15,
+              1.2
+            ]
+          }
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "t": 3.0,
+          "target": {
+            "at": [
+              3.6,
+              0.14,
+              0.86
+            ]
+          }
+        }
       ]
     },
     {
@@ -110,6 +399,61 @@
       "duration": 4.8,
       "lines": [
         "vo_M04_intro_040"
+      ],
+      "rain": 0.6,
+      "camera": {
+        "from": {
+          "at": [
+            7.3,
+            0.07,
+            1.6
+          ],
+          "look": {
+            "at": [
+              9.35,
+              0.45,
+              3.35
+            ]
+          },
+          "fov": 46
+        },
+        "to": {
+          "at": [
+            7.45,
+            0.07,
+            1.72
+          ],
+          "look": {
+            "at": [
+              9.35,
+              0.4,
+              3.35
+            ]
+          },
+          "fov": 42
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "lift": false,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "ramen_noren"
+        },
+        {
+          "who": "bell",
+          "do": "sfx",
+          "sound": "sfx_bicycle_bell",
+          "at": [
+            13.9,
+            1.0,
+            1.45
+          ],
+          "t": 1.4,
+          "gain": 0.6
+        }
       ]
     },
     {
@@ -126,7 +470,103 @@
       "duration": 5.2,
       "lines": [
         "vo_M04_intro_050"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            0.02,
+            0.11,
+            -0.58
+          ],
+          "look": {
+            "at": [
+              -0.48,
+              0.09,
+              -1.08
+            ]
+          },
+          "fov": 42
+        },
+        "to": {
+          "at": [
+            -0.01,
+            0.11,
+            -0.6
+          ],
+          "look": {
+            "at": [
+              -0.48,
+              0.09,
+              -1.08
+            ]
+          },
+          "fov": 38
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "miso",
+          "do": "place",
+          "anchor": "hub_miso"
+        },
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "hub_at_miso"
+        },
+        {
+          "who": "haru",
+          "do": "face"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -0.5,
+              0.1,
+              -1.1
+            ]
+          }
+        },
+        {
+          "who": "miso",
+          "do": "face",
+          "face": "angry"
+        },
+        {
+          "who": "miso",
+          "do": "pose",
+          "state": "idle",
+          "rear": true
+        },
+        {
+          "who": "miso",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -0.05,
+              0.1,
+              -0.5
+            ]
+          }
+        },
+        {
+          "who": "miso",
+          "do": "lookAt",
+          "t": 2.0,
+          "target": {
+            "at": [
+              3.0,
+              0.1,
+              0.0
+            ]
+          }
+        }
       ]
     }
-  ]
+  ],
+  "staged": "full"
 }

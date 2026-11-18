@@ -3007,3 +3007,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-19 04:08 mentor message mmwmcz1jr handled: Intro voices made: 133 lines, 0 failed, 2678 credits.
 - 2026-11-19 04:08 mentor message mmwmi1mj1 handled: P7-357 done and verified: voices preload, stale lines stop, late voices are dropped.
 - 2026-11-19 04:08 mentor message mmwmkofzm handled: ElevenLabs works again; the intro voice lines are generated.
+- 2026-11-19 04:10 [P7-354] start (attempt 1): Play mission intro scenes before each mission, skippable, first time only (Opus)

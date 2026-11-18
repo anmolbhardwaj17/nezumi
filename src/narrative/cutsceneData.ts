@@ -1,4 +1,6 @@
 import { parseCutscene, type CutsceneDef, type ShotDef } from './cutscene';
+import { registerDialogue } from './dialogueData';
+import { inlineLinesOf } from './missionIntro';
 
 /** Cutscene files are bundled lazily: `src/data/cutscenes/<id>.json` (CH1_intro, CH1_end, TEST_cut ...). */
 const FILES = import.meta.glob<unknown>('../data/cutscenes/*.json', { import: 'default' });
@@ -39,8 +41,12 @@ export async function loadCutscene(id: string): Promise<CutsceneDef | null> {
   const loader = FILES[`../data/cutscenes/${id}.json`];
   if (!loader) return null;
   try {
-    const def = parseCutscene(await loader());
+    const raw = await loader();
+    const def = parseCutscene(raw);
     if (def) cache.set(id, def);
+    // P7-354: an intro file writes its lines inline (`lines` at its top, ids = voice ids): the shots find them by id.
+    const inline = def ? inlineLinesOf(raw) : [];
+    if (inline.length > 0) registerDialogue({ id: `${id}#lines`, lines: inline });
     return def ? edited(def) : null;
   } catch {
     return null;

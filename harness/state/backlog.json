@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-18T20:32:03.410Z",
+  "updated": "2026-11-18T22:40:16.831Z",
   "phases": [
     {
       "id": "P0",
@@ -23365,14 +23365,15 @@
       "agent": "builder",
       "priority": 1,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "DIRECTION from Anmol 2026-11-18: stage each intro from P7-353's shot notes: speaking characters on screen, and cut-aways that show the mission's subject (the recipient's face doing their thing, the patrolling officer, the guard, the cat, the rival or boss). Moody, mysterious framing in the game's style; short (10 to 25 s); skippable; first time only.",
         "Anmol 2026-11-18: stage establishing shots of the places the lines mention (the destination, the route, landmarks) using the region's real geometry, alongside the character cut-aways."
       ],
       "created": "2026-11-17T20:28:58.626Z",
-      "order": 20
+      "order": 20,
+      "started": "2026-11-18T22:40:16.831Z"
     },
     {
       "id": "P7-355",

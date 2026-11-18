@@ -386,6 +386,11 @@ export interface CutsceneDef {
    * complete card and the next chapter's card when the player leaves the results (main.ts `chapterEndCard`, `chapterCardFor`).
    */
   cardsAfterResults?: boolean;
+  /**
+   * P7-354: a mission intro (`<Mxx>_intro`) that has been staged (cameras, cast) plays before its mission; one written but
+   * not staged yet (no `staged`) is left out of the story until it is.
+   */
+  staged?: 'full' | 'rough';
 }
 
 export const CUT = {

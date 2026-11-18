@@ -1937,6 +1937,16 @@ The sequencer grew a cast, region loads behind a black dip, the follow camera ha
 | Scenario `ch1_intro` | New Game plays the intro (a still per shot, the card, M01 at the nest, the hand over within 8 cm and 6 degrees), a fresh New Game skipped by holding confirm (to the card), Continue never plays it. M10's bot run takes `m10_cut_*` stills. |
 
 
+### Mission intros (P7-354)
+
+A core mission's intro scene (`src/data/cutscenes/<Mxx>_intro.json`, written in P7-353 with its lines inline) plays before the mission on its first story start: the den board, the results' Next, New Game (after CH1_intro and its Chapter 1 card, then M01_intro). Never on a retry (the results' Retry restarts the run without the story flow), a checkpoint, a Continue into a begun mission or a replay. Only a file marked `staged` plays (Chapter 1: M01, M02, M04, M05, M07, M09, M10); the rest are written but not staged yet and are left out.
+
+| Path | What |
+|---|---|
+| `src/narrative/missionIntro.ts` | Pure: `introIdOf`, `introSeenKey` (`intro_<Mxx>` in `SaveData.eventsSeen`), `missionIntroDue` (file, not seen, no mission record, not `lastMission`, no checkpoint), `inlineLinesOf` (an intro file's `lines`: id = voice id, `direction` a note). Tests `missionIntro.test.ts` (also every `M??_intro.json` parses, validates, each shot line is inline and has its voice file). |
+| `src/narrative/cutsceneData.ts` | `loadCutscene` registers a file's inline lines as dialogue `<id>#lines`, so `findLines` finds the shots' line ids. |
+| `src/main.ts` | `missionIntroFor`, `playMissionIntro` in `startStory`: the mission's cover, the intro's first region loaded under it (`loading.run`, mission abandoned, hub left), `cutscenes.play`; the intro's end or skip goes black at once (`cutscene:end`), then the mission's dip or loading screen (not forced). Seen is saved when it starts. Automated pages (`?debug`, webdriver) play none unless `intros=1`; `intros=0` turns them off. Debug `startMission(id, {story: true})` runs the story flow. The autopilot's New Game start watches or skips a chained mission intro too. |
+
 ### Mission outros (P7-190)
 
 A core mission without a finale cutscene ends on its outro (`src/data/cutscenes/<Mxx>_outro.json`, P7-189): the old end talk staged as a short cutscene, played as the mission's last objective (a `cutscene` node), so it fades to the end beat and the results like M07's homecoming. No new screen (P7-175). Chapters 1 and 2 (M01, M02, M04, M05, M11, M17, M18) in P7-190; Chapters 3 to 5 (M22, M23, M26, M27, M31, M33, M35, M43) in P7-180, the same way (every one of them composes its end talk, so each goes through `outroFor`).

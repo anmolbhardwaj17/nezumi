@@ -3,7 +3,7 @@
   "mission": "M02",
   "kind": "intro",
   "title": "Kitchen After Close",
-  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "note": "P7-353 wrote it; P7-354 staged it: Haru's first audience before Tetsu on his mat (Ginko to one side), Obaa Miso at her bare pantry, then a cut up through the floor to the night cook mopping the kitchen after close, and the floor drain the clan comes up through.",
   "follows": "M01_outro (Ginko: \"That was the stairs. Tetsu-sama will want to meet you.\" Haru turns to the hatch).",
   "bridge": "A few minutes later: the meeting Ginko promised. Haru stands in front of Tetsu for the first time, and learns the clan is hungry.",
   "premise": "The pantry is bare, and the cook upstairs throws away a feast every night.",
@@ -61,6 +61,111 @@
       "lines": [
         "vo_M02_intro_010",
         "vo_M02_intro_020"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            4.12,
+            0.12,
+            0.42
+          ],
+          "look": {
+            "at": [
+              3.55,
+              0.11,
+              1.22
+            ]
+          },
+          "fov": 44
+        },
+        "to": {
+          "at": [
+            4.06,
+            0.115,
+            0.47
+          ],
+          "look": {
+            "at": [
+              3.55,
+              0.11,
+              1.22
+            ]
+          },
+          "fov": 40
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "hub_at_tetsu"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.63,
+              0.16,
+              1.28
+            ]
+          }
+        },
+        {
+          "who": "tetsu",
+          "do": "place",
+          "anchor": "hub_tetsu"
+        },
+        {
+          "who": "tetsu",
+          "do": "pose",
+          "state": "sit"
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.63,
+              0.08,
+              0.86
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            3.12,
+            0,
+            1.02
+          ],
+          "yaw": 1.3
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.63,
+              0.08,
+              1.1
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "face",
+          "face": "smug"
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "t": 4.0,
+          "face": "surprised"
+        }
       ]
     },
     {
@@ -77,6 +182,105 @@
       "duration": 6.4,
       "lines": [
         "vo_M02_intro_030"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            0.5,
+            0.1,
+            -0.5
+          ],
+          "look": {
+            "at": [
+              -0.05,
+              0.1,
+              -1.4
+            ]
+          },
+          "fov": 46
+        },
+        "to": {
+          "at": [
+            0.44,
+            0.095,
+            -0.56
+          ],
+          "look": {
+            "at": [
+              -0.08,
+              0.1,
+              -1.42
+            ]
+          },
+          "fov": 42
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "tetsu",
+          "do": "remove"
+        },
+        {
+          "who": "ginko",
+          "do": "remove"
+        },
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "a_route_pantry"
+        },
+        {
+          "who": "haru",
+          "do": "face"
+        },
+        {
+          "who": "miso",
+          "do": "place",
+          "at": [
+            -0.85,
+            0,
+            -0.95
+          ],
+          "yaw": 1.9
+        },
+        {
+          "who": "miso",
+          "do": "walk",
+          "anchor": "cast_pipe",
+          "t": 0.1
+        },
+        {
+          "who": "miso",
+          "do": "lookAt",
+          "t": 1.6,
+          "target": {
+            "at": [
+              0.36,
+              0.08,
+              -1.15
+            ]
+          }
+        },
+        {
+          "who": "miso",
+          "do": "face",
+          "t": 1.6,
+          "face": "angry"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "t": 1.2,
+          "target": {
+            "at": [
+              -0.3,
+              0.1,
+              -1.28
+            ]
+          }
+        }
       ]
     },
     {
@@ -89,9 +293,75 @@
       "onScreen": [
         "night_cook"
       ],
-      "duration": 6,
+      "duration": 6.0,
       "lines": [
         "vo_M02_intro_040"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            -0.4,
+            0.07,
+            0.98
+          ],
+          "look": {
+            "at": [
+              -1.6,
+              0.95,
+              1.38
+            ]
+          },
+          "fov": 58
+        },
+        "to": {
+          "at": [
+            -0.48,
+            0.07,
+            1.02
+          ],
+          "look": {
+            "at": [
+              -1.6,
+              0.92,
+              1.4
+            ]
+          },
+          "fov": 56
+        },
+        "ease": "inOut",
+        "sway": 0.005
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "under_fridge"
+        },
+        {
+          "who": "cook",
+          "do": "human",
+          "archetype": "night_cook",
+          "anchor": "mop_bucket"
+        },
+        {
+          "who": "cook",
+          "do": "act",
+          "act": {
+            "state": "look",
+            "amount": 0.5,
+            "yaw": 2.0
+          }
+        },
+        {
+          "who": "cook",
+          "do": "act",
+          "t": 3.2,
+          "act": {
+            "state": "look",
+            "amount": 0.6,
+            "yaw": 1.2
+          }
+        }
       ]
     },
     {
@@ -102,7 +372,54 @@
       },
       "framing": "Rat height under the floor drain: light and steam through the bars, the wet mop slides across them and away.",
       "onScreen": [],
-      "duration": 2.2
+      "duration": 3.0,
+      "camera": {
+        "from": {
+          "at": [
+            -0.88,
+            0.035,
+            0.6
+          ],
+          "look": {
+            "at": [
+              -1.45,
+              0.12,
+              1.2
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            -0.95,
+            0.03,
+            0.66
+          ],
+          "look": {
+            "at": [
+              -1.5,
+              0.2,
+              1.3
+            ]
+          },
+          "fov": 48
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "cook",
+          "do": "act",
+          "act": {
+            "state": "look",
+            "amount": 0.5,
+            "yaw": 1.6
+          }
+        }
+      ],
+      "exposure": 1.15
     }
-  ]
+  ],
+  "staged": "full"
 }

@@ -10465,6 +10465,44 @@
    "_note": "P2-121, P7-222: New Game on a fresh save plays CH1_intro (60 to 90 s on the cutscene clock and under the old 83.3 s, quoted in the log; the four rules typed on in s2, s3, s6, s7; the painted still moving; Haru carrying the capsule in s2, s2b, s6): a still per shot ch1_intro_s1..s8 (twelve shots, s2b, s5b, s5c, s8a included) (letterbox, subtitle, cameraInfo clear for in-engine shots), the Chapter 1 card (ch1_intro_card, glyphs loaded), M01 control at spawn_nest; the last intro frame (ch1_intro_last) and the first M01 frame (ch1_intro_m01_first) within 8 cm and 6 degrees. Then a fresh New Game skipped by holding confirm 1 s (to the card, then M01) and Continue (no intro)."
   },
   {
+   "name": "mission_intro",
+   "lockstep": true,
+   "query": "intros=1",
+   "steps": [
+    {
+     "wait": 600
+    },
+    {
+     "script": "harness/verify/scripts/mission_intro.js",
+     "timeout": 420000
+    }
+   ],
+   "_note": "P7-354: mission intros on a first story start (intros=1). A: New Game, CH1_intro skipped with a real Enter hold, the Chapter 1 card, then M01_intro to its end (10 to 30 s; stills mission_intro_m01_s1..s4: letterbox, subtitle, camera clear, no fallback, no HUD), intro_M01 saved when it starts, M01 control at spawn_nest (mission_intro_m01_play). B: the retry (restart) and a Continue start M01 with no intro. C: M02 from the den hub plays M02_intro (stills mission_intro_m02_s1, s2), a real Enter hold skips it, M02 control at a_pipe_foot (mission_intro_m02_play). D: M02's story start again plays no intro."
+  },
+  {
+   "name": "mission_intro_touch",
+   "touch": true,
+   "lockstep": true,
+   "query": "intros=1",
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "viewport": [
+      844,
+      390
+     ],
+     "wait": 600
+    },
+    {
+     "script": "harness/verify/scripts/mission_intro_touch.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P7-354: M02_intro on a phone (844x390, touch, intros=1) from the den hub: stills mission_intro_phone_s1..s3 (letterbox, subtitle, camera clear), then a real finger held on the touch skip button skips it, M02 control (mission_intro_phone_play), intro_M02 saved."
+  },
+  {
    "name": "checkpoint_facing",
    "lockstep": true,
    "steps": [

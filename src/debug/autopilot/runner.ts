@@ -138,8 +138,13 @@ export class Pilot {
       const resume = this.opts.resumeAt;
       // P2-121: a New Game start plays the story intro first (then its chapter card and the mission's load).
       if (!resume && solution.intro && d.state().cutscene) {
-        await this.cutscene({ kind: 'cutscene', start: 0, timeout: 240, ...(solution.intro === 'skip' ? { skip: true } : {}) });
-        await this.waitFor('the mission after the intro', () => d.state().mission === id && d.mission('state').status === 'running', 240);
+        // P7-354: the mission's own intro may follow the story intro (after its chapter card): each is watched or skipped.
+        const running = (): boolean => d.state().mission === id && d.mission('state').status === 'running';
+        for (let k = 0; k < 3; k++) {
+          await this.cutscene({ kind: 'cutscene', start: 0, timeout: 240, ...(solution.intro === 'skip' ? { skip: true } : {}) });
+          await this.waitFor('the mission after the intro', () => running() || d.state().cutscene !== undefined, 240);
+          if (running()) break;
+        }
       }
       if (!resume && (d.state().mission !== id || d.mission('state').status !== 'running')) await d.startMission(id);
       this.retries0 = d.mission('state').retries ?? 0;

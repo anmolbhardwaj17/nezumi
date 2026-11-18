@@ -3,7 +3,7 @@
   "mission": "M05",
   "kind": "intro",
   "title": "Grates and Gutters",
-  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "note": "P7-353 wrote it; P7-354 staged it: Miso at Denki's cold bench, Ginko over her map with Haru, a cut to the broken vent in the flooded back alley where Denki's spark pops, the sweeper at the alley mouth, the crate and the junction box on the dry route.",
   "follows": "M04_outro (Ginko, Tetsu and Haru look out at the wet arcade: \"I will not let you down, Tetsu-san.\").",
   "bridge": "The next night, heavier rain. The same arcade is now full of hoses, and the clan's mechanic has gone missing.",
   "premise": "Denki has not come home in four nights. Haru goes to find his hidden workshop.",
@@ -59,6 +59,91 @@
       "duration": 4.8,
       "lines": [
         "vo_M05_intro_010"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            3.15,
+            0.12,
+            -0.82
+          ],
+          "look": {
+            "at": [
+              3.72,
+              0.14,
+              -1.58
+            ]
+          },
+          "fov": 46
+        },
+        "to": {
+          "at": [
+            3.2,
+            0.115,
+            -0.86
+          ],
+          "look": {
+            "at": [
+              3.68,
+              0.12,
+              -1.4
+            ]
+          },
+          "fov": 40
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "shop_stall"
+        },
+        {
+          "who": "miso",
+          "do": "place",
+          "at": [
+            3.62,
+            0,
+            -1.25
+          ],
+          "yaw": -0.87
+        },
+        {
+          "who": "miso",
+          "do": "face",
+          "face": "sad"
+        },
+        {
+          "who": "miso",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.8,
+              0.2,
+              -1.75
+            ]
+          }
+        },
+        {
+          "who": "miso",
+          "do": "lookAt",
+          "t": 2.2,
+          "target": {
+            "at": [
+              3.25,
+              0.12,
+              -0.72
+            ]
+          }
+        },
+        {
+          "who": "miso",
+          "do": "face",
+          "t": 2.2,
+          "face": "angry"
+        }
       ]
     },
     {
@@ -75,6 +160,99 @@
       "duration": 6,
       "lines": [
         "vo_M05_intro_020"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            0.68,
+            0.11,
+            1.52
+          ],
+          "look": {
+            "at": [
+              0.15,
+              0.06,
+              1.24
+            ]
+          },
+          "fov": 42
+        },
+        "to": {
+          "at": [
+            0.64,
+            0.105,
+            1.5
+          ],
+          "look": {
+            "at": [
+              0.15,
+              0.06,
+              1.24
+            ]
+          },
+          "fov": 38
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "miso",
+          "do": "remove"
+        },
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "shop_stall"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              0.3,
+              0.08,
+              1.18
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            0.3,
+            0,
+            1.18
+          ],
+          "yaw": 0.4
+        },
+        {
+          "who": "gmap",
+          "do": "prop",
+          "prop": "map",
+          "at": [
+            0.36,
+            0,
+            1.36
+          ],
+          "yaw": 0.4
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              0.36,
+              0,
+              1.36
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "face",
+          "face": "smug"
+        }
       ]
     },
     {
@@ -88,6 +266,73 @@
       "duration": 4.1,
       "lines": [
         "vo_M05_intro_030"
+      ],
+      "rain": 0.8,
+      "lift": false,
+      "camera": {
+        "from": {
+          "at": [
+            7.1,
+            0.5,
+            0.35
+          ],
+          "look": {
+            "at": [
+              7.45,
+              0.78,
+              1.15
+            ]
+          },
+          "fov": 40
+        },
+        "to": {
+          "at": [
+            7.2,
+            0.55,
+            0.5
+          ],
+          "look": {
+            "at": [
+              7.45,
+              0.8,
+              1.15
+            ]
+          },
+          "fov": 34
+        },
+        "ease": "inOut",
+        "sway": 0.005
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "street_end"
+        },
+        {
+          "who": "denki",
+          "do": "sfx",
+          "sound": "sfx_spark_zap",
+          "at": [
+            7.45,
+            0.7,
+            1.45
+          ],
+          "t": 0.9,
+          "gain": 0.9
+        },
+        {
+          "who": "denki",
+          "do": "sfx",
+          "sound": "sfx_cable_gnaw_spark",
+          "at": [
+            7.45,
+            0.7,
+            1.45
+          ],
+          "t": 2.4,
+          "gain": 0.7
+        }
       ]
     },
     {
@@ -100,7 +345,77 @@
       "onScreen": [
         "sweeper"
       ],
-      "duration": 2.2
+      "duration": 2.8,
+      "rain": 0.7,
+      "lift": false,
+      "camera": {
+        "from": {
+          "at": [
+            15.2,
+            0.1,
+            1.8
+          ],
+          "look": {
+            "at": [
+              12.2,
+              0.6,
+              -0.9
+            ]
+          },
+          "fov": 46
+        },
+        "to": {
+          "at": [
+            15.05,
+            0.1,
+            1.68
+          ],
+          "look": {
+            "at": [
+              12.1,
+              0.55,
+              -0.95
+            ]
+          },
+          "fov": 42
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "ramen_noren"
+        },
+        {
+          "who": "sweeper",
+          "do": "human",
+          "archetype": "sweeper",
+          "anchor": "sweep_w"
+        },
+        {
+          "who": "sweeper",
+          "do": "act",
+          "act": {
+            "state": "look",
+            "amount": 0.5,
+            "yaw": 2.2
+          }
+        },
+        {
+          "who": "hose",
+          "do": "sfx",
+          "sound": "sfx_hose_spray_loop",
+          "at": [
+            12,
+            0.3,
+            -1
+          ],
+          "t": 0.1,
+          "gain": 0.5
+        }
+      ]
     },
     {
       "id": "M05_intro_s5",
@@ -115,7 +430,51 @@
       "duration": 4.8,
       "lines": [
         "vo_M05_intro_040"
+      ],
+      "rain": 0.8,
+      "lift": false,
+      "camera": {
+        "from": {
+          "at": [
+            5.6,
+            0.12,
+            0.35
+          ],
+          "look": {
+            "at": [
+              7.0,
+              0.9,
+              1.1
+            ]
+          },
+          "fov": 48
+        },
+        "to": {
+          "at": [
+            5.7,
+            0.12,
+            0.42
+          ],
+          "look": {
+            "at": [
+              7.4,
+              1.05,
+              0.0
+            ]
+          },
+          "fov": 46
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "street_end"
+        }
       ]
     }
-  ]
+  ],
+  "staged": "full"
 }

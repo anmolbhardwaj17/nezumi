@@ -3,7 +3,7 @@
   "mission": "M10",
   "kind": "intro",
   "title": "Sakazuki",
-  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "note": "P7-353 wrote it; P7-354 staged it: the thimble cup set straight on its tea tin lid at the shrine by candle light, Ginko kneeling beside Tetsu on his mat, the night cook alone at the counter upstairs, Miso at her stove.",
   "follows": "M09 end talk (Ginko: \"Not yet. Rest. Tomorrow we find out how much he knows.\"). M09 has no outro scene.",
   "bridge": "The next night, clear sky. Tetsu has thought about the man with the flashlight all day, and made a decision.",
   "premise": "The watcher is getting closer, so the clan needs sworn runners. Tonight Haru earns the cup.",
@@ -64,6 +64,101 @@
       "duration": 5.6,
       "lines": [
         "vo_M10_intro_010"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            -2.22,
+            0.79,
+            -1.18
+          ],
+          "look": {
+            "at": [
+              -1.92,
+              0.72,
+              -1.4
+            ]
+          },
+          "fov": 38
+        },
+        "to": {
+          "at": [
+            -2.2,
+            0.785,
+            -1.2
+          ],
+          "look": {
+            "at": [
+              -1.93,
+              0.72,
+              -1.41
+            ]
+          },
+          "fov": 34
+        },
+        "ease": "inOut",
+        "sway": 0.003
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "wardrobe"
+        },
+        {
+          "who": "lid",
+          "do": "prop",
+          "prop": "tin_lid",
+          "at": [
+            -1.96,
+            0.7,
+            -1.44
+          ],
+          "yaw": 0
+        },
+        {
+          "who": "cup",
+          "do": "prop",
+          "prop": "thimble",
+          "at": [
+            -1.96,
+            0.708,
+            -1.44
+          ],
+          "yaw": 0
+        },
+        {
+          "who": "candle",
+          "do": "prop",
+          "prop": "candle_stub",
+          "at": [
+            -2.06,
+            0.7,
+            -1.4
+          ],
+          "yaw": 0
+        },
+        {
+          "who": "tetsu",
+          "do": "place",
+          "at": [
+            -1.86,
+            0.7,
+            -1.33
+          ],
+          "yaw": -2.5
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -1.96,
+              0.71,
+              -1.44
+            ]
+          }
+        }
       ]
     },
     {
@@ -81,6 +176,111 @@
       "lines": [
         "vo_M10_intro_020",
         "vo_M10_intro_030"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            3.84,
+            0.13,
+            0.76
+          ],
+          "look": {
+            "at": [
+              3.78,
+              0.14,
+              1.3
+            ]
+          },
+          "fov": 38
+        },
+        "to": {
+          "at": [
+            3.84,
+            0.125,
+            0.8
+          ],
+          "look": {
+            "at": [
+              3.78,
+              0.14,
+              1.3
+            ]
+          },
+          "fov": 34
+        },
+        "ease": "inOut",
+        "sway": 0.003
+      },
+      "actors": [
+        {
+          "who": "lid",
+          "do": "prop",
+          "hide": true
+        },
+        {
+          "who": "cup",
+          "do": "prop",
+          "hide": true
+        },
+        {
+          "who": "candle",
+          "do": "prop",
+          "hide": true
+        },
+        {
+          "who": "tetsu",
+          "do": "place",
+          "anchor": "hub_tetsu"
+        },
+        {
+          "who": "tetsu",
+          "do": "pose",
+          "state": "sit"
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            3.95,
+            0.075,
+            1.36
+          ],
+          "yaw": -1.75
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.63,
+              0.15,
+              1.28
+            ]
+          }
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.95,
+              0.1,
+              1.36
+            ]
+          }
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "t": 4.4,
+          "target": {
+            "at": [
+              3.4,
+              0.2,
+              0.6
+            ]
+          }
+        }
       ]
     },
     {
@@ -93,7 +293,75 @@
       "onScreen": [
         "night_cook"
       ],
-      "duration": 2.2
+      "duration": 3.0,
+      "camera": {
+        "from": {
+          "at": [
+            0.3,
+            0.06,
+            -0.3
+          ],
+          "look": {
+            "at": [
+              1.35,
+              0.95,
+              -1.0
+            ]
+          },
+          "fov": 54
+        },
+        "to": {
+          "at": [
+            0.35,
+            0.06,
+            -0.33
+          ],
+          "look": {
+            "at": [
+              1.35,
+              0.9,
+              -1.0
+            ]
+          },
+          "fov": 50
+        },
+        "ease": "inOut",
+        "sway": 0.005
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "noren_doorway"
+        },
+        {
+          "who": "cook",
+          "do": "human",
+          "archetype": "night_cook",
+          "anchor": "m10_cook_seat"
+        },
+        {
+          "who": "cook",
+          "do": "act",
+          "act": {
+            "state": "look",
+            "amount": 0.5,
+            "yaw": -0.6
+          }
+        },
+        {
+          "who": "cook",
+          "do": "sfx",
+          "sound": "sfx_sake_pour",
+          "at": [
+            1.2,
+            1.0,
+            -1.4
+          ],
+          "t": 0.4,
+          "gain": 0.6
+        }
+      ]
     },
     {
       "id": "M10_intro_s4",
@@ -109,7 +377,102 @@
       "lines": [
         "vo_M10_intro_040",
         "vo_M10_intro_050"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            -0.08,
+            0.11,
+            -0.66
+          ],
+          "look": {
+            "at": [
+              -0.48,
+              0.1,
+              -1.08
+            ]
+          },
+          "fov": 36
+        },
+        "to": {
+          "at": [
+            -0.1,
+            0.11,
+            -0.68
+          ],
+          "look": {
+            "at": [
+              -0.48,
+              0.1,
+              -1.08
+            ]
+          },
+          "fov": 32
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "wardrobe"
+        },
+        {
+          "who": "miso",
+          "do": "place",
+          "anchor": "hub_miso"
+        },
+        {
+          "who": "miso",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -0.4,
+              0.1,
+              -1.6
+            ]
+          }
+        },
+        {
+          "who": "miso",
+          "do": "lookAt",
+          "t": 0.6,
+          "target": {
+            "at": [
+              0.02,
+              0.11,
+              -0.58
+            ]
+          }
+        },
+        {
+          "who": "miso",
+          "do": "face",
+          "t": 0.6,
+          "face": "surprised"
+        },
+        {
+          "who": "miso",
+          "do": "pose",
+          "t": 0.6,
+          "state": "idle",
+          "rear": true
+        },
+        {
+          "who": "miso",
+          "do": "face",
+          "t": 4.6,
+          "face": "smug"
+        },
+        {
+          "who": "miso",
+          "do": "pose",
+          "t": 4.6,
+          "state": null
+        }
       ]
     }
-  ]
+  ],
+  "staged": "full"
 }

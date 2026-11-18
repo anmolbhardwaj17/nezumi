@@ -3,7 +3,7 @@
   "mission": "M01",
   "kind": "intro",
   "title": "Rain on Tin",
-  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "note": "P7-353 wrote it; P7-354 staged it: rain light under the grate, Tetsu and Ginko at the hatch looking across the den, their view of Haru asleep (a pan over the ladder and the shrine he will climb), Ginko's half smile as she goes to wake him. M01 opens on his wake line.",
   "follows": "CH1_intro (Tetsu introduces Kurohama and the clan; ends on Haru asleep), then the Chapter 1 card (Gutter Born).",
   "bridge": "Same rainy hour as the end of CH1_intro, but we turn from the sleeping boy to the two who are watching him. His wake-up in M01 becomes a test he does not know about.",
   "premise": "Tetsu wants to know if the loud new boy can move quietly. Ginko sets him a test without telling him.",
@@ -53,7 +53,101 @@
       },
       "framing": "Establishing, low under the hatch: rain sheets over the grate above, drips fall into the den in bright threads, candle stubs flicker. No one speaks.",
       "onScreen": [],
-      "duration": 2.2
+      "duration": 3.4,
+      "camera": {
+        "from": {
+          "at": [
+            3.75,
+            0.07,
+            0.62
+          ],
+          "look": {
+            "at": [
+              3.75,
+              1.9,
+              1.3
+            ]
+          },
+          "fov": 58
+        },
+        "to": {
+          "at": [
+            3.55,
+            0.09,
+            0.35
+          ],
+          "look": {
+            "at": [
+              4.42,
+              0.1,
+              -0.26
+            ]
+          },
+          "fov": 44
+        },
+        "ease": "inOut",
+        "sway": 0.005
+      },
+      "lift": false,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "spawn_nest"
+        },
+        {
+          "who": "haru",
+          "do": "pose",
+          "state": "sneak"
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "sleepy"
+        },
+        {
+          "who": "tetsu",
+          "do": "place",
+          "at": [
+            4.38,
+            0,
+            -0.08
+          ],
+          "yaw": -1.5708
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            4.42,
+            0,
+            -0.44
+          ],
+          "yaw": -1.5708
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -2.1,
+              0.05,
+              1.0
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -2.1,
+              0.05,
+              1.0
+            ]
+          }
+        }
+      ]
     },
     {
       "id": "M01_intro_s2",
@@ -70,6 +164,72 @@
       "lines": [
         "vo_M01_intro_010",
         "vo_M01_intro_020"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            3.72,
+            0.075,
+            -0.05
+          ],
+          "look": {
+            "at": [
+              4.4,
+              0.07,
+              -0.26
+            ]
+          },
+          "fov": 34
+        },
+        "to": {
+          "at": [
+            3.82,
+            0.075,
+            -0.12
+          ],
+          "look": {
+            "at": [
+              4.4,
+              0.07,
+              -0.26
+            ]
+          },
+          "fov": 31
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "t": 4.2,
+          "target": {
+            "at": [
+              4.38,
+              0.08,
+              -0.08
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "face",
+          "t": 4.2,
+          "face": "smug"
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "t": 6.6,
+          "target": {
+            "at": [
+              -2.1,
+              0.05,
+              1.0
+            ]
+          }
+        }
       ]
     },
     {
@@ -85,6 +245,57 @@
       "duration": 6.4,
       "lines": [
         "vo_M01_intro_030"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            -1.5,
+            0.12,
+            1.52
+          ],
+          "look": {
+            "at": [
+              -2.1,
+              0.035,
+              1.03
+            ]
+          },
+          "fov": 24
+        },
+        "to": {
+          "at": [
+            -1.48,
+            0.13,
+            1.5
+          ],
+          "look": {
+            "at": [
+              -2.0,
+              0.4,
+              -1.3
+            ]
+          },
+          "fov": 34
+        },
+        "ease": "in",
+        "sway": 0.003
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "spawn_nest"
+        },
+        {
+          "who": "haru",
+          "do": "pose",
+          "state": "sneak"
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "sleepy"
+        }
       ]
     },
     {
@@ -100,7 +311,78 @@
       "duration": 4.5,
       "lines": [
         "vo_M01_intro_040"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            4.02,
+            0.085,
+            -0.2
+          ],
+          "look": {
+            "at": [
+              4.42,
+              0.08,
+              -0.45
+            ]
+          },
+          "fov": 26
+        },
+        "to": {
+          "at": [
+            4.0,
+            0.085,
+            -0.21
+          ],
+          "look": {
+            "at": [
+              4.3,
+              0.075,
+              -0.45
+            ]
+          },
+          "fov": 30
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "ginko",
+          "do": "face",
+          "face": "smug"
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.9,
+              0.07,
+              0.15
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "t": 2.0,
+          "target": {
+            "at": [
+              -2.1,
+              0.05,
+              1.0
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "walk",
+          "t": 2.9,
+          "anchor": "hub_spawn"
+        }
       ]
     }
-  ]
+  ],
+  "staged": "full"
 }

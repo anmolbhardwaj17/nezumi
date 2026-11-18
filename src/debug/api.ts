@@ -44,7 +44,7 @@ export interface DebugHost {
   /** The sim clock: seconds, steps, render frames, paused, lockstep, time scale. */
   clock(): SimClock;
   /** Starts a mission by id (loads its region, places the rat, starts the objective graph). Rejects for an unknown id. */
-  startMission(id: string, opts?: { checkpoint?: number; seed?: number; newGame?: boolean }): Promise<void>;
+  startMission(id: string, opts?: { checkpoint?: number; seed?: number; newGame?: boolean; story?: boolean }): Promise<void>;
   /** Mission control commands (`state`, `complete`, `fail`, `restart`, `skipDialogue`, `save`, `resetSave`, `abandon`, `lines`). */
   missionCommand(cmd: string, args?: Record<string, unknown>): unknown;
   /** UI commands: `state`, `demoObjective`, `light` (see main.ts). */
@@ -254,7 +254,7 @@ export interface NezumiApi {
     input(action: string, value: boolean | number | null | [number, number] | { x: number; y: number }): void;
     screenshotPoses(): string[];
     /** `checkpoint` is 1-based: start as if that checkpoint of the mission was reached. */
-    startMission(id: string, opts?: { checkpoint?: number; seed?: number; newGame?: boolean }): Promise<void>;
+    startMission(id: string, opts?: { checkpoint?: number; seed?: number; newGame?: boolean; story?: boolean }): Promise<void>;
     /** Mission control: `state`, `complete {id}`, `fail {reason}`, `restart`, `skipDialogue`, `save`, `resetSave`, `abandon`, `lines` (lines shown outside their objectives, P2-116). Returns the command's result. */
     mission(cmd: string, args?: Record<string, unknown>): unknown;
     /**
