@@ -3008,3 +3008,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-19 04:08 mentor message mmwmi1mj1 handled: P7-357 done and verified: voices preload, stale lines stop, late voices are dropped.
 - 2026-11-19 04:08 mentor message mmwmkofzm handled: ElevenLabs works again; the intro voice lines are generated.
 - 2026-11-19 04:10 [P7-354] start (attempt 1): Play mission intro scenes before each mission, skippable, first time only (Opus)
+- 2026-11-19 05:21 [P7-354] done: Mission intros play on first story start (CH1_intro, Chapter 1 card, M01_intro; M02_intro from the den), skip by 1 s hold on key or touch button, saved as seen when they start so retry, checkpoint, reload and Continue never replay. Staged and playing: M01, M02, M04, M05, M07, M09, M10; other 23 wired but off until staged. M03 not a built mission. Uses existing intro voices. Verifier PASS on snapshot e053d6d2: mission_intro and mission_intro_touch ok, --mission M01,M02 ok, quick fresh ok, 6 shots read at desktop and phone. (verified: Verifier PASS snapshot e053d6d2 tree 8401cdf84e)
+- 2026-11-19 05:21 [P7-358] added: Stage the remaining 23 mission intros and turn them on (Opus)
+- 2026-11-19 05:21 [P7-359] added: Mission intro polish: voice assert, phone skip margin, small staging gaps
