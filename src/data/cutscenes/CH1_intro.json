@@ -1,7 +1,7 @@
 {
   "id": "CH1_intro",
   "mission": "M01",
-  "note": "In engine intro before M01 (New Game: intro, then the Chapter 1 card, then M01). P7-222: cinematic: twelve short shots (about 5 s each) instead of eight long ones; every 3D shot moves and drifts hand held; the clan's four rules type on over a live shot of the rat doing them (stay unseen, carry the capsule, bring it home, earn the cup), with the city, the clan and each rat's name. Every narration line of the old intro is kept, in order. Letterbox on, subtitles on. P7-255: s1 was a 3D crane over the rooftops. P7-305: s1 is a close, low dolly down the shotengai in the rain ending on Haru (the same region as s2, so no dip at that cut).",
+  "note": "In engine intro before M01 (New Game: intro, then the Chapter 1 card, then M01). P7-222: cinematic: twelve short shots (about 5 s each) instead of eight long ones; every 3D shot moves and drifts hand held; the clan's four rules type on over a live shot of the rat doing them (stay unseen, carry the capsule, bring it home, earn the cup), with the city, the clan and each rat's name. Every narration line of the old intro is kept, in order. Letterbox on, subtitles on. P7-255: s1 was a 3D crane over the rooftops. P7-305: s1 is a close, low dolly down the shotengai in the rain ending on Haru (the same region as s2, so no dip at that cut). P7-362 (Anmol: the opening felt long): cut to eight shots, about 40 s: s3 (the run), s6 (the kitchen), s5b and s5c (Ginko and Denki) and five lines are cut; rules 2 and 3 type on in s2b and s4; see docs/MISSION_INTROS.md \"Opening cut, P7-362\".",
   "music": null,
   "region": "den",
   "variant": {
@@ -107,9 +107,9 @@
           "do": "lookAt",
           "target": {
             "at": [
-              14.0,
+              14,
               0.9,
-              -1.0
+              -1
             ]
           }
         },
@@ -137,7 +137,7 @@
         "anchor": "drain_grate_a"
       },
       "framing": "P7-222 rule 1, stay unseen: low behind Haru crouched on the drain grate with the capsule in his mouth, a police officer's flashlight sweeping the arcade far down; the camera creeps in at rat height, hand held.",
-      "duration": 5.2,
+      "duration": 4.37,
       "lineDelay": 0.25,
       "dialogue": "CH1_intro_s2",
       "lines": [
@@ -213,7 +213,7 @@
             "at": [
               13.5,
               0.5,
-              1.0
+              1
             ]
           },
           "fov": 50
@@ -251,9 +251,9 @@
         "region": "shotengai",
         "anchor": "drain_grate_a"
       },
-      "framing": "P7-222: cut in close on Haru on the grate, the brass capsule across his jaws; the camera arcs round his face as he turns to the lens.",
+      "framing": "P7-222: cut in close on Haru on the grate, the brass capsule across his jaws; the camera arcs round his face as he turns to the lens. P7-362: rule 2 (carry the capsule) types on here (s3, the run to the tobacco machine, is cut).",
       "duration": 5.4,
-      "lineDelay": 0.2,
+      "lineDelay": 0.15,
       "dialogue": "CH1_intro_s2",
       "lines": [
         "CH1_intro_030"
@@ -312,73 +312,10 @@
         },
         "ease": "inOut",
         "sway": 0.004
-      }
-    },
-    {
-      "id": "CH1_intro_s3",
-      "place": {
-        "region": "shotengai",
-        "anchor": "drop_tobacco_machine"
-      },
-      "framing": "P7-222 rule 2, carry the capsule: Haru runs from the grate toward the lens and the tobacco machine with the capsule in his mouth; the camera turns with him as he passes close.",
-      "duration": 5.5,
-      "lineDelay": 0.3,
-      "dialogue": "CH1_intro_s3",
-      "lines": [
-        "CH1_intro_040"
-      ],
-      "rain": 0.6,
-      "actors": [
-        {
-          "who": "haru",
-          "do": "place",
-          "anchor": "drain_grate_a"
-        },
-        {
-          "who": "haru",
-          "do": "walk",
-          "anchor": "drop_tobacco_machine",
-          "mode": "walk",
-          "t": 0.3
-        }
-      ],
-      "camera": {
-        "from": {
-          "at": [
-            8.95,
-            0.1,
-            2.6
-          ],
-          "look": {
-            "at": [
-              10.3,
-              0.08,
-              0.6
-            ]
-          },
-          "fov": 50
-        },
-        "to": {
-          "at": [
-            8.92,
-            0.1,
-            2.55
-          ],
-          "look": {
-            "at": [
-              9.36,
-              0.1,
-              3.2
-            ]
-          },
-          "fov": 50
-        },
-        "ease": "inOut",
-        "sway": 0.004
       },
       "captions": [
         {
-          "t": 0.3,
+          "t": 0.4,
           "kind": "rule",
           "kicker": "The clan's rules  2 / 4",
           "text": "Carry the capsule."
@@ -391,9 +328,9 @@
         "region": "shotengai",
         "anchor": "ramen_noren"
       },
-      "framing": "P7-222: the Hotaru Ramen noren swaying, steam curling out; a quicker tilt down to the gap under the door where the clan lives. The clan's name types on.",
+      "framing": "P7-222: the Hotaru Ramen noren swaying, steam curling out; a quicker tilt down to the gap under the door where the clan lives. P7-362: rule 3 (bring it home) types on first (s6, the kitchen, is cut), then the clan's name as Tetsu says it.",
       "duration": 5.9,
-      "lineDelay": 0.3,
+      "lineDelay": 0.15,
       "dialogue": "CH1_intro_s4",
       "lines": [
         "CH1_intro_050"
@@ -412,13 +349,13 @@
       "camera": {
         "from": {
           "at": [
-            6.0,
-            1.0,
+            6,
+            1,
             -2.4
           ],
           "look": {
             "at": [
-              6.0,
+              6,
               1.55,
               -3.75
             ]
@@ -427,13 +364,13 @@
         },
         "to": {
           "at": [
-            6.0,
+            6,
             0.24,
             -2.7
           ],
           "look": {
             "at": [
-              6.0,
+              6,
               0.42,
               -3.75
             ]
@@ -445,7 +382,14 @@
       },
       "captions": [
         {
-          "t": 0.6,
+          "t": 0.3,
+          "dur": 2.7,
+          "kind": "rule",
+          "kicker": "The clan's rules  3 / 4",
+          "text": "Bring it home."
+        },
+        {
+          "t": 3.1,
           "kind": "place",
           "kicker": "Under Hotaru Ramen",
           "ja": "鼠組",
@@ -454,110 +398,13 @@
       ]
     },
     {
-      "id": "CH1_intro_s6",
-      "place": {
-        "region": "ramen_kitchen",
-        "anchor": "counter_edge"
-      },
-      "framing": "P7-222 rule 3, bring it home: rat height in the dark kitchen, Haru on the stove top among the pots with the capsule, sniffing the air then turning toward home; a push in, hand held.",
-      "duration": 7.0,
-      "lineDelay": 0.25,
-      "dialogue": "CH1_intro_s6",
-      "lines": [
-        "CH1_intro_100"
-      ],
-      "actors": [
-        {
-          "who": "haru",
-          "do": "place",
-          "anchor": "stove_top"
-        },
-        {
-          "who": "haru",
-          "do": "carry",
-          "prop": "capsule"
-        },
-        {
-          "who": "haru",
-          "do": "lookAt",
-          "target": {
-            "at": [
-              0.5,
-              1.15,
-              -1.6
-            ]
-          }
-        },
-        {
-          "who": "haru",
-          "do": "lookAt",
-          "t": 3.2,
-          "target": {
-            "at": [
-              -0.5,
-              1.06,
-              -1.3
-            ]
-          }
-        }
-      ],
-      "camera": {
-        "from": {
-          "at": [
-            -0.85,
-            1.03,
-            -1.24
-          ],
-          "look": {
-            "at": [
-              0.25,
-              1.0,
-              -1.4
-            ]
-          },
-          "fov": 50
-        },
-        "to": {
-          "at": [
-            -0.38,
-            1.03,
-            -1.3
-          ],
-          "look": {
-            "at": [
-              0.25,
-              1.0,
-              -1.4
-            ]
-          },
-          "fov": 46
-        },
-        "ease": "inOut",
-        "sway": 0.006
-      },
-      "captions": [
-        {
-          "t": 0.4,
-          "kind": "rule",
-          "kicker": "The clan's rules  3 / 4",
-          "text": "Bring it home.",
-          "sub": "Food  ·  shelter  ·  the right to exist"
-        }
-      ]
-    },
-    {
-      "id": "CH1_intro_s5",
+      "id": "CH1_intro_s7",
       "place": {
         "region": "den",
-        "anchor": "tetsu_mat"
+        "anchor": "shrine"
       },
-      "framing": "P7-222: the den, warm and candle lit. Close on Obaa Miso at her pot; her name tag types on.",
-      "duration": 4.6,
-      "lineDelay": 0.2,
-      "dialogue": "CH1_intro_s5",
-      "lines": [
-        "CH1_intro_060"
-      ],
+      "framing": "P7-222 rule 4, earn the cup: the little shrine, the thimble cup on its tea tin lid, candle beside it. Kobu stares up at it, then at the lens. P7-362: Tetsu's cup line only (Kobu's \"Is it real?\" is cut).",
+      "duration": 5.15,
       "actors": [
         {
           "who": "haru",
@@ -574,292 +421,6 @@
           "do": "face",
           "face": "sleepy"
         },
-        {
-          "who": "miso",
-          "do": "place",
-          "at": [
-            -0.25,
-            0,
-            -1.0
-          ],
-          "yaw": -2.9
-        },
-        {
-          "who": "denki",
-          "do": "place",
-          "at": [
-            -0.2,
-            0,
-            -1.5
-          ],
-          "yaw": -2.6
-        },
-        {
-          "who": "ginko",
-          "do": "place",
-          "at": [
-            0.2,
-            0,
-            -0.95
-          ],
-          "yaw": -0.4
-        },
-        {
-          "who": "ginko",
-          "do": "lookAt",
-          "target": {
-            "at": [
-              0.15,
-              0,
-              -0.83
-            ]
-          }
-        },
-        {
-          "who": "ginko_map",
-          "do": "prop",
-          "prop": "map",
-          "at": [
-            0.15,
-            0,
-            -0.83
-          ],
-          "yaw": -0.4
-        },
-        {
-          "who": "miso",
-          "do": "lookAt",
-          "target": {
-            "at": [
-              -0.2,
-              0.05,
-              -1.5
-            ]
-          },
-          "t": 1.6
-        },
-        {
-          "who": "miso",
-          "action": "points a ladle at Denki"
-        }
-      ],
-      "camera": {
-        "from": {
-          "at": [
-            -0.64,
-            0.12,
-            -0.575
-          ],
-          "look": {
-            "at": [
-              -0.2,
-              0.05,
-              -0.98
-            ]
-          },
-          "fov": 46
-        },
-        "to": {
-          "at": [
-            -0.58,
-            0.115,
-            -0.63
-          ],
-          "look": {
-            "at": [
-              -0.2,
-              0.05,
-              -0.98
-            ]
-          },
-          "fov": 45
-        },
-        "ease": "inOut",
-        "sway": 0.004
-      },
-      "captions": [
-        {
-          "t": 0.3,
-          "kind": "name",
-          "kicker": "The cook",
-          "text": "Obaa Miso"
-        }
-      ]
-    },
-    {
-      "id": "CH1_intro_s5b",
-      "place": {
-        "region": "den",
-        "anchor": "tetsu_mat"
-      },
-      "framing": "P7-222: Ginko over her map in the near ground, Denki at his bench behind her; the camera drifts across them and each name types on as it is said.",
-      "duration": 5.8,
-      "lineDelay": 0.2,
-      "dialogue": "CH1_intro_s5",
-      "lines": [
-        "CH1_intro_070"
-      ],
-      "actors": [
-        {
-          "who": "denki",
-          "do": "lookAt",
-          "target": {
-            "at": [
-              -0.25,
-              0.08,
-              -1.0
-            ]
-          }
-        },
-        {
-          "who": "ginko",
-          "action": "does not look up from the map"
-        }
-      ],
-      "camera": {
-        "from": {
-          "at": [
-            0.32,
-            0.15,
-            -0.48
-          ],
-          "look": {
-            "at": [
-              0.08,
-              0.04,
-              -1.05
-            ]
-          },
-          "fov": 46
-        },
-        "to": {
-          "at": [
-            0.16,
-            0.14,
-            -0.5
-          ],
-          "look": {
-            "at": [
-              0.02,
-              0.04,
-              -1.1
-            ]
-          },
-          "fov": 44
-        },
-        "ease": "inOut",
-        "sway": 0.004
-      },
-      "captions": [
-        {
-          "t": 0.3,
-          "kind": "name",
-          "kicker": "The planner",
-          "text": "Ginko"
-        },
-        {
-          "t": 2.7,
-          "kind": "name",
-          "kicker": "The inventor",
-          "text": "Denki"
-        }
-      ]
-    },
-    {
-      "id": "CH1_intro_s5c",
-      "place": {
-        "region": "den",
-        "anchor": "tetsu_mat"
-      },
-      "framing": "P7-222: a low two shot from Denki's corner, Denki near and Miso facing the lens behind him; his wire sparks and he whips round, Miso scolds; a quick push in. The candle pools at Denki's corner are bright: the shot is a little darker (exposure 0.85).",
-      "duration": 6.3,
-      "lineDelay": 0.15,
-      "dialogue": "CH1_intro_s5",
-      "lines": [
-        "CH1_intro_080",
-        "CH1_intro_090"
-      ],
-      "actors": [
-        {
-          "who": "denki",
-          "do": "sfx",
-          "sound": "sfx_spark_zap",
-          "t": 0.15,
-          "gain": 0.8
-        },
-        {
-          "who": "miso",
-          "do": "lookAt",
-          "target": {
-            "at": [
-              -0.2,
-              0.05,
-              -1.5
-            ]
-          }
-        },
-        {
-          "who": "denki",
-          "do": "lookAt",
-          "target": {
-            "at": [
-              -0.25,
-              0.08,
-              -1.0
-            ]
-          },
-          "t": 1.0
-        },
-        {
-          "who": "denki",
-          "action": "jumps back as a spark pops, LED flickering"
-        }
-      ],
-      "camera": {
-        "from": {
-          "at": [
-            -0.645,
-            0.135,
-            -1.69
-          ],
-          "look": {
-            "at": [
-              -0.22,
-              0.05,
-              -1.2
-            ]
-          },
-          "fov": 48
-        },
-        "to": {
-          "at": [
-            -0.6,
-            0.13,
-            -1.64
-          ],
-          "look": {
-            "at": [
-              -0.22,
-              0.05,
-              -1.2
-            ]
-          },
-          "fov": 46
-        },
-        "ease": "out",
-        "sway": 0.004
-      },
-      "exposure": 0.85
-    },
-    {
-      "id": "CH1_intro_s7",
-      "place": {
-        "region": "den",
-        "anchor": "shrine"
-      },
-      "framing": "P7-222 rule 4, earn the cup: the little shrine, the thimble cup on its tea tin lid, candle beside it. Kobu stares up at it, then at the lens.",
-      "duration": 7.6,
-      "actors": [
         {
           "who": "kobu",
           "do": "place",
@@ -888,7 +449,7 @@
               -1.15
             ]
           },
-          "t": 5.5
+          "t": 3.4
         },
         {
           "who": "kobu",
@@ -897,8 +458,7 @@
       ],
       "dialogue": "CH1_intro_s7",
       "lines": [
-        "CH1_intro_110",
-        "CH1_intro_120"
+        "CH1_intro_110"
       ],
       "camera": {
         "from": {
@@ -909,7 +469,7 @@
           ],
           "look": {
             "at": [
-              -2.0,
+              -2,
               0.71,
               -1.56
             ]
@@ -924,7 +484,7 @@
           ],
           "look": {
             "at": [
-              -2.0,
+              -2,
               0.71,
               -1.56
             ]
@@ -934,7 +494,7 @@
         "ease": "inOut",
         "sway": 0.004
       },
-      "lineDelay": 0.2,
+      "lineDelay": 0.15,
       "captions": [
         {
           "t": 0.4,
@@ -951,13 +511,12 @@
         "region": "den",
         "anchor": "spawn_nest"
       },
-      "framing": "P7-222: close on Haru asleep in the nest of shredded paper, nicked ear twitching; the camera arcs slowly round his face as he mumbles.",
-      "duration": 8.9,
-      "lineDelay": 0.2,
+      "framing": "P7-222: close on Haru asleep in the nest of shredded paper, nicked ear twitching; the camera arcs slowly round his face. P7-362: Tetsu's line only (the \"dumplings\" mumble is cut).",
+      "duration": 5.8,
+      "lineDelay": 0.15,
       "dialogue": "CH1_intro_s8",
       "lines": [
-        "CH1_intro_130",
-        "CH1_intro_140"
+        "CH1_intro_130"
       ],
       "actors": [
         {
@@ -1008,7 +567,7 @@
         "anchor": "spawn_nest"
       },
       "framing": "Slow push in on the nest, the follow camera's own framing of Haru asleep (M01 opens on it). P7-222: his name types on, gone before the hand over. Fade to the Chapter 1 card.",
-      "duration": 6.4,
+      "duration": 6.82,
       "actors": [
         {
           "who": "haru",
@@ -1048,7 +607,7 @@
         "ease": "inOut"
       },
       "handover": true,
-      "lineDelay": 0.3,
+      "lineDelay": 0.2,
       "captions": [
         {
           "t": 0.6,

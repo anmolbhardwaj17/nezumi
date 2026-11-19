@@ -32,10 +32,10 @@ const inRect = (q, x, y) => !!q && x > q.left + 2 && x < q.right - 2 && y > q.to
 const CASES = [
   {
     id: 'CH1_intro',
-    // P7-222: twelve short shots: the rule shots (s2, s3, s6, s7), the close ups (s2b, s8a) and the clan's name shots (s5, s5b, s5c).
-    want: { s1: ['haru'], s2: ['haru'], s2b: ['haru'], s3: ['haru'], s6: ['haru'], s5: ['miso'], s5b: ['ginko', 'denki'], s5c: ['miso', 'denki'], s7: ['kobu'], s8a: ['haru'] },
-    from: { s3: 2.4 },
-    neg: { shot: 'CH1_intro_s6', camera: { from: { at: [-0.85, 1.03, -1.24], look: { at: [0.1, 1.0, -0.75] }, fov: 50 }, to: { at: [-0.38, 1.03, -1.3], look: { at: [0.1, 1.0, -0.75] }, fov: 48 }, ease: 'inOut' } },
+    // P7-222: short shots: the rule shots (s2, s2b, s4, s7), the close ups (s2b, s8a). P7-362: s3, s6 and the clan's name shots
+    // (s5, s5b, s5c) are cut; the negative control swings s2b (the capsule close up) off Haru.
+    want: { s1: ['haru'], s2: ['haru'], s2b: ['haru'], s7: ['kobu'], s8a: ['haru'] },
+    neg: { shot: 'CH1_intro_s2b', camera: { from: { anchor: 'drain_grate_a', dist: 0.55, height: 0.11, angle: 25, look: { at: [11.6, 0.1, 1.6] } }, to: { anchor: 'drain_grate_a', dist: 0.4, height: 0.085, angle: 60, look: { at: [11.6, 0.1, 1.6] } }, ease: 'inOut' } },
   },
   {
     id: 'CH1_end',

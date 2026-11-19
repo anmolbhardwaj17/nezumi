@@ -5,9 +5,9 @@
 //      (ch1_intro_card, real Japanese, glyphs loaded), then M01 control at spawn_nest. The last intro frame
 //      (ch1_intro_last) and the first M01 frame (ch1_intro_m01_first) have the same framing within a small move (8 cm, 6
 //      degrees: M01 opens on its wake line and the follow camera's subtitle tip, which the intro's last frame already has).
-//      P7-222: twelve short shots (still names ch1_intro_<s1..s8>), shorter than the old 83.3 s (P7-255: s1 is a 3D shot
-//      over the rooftops now, judged like the others; a painted still, if one comes back, must move: pan and rain clock), the four rules are typed on in their live shots (s2 stay unseen, s3 carry the
-//      capsule, s6 bring it home, s7 earn the cup), Haru carries the capsule in s2, s2b and s6.
+//      P7-222: short shots (still names ch1_intro_<s1..s8>; P7-362: seven shots, 40 to 45 s before the card) (P7-255: s1 is a 3D shot
+//      over the rooftops now, judged like the others; a painted still, if one comes back, must move: pan and rain clock), the four rules are typed on in their live shots (s2 stay unseen, s2b carry the
+//      capsule, s4 bring it home, s7 earn the cup), Haru carries the capsule in s2 and s2b.
 //   B  Quit, a fresh save, New Game again: holding confirm 1 s skips to the Chapter 1 card, then M01 (events).
 //   C  Quit, Continue on that save: M01 starts and the intro never plays (events).
 const D = window.__nezumi.debug;
@@ -31,10 +31,12 @@ const camOf = () => {
   return { pos: c.pos, dir: c.dir };
 };
 // P7-222: twelve short shots; the rules typed on over live shots of the rat doing them (RULES), the painted still moving.
-const SHOTS = ['CH1_intro_s1', 'CH1_intro_s2', 'CH1_intro_s2b', 'CH1_intro_s3', 'CH1_intro_s4', 'CH1_intro_s6', 'CH1_intro_s5', 'CH1_intro_s5b', 'CH1_intro_s5c', 'CH1_intro_s7', 'CH1_intro_s8a', 'CH1_intro_s8'];
-const RULES = { CH1_intro_s2: 'STAY UNSEEN.', CH1_intro_s3: 'CARRY THE CAPSULE.', CH1_intro_s6: 'BRING IT HOME.', CH1_intro_s7: 'EARN THE CUP.' };
-const CARRY = ['CH1_intro_s2', 'CH1_intro_s2b', 'CH1_intro_s6'];
-const OLD_TOTAL = 83.29; // the intro before P7-222 (cutscene clock)
+// P7-362: cut to seven shots (about 41 s before the card): rule 2 now types on in s2b, rule 3 in s4.
+const SHOTS = ['CH1_intro_s1', 'CH1_intro_s2', 'CH1_intro_s2b', 'CH1_intro_s4', 'CH1_intro_s7', 'CH1_intro_s8a', 'CH1_intro_s8'];
+const RULES = { CH1_intro_s2: 'STAY UNSEEN.', CH1_intro_s2b: 'CARRY THE CAPSULE.', CH1_intro_s4: 'BRING IT HOME.', CH1_intro_s7: 'EARN THE CUP.' };
+const CARRY = ['CH1_intro_s2', 'CH1_intro_s2b'];
+const SCENE_MIN = 40; // P7-362: the shots before the card, on the cutscene clock
+const SCENE_MAX = 45.5;
 const holdConfirm = async (sec) => {
   window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', bubbles: true }));
   const t0 = performance.now();
@@ -64,8 +66,8 @@ try {
   const total = cut().total;
   const tl = cut().timeline;
   note(`intro planned: ${total} s on the cutscene clock (${tl.length} shots incl. the card), shots ${tl.map((s) => `${s.id} ${s.start}-${s.end}`).join(', ')}`);
-  if (total < 60 || total > 90) return fail(`the intro is ${total} s (wants 60 to 90)`);
-  if (total >= OLD_TOTAL) return fail(`the intro is ${total} s, not shorter than before P7-222 (${OLD_TOTAL} s)`);
+  const sceneLen = (tl.find((s) => s.card) || { start: total }).start;
+  if (sceneLen < SCENE_MIN || sceneLen > SCENE_MAX) return fail(`the intro is ${sceneLen} s before the card (wants ${SCENE_MIN} to ${SCENE_MAX})`);
   const wall0 = performance.now();
   const caps = [];
   for (let i = 0; i < SHOTS.length; i++) {

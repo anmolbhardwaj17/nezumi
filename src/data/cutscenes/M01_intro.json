@@ -3,7 +3,7 @@
   "mission": "M01",
   "kind": "intro",
   "title": "Rain on Tin",
-  "note": "P7-353 wrote it; P7-354 staged it: rain light under the grate, Tetsu and Ginko at the hatch looking across the den, their view of Haru asleep (a pan over the ladder and the shrine he will climb), Ginko's half smile as she goes to wake him. M01 opens on his wake line.",
+  "note": "P7-353 wrote it; P7-354 staged it: rain light under the grate, Tetsu and Ginko at the hatch looking across the den, their view of Haru asleep (a pan over the ladder and the shrine he will climb), Ginko's half smile as she goes to wake him. M01 opens on his wake line. P7-362 (Anmol: the opening felt long): about 13 s: the silent establishing shot and Ginko's \"He snores too\" line are cut; see docs/MISSION_INTROS.md \"Opening cut, P7-362\".",
   "follows": "CH1_intro (Tetsu introduces Kurohama and the clan; ends on Haru asleep), then the Chapter 1 card (Gutter Born).",
   "bridge": "Same rainy hour as the end of CH1_intro, but we turn from the sleeping boy to the two who are watching him. His wake-up in M01 becomes a test he does not know about.",
   "premise": "Tetsu wants to know if the loud new boy can move quietly. Ginko sets him a test without telling him.",
@@ -17,78 +17,80 @@
   "freeRegions": false,
   "fadeIn": 0.6,
   "fadeOut": 0.6,
-  "estSeconds": 21.7,
+  "estSeconds": 12.4,
   "lines": [
     {
       "id": "vo_M01_intro_010",
       "speaker": "tetsu",
       "text": "That one. The boy who talks in his sleep.",
-      "direction": "slow, low, a little amused"
-    },
-    {
-      "id": "vo_M01_intro_020",
-      "speaker": "ginko",
-      "text": "He snores too, Oyabun. And he eats for three.",
-      "direction": "deadpan"
+      "direction": "slow, low, a little amused",
+      "duration": 3.57
     },
     {
       "id": "vo_M01_intro_030",
       "speaker": "tetsu",
       "text": "So did I. Wake him. See if his feet are quieter than his mouth.",
-      "direction": "warm, slow, a smile under it"
+      "direction": "warm, slow, a smile under it",
+      "duration": 4.85
     },
     {
       "id": "vo_M01_intro_040",
       "speaker": "ginko",
       "text": "I will not tell him it is a test.",
-      "direction": "dry, quiet, a hint of fun"
+      "direction": "dry, quiet, a hint of fun",
+      "duration": 2.1
     }
   ],
   "shots": [
     {
-      "id": "M01_intro_s1",
+      "id": "M01_intro_s2",
       "place": {
         "region": "den",
         "anchor": "hatch"
       },
-      "framing": "Establishing, low under the hatch: rain sheets over the grate above, drips fall into the den in bright threads, candle stubs flicker. No one speaks.",
-      "onScreen": [],
-      "duration": 3.4,
+      "framing": "Two shot at the hatch, rain light from above: Tetsu, old and still, and Ginko beside him, both looking across the den toward the nests. Their faces half in shadow. P7-362: opens the scene (the silent establishing shot under the hatch is cut); Tetsu's line only, Ginko glances at him with a half smile as he says it.",
+      "onScreen": [
+        "tetsu",
+        "ginko"
+      ],
+      "duration": 4.2,
+      "lines": [
+        "vo_M01_intro_010"
+      ],
       "camera": {
         "from": {
           "at": [
-            3.75,
-            0.07,
-            0.62
+            3.72,
+            0.075,
+            -0.05
           ],
           "look": {
             "at": [
-              3.75,
-              1.9,
-              1.3
-            ]
-          },
-          "fov": 58
-        },
-        "to": {
-          "at": [
-            3.55,
-            0.09,
-            0.35
-          ],
-          "look": {
-            "at": [
-              4.42,
-              0.1,
+              4.4,
+              0.07,
               -0.26
             ]
           },
-          "fov": 44
+          "fov": 34
+        },
+        "to": {
+          "at": [
+            3.82,
+            0.075,
+            -0.12
+          ],
+          "look": {
+            "at": [
+              4.4,
+              0.07,
+              -0.26
+            ]
+          },
+          "fov": 31
         },
         "ease": "inOut",
-        "sway": 0.005
+        "sway": 0.004
       },
-      "lift": false,
       "actors": [
         {
           "who": "haru",
@@ -132,7 +134,7 @@
             "at": [
               -2.1,
               0.05,
-              1.0
+              1
             ]
           }
         },
@@ -143,67 +145,20 @@
             "at": [
               -2.1,
               0.05,
-              1.0
+              1
             ]
           }
-        }
-      ]
-    },
-    {
-      "id": "M01_intro_s2",
-      "place": {
-        "region": "den",
-        "anchor": "hatch"
-      },
-      "framing": "Two shot at the hatch, rain light from above: Tetsu, old and still, and Ginko beside him, both looking across the den toward the nests. Their faces half in shadow.",
-      "onScreen": [
-        "tetsu",
-        "ginko"
-      ],
-      "duration": 8.6,
-      "lines": [
-        "vo_M01_intro_010",
-        "vo_M01_intro_020"
-      ],
-      "camera": {
-        "from": {
-          "at": [
-            3.72,
-            0.075,
-            -0.05
-          ],
-          "look": {
-            "at": [
-              4.4,
-              0.07,
-              -0.26
-            ]
-          },
-          "fov": 34
         },
-        "to": {
-          "at": [
-            3.82,
-            0.075,
-            -0.12
-          ],
-          "look": {
-            "at": [
-              4.4,
-              0.07,
-              -0.26
-            ]
-          },
-          "fov": 31
+        {
+          "who": "ginko",
+          "do": "face",
+          "t": 2.4,
+          "face": "smug"
         },
-        "ease": "inOut",
-        "sway": 0.004
-      },
-      "actors": [
         {
           "who": "ginko",
           "do": "lookAt",
-          "t": 4.2,
+          "t": 2.4,
           "target": {
             "at": [
               4.38,
@@ -211,26 +166,9 @@
               -0.08
             ]
           }
-        },
-        {
-          "who": "ginko",
-          "do": "face",
-          "t": 4.2,
-          "face": "smug"
-        },
-        {
-          "who": "ginko",
-          "do": "lookAt",
-          "t": 6.6,
-          "target": {
-            "at": [
-              -2.1,
-              0.05,
-              1.0
-            ]
-          }
         }
-      ]
+      ],
+      "lineDelay": 0.25
     },
     {
       "id": "M01_intro_s3",
@@ -242,7 +180,7 @@
       "onScreen": [
         "haru (asleep)"
       ],
-      "duration": 6.4,
+      "duration": 5.4,
       "lines": [
         "vo_M01_intro_030"
       ],
@@ -270,7 +208,7 @@
           ],
           "look": {
             "at": [
-              -2.0,
+              -2,
               0.4,
               -1.3
             ]
@@ -296,7 +234,8 @@
           "do": "face",
           "face": "sleepy"
         }
-      ]
+      ],
+      "lineDelay": 0.15
     },
     {
       "id": "M01_intro_s4",
@@ -308,7 +247,7 @@
       "onScreen": [
         "ginko"
       ],
-      "duration": 4.5,
+      "duration": 2.8,
       "lines": [
         "vo_M01_intro_040"
       ],
@@ -330,7 +269,7 @@
         },
         "to": {
           "at": [
-            4.0,
+            4,
             0.085,
             -0.21
           ],
@@ -366,22 +305,23 @@
         {
           "who": "ginko",
           "do": "lookAt",
-          "t": 2.0,
+          "t": 1.3,
           "target": {
             "at": [
               -2.1,
               0.05,
-              1.0
+              1
             ]
           }
         },
         {
           "who": "ginko",
           "do": "walk",
-          "t": 2.9,
+          "t": 1.9,
           "anchor": "hub_spawn"
         }
-      ]
+      ],
+      "lineDelay": 0.15
     }
   ],
   "staged": "full"

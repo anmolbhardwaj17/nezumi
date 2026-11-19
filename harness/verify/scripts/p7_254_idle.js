@@ -3,7 +3,7 @@
 //   A  Haru stood idle on the move course for 20 s: the head against the facing (pitch and yaw, deg, `lookInfo`) every
 //      frame; stills p7254_<mode>_idle_<n> from the side every 2.5 s; the pitch's range, its spread and how periodic it is
 //      (autocorrelation past the first zero crossing: a loop scores near 1 at its period, slow noise low).
-//   B  The den, CH1_intro from s5 to the end of s5c (Tetsu names the clan, Miso, Ginko and Denki in close shots): each cast
+//   B  The den, M01_intro (P7-362; was CH1_intro s5 to s5c, now cut: Tetsu and Ginko talk at the hatch): each cast
 //      rat's head pitch every frame, stills p7254_<mode>_cast_<n>
 //      (not `_talk_<n>`: verify judges those as mission talk stills).
 // Returns the numbers; FAILS only on a broken run (no samples). The judging is the task's (new: pitch range lower than old,
@@ -129,18 +129,18 @@ try {
   note(`${MODE} idle 20 s (${idle.seconds} s with no groom or shake; acts ${idle.acts.join(' ') || 'none'}): head pitch range ${idle.pitch.range} deg (sd ${idle.pitch.sd}), periodicity ${idle.pitch.period.score} at ${idle.pitch.period.lag} s, strongest ${idle.pitch.peak.hz} Hz holds ${idle.pitch.peak.share} of the motion; yaw range ${idle.yaw.range} deg, periodicity ${idle.yaw.period.score}; the back rises and falls ${backMm} mm, the flanks swell up to ${flankMm} mm; beats ${beats.join(' ')}`);
   if (pitch.length < 300) return { ok: false, reason: `only ${pitch.length} idle samples`, log };
 
-  // ---- B. A dialogue run in the den: CH1_intro s5 to s5c.
+  // ---- B. A dialogue run in the den. P7-362: M01_intro (Tetsu and Ginko at the hatch; CH1_intro's clan shots s5 to s5c are cut).
   await D.loadRegion('den', { time: 'night', weather: 'rain' });
   await S.frames(30);
   D.region('idleLife', { old: MODE === 'old' });
   D.ui('setting', { path: 'access.subtitles', value: true });
-  D.ui('cutscene', { id: 'CH1_intro', from: 'CH1_intro_s5' });
+  D.ui('cutscene', { id: 'M01_intro' });
   const cut = () => D.ui('state').cutscene;
-  await S.until('s5', () => cut().playing && cut().shot === 'CH1_intro_s5' && cut().view.fade < 0.05, 30, { wallMs: 60000 });
+  await S.until('M01_intro s2', () => cut().playing && cut().shot === 'M01_intro_s2' && cut().view.fade < 0.05, 30, { wallMs: 60000 });
   const heads = {};
   let shotK = 0;
   let shotAt = performance.now() + 1500;
-  while (cut().playing && ['CH1_intro_s5', 'CH1_intro_s5b', 'CH1_intro_s5c'].includes(cut().shot)) {
+  while (cut().playing && ['M01_intro_s2', 'M01_intro_s3', 'M01_intro_s4'].includes(cut().shot)) {
     await frame();
     const cs = cut();
     for (const r of cs.cast?.rats ?? []) {
@@ -154,7 +154,7 @@ try {
   }
   const talk = {};
   for (const [who, xs] of Object.entries(heads)) if (xs.length > 60) talk[who] = stats(xs, 60);
-  note(`${MODE} talk (CH1_intro s5 to s5c): ${Object.entries(talk).map(([w, s]) => `${w} pitch range ${s.range} deg sd ${s.sd} periodicity ${s.period.score} at ${s.period.lag} s, strongest ${s.peak.hz} Hz holds ${s.peak.share} (${s.n})`).join('; ')}`);
+  note(`${MODE} talk (M01_intro): ${Object.entries(talk).map(([w, s]) => `${w} pitch range ${s.range} deg sd ${s.sd} periodicity ${s.period.score} at ${s.period.lag} s, strongest ${s.peak.hz} Hz holds ${s.peak.share} (${s.n})`).join('; ')}`);
   D.ui('cutscene', { skip: true });
   await S.frames(20);
   if (Object.keys(talk).length === 0) return { ok: false, reason: 'no cast head samples', log };

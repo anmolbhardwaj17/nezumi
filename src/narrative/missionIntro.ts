@@ -41,6 +41,8 @@ export interface InlineLine {
   direction?: string;
   emotion?: string;
   offscreen?: DialogueLine['offscreen'];
+  /** P7-362: seconds the line is planned for (its voice file plus a short tail), so the shots are timed to the real voice. */
+  duration?: number;
 }
 
 /**
@@ -61,6 +63,7 @@ export function inlineLinesOf(raw: unknown): DialogueLine[] {
       ...(typeof l.direction === 'string' ? { note: l.direction } : {}),
       ...(typeof l.emotion === 'string' ? { emotion: l.emotion } : {}),
       ...(l.offscreen ? { offscreen: l.offscreen } : {}),
+      ...(typeof l.duration === 'number' && l.duration > 0 ? { duration: l.duration } : {}),
     });
   }
   return out;

@@ -30,6 +30,8 @@ describe('mission intro rules (P7-354)', () => {
       { id: 'M01_x', speaker: 'ginko', text: 'Hm.', voice: 'vo_M01_x' },
     ]);
     expect(inlineLinesOf(null)).toEqual([]);
+    // P7-362: a line's planned seconds (its voice plus a tail) pass through; a bad one is left out.
+    expect(inlineLinesOf({ lines: [{ id: 'vo_M01_intro_010', speaker: 'tetsu', text: 'That one.', duration: 3.57 }, { id: 'vo_x', speaker: 'ginko', text: 'Hm.', duration: -1 }] }).map((l) => l.duration)).toEqual([3.57, undefined]);
   });
 });
 

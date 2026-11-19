@@ -371,7 +371,8 @@
           "emotion": "wistful",
           "trigger": "event:intro_s1",
           "voice": "vo_CH1_intro_010",
-          "note": "old, slow, gravelly, narrating"
+          "note": "old, slow, gravelly, narrating",
+          "duration": 5.58
         }
       ]
     },
@@ -384,7 +385,8 @@
           "emotion": "grim",
           "trigger": "event:intro_s2",
           "voice": "vo_CH1_intro_020",
-          "note": "old, slow, a little dry"
+          "note": "old, slow, a little dry",
+          "duration": 3.72
         },
         {
           "id": "CH1_intro_030",
@@ -393,7 +395,8 @@
           "emotion": "wry",
           "trigger": "event:intro_s2",
           "voice": "vo_CH1_intro_030",
-          "note": "slow, a faint smile in the voice"
+          "note": "slow, a faint smile in the voice",
+          "duration": 5
         }
       ]
     },
@@ -406,7 +409,8 @@
           "emotion": "warm",
           "trigger": "event:intro_s3",
           "voice": "vo_CH1_intro_040",
-          "note": "slow, proud, low"
+          "note": "slow, proud, low",
+          "duration": 5.58
         }
       ]
     },
@@ -419,7 +423,8 @@
           "emotion": "warm",
           "trigger": "event:intro_s4",
           "voice": "vo_CH1_intro_050",
-          "note": "slow, fond, low"
+          "note": "slow, fond, low",
+          "duration": 5.58
         }
       ]
     },
@@ -432,7 +437,8 @@
           "emotion": "fond",
           "trigger": "event:intro_s5",
           "voice": "vo_CH1_intro_060",
-          "note": "slow, amused"
+          "note": "slow, amused",
+          "duration": 4.38
         },
         {
           "id": "CH1_intro_070",
@@ -441,7 +447,8 @@
           "emotion": "dry",
           "trigger": "event:intro_s5",
           "voice": "vo_CH1_intro_070",
-          "note": "slow, a little exasperated"
+          "note": "slow, a little exasperated",
+          "duration": 6.86
         },
         {
           "id": "CH1_intro_080",
@@ -450,7 +457,8 @@
           "emotion": "excited",
           "trigger": "event:intro_s5",
           "voice": "vo_CH1_intro_080",
-          "note": "very fast, high, zapped"
+          "note": "very fast, high, zapped",
+          "duration": 3.75
         },
         {
           "id": "CH1_intro_090",
@@ -459,7 +467,8 @@
           "emotion": "scolding",
           "trigger": "event:intro_s5",
           "voice": "vo_CH1_intro_090",
-          "note": "raspy, loud, motherly"
+          "note": "raspy, loud, motherly",
+          "duration": 2.76
         }
       ]
     },
@@ -472,7 +481,8 @@
           "emotion": "steady",
           "trigger": "event:intro_s6",
           "voice": "vo_CH1_intro_100",
-          "note": "slow, low, gravelly"
+          "note": "slow, low, gravelly",
+          "duration": 8.45
         }
       ]
     },
@@ -485,7 +495,8 @@
           "emotion": "reverent",
           "trigger": "event:intro_s7",
           "voice": "vo_CH1_intro_110",
-          "note": "slow, quiet"
+          "note": "slow, quiet",
+          "duration": 4.61
         },
         {
           "id": "CH1_intro_120",
@@ -494,7 +505,8 @@
           "emotion": "awed",
           "trigger": "event:intro_s7",
           "voice": "vo_CH1_intro_120",
-          "note": "child-like, squeaky"
+          "note": "child-like, squeaky",
+          "duration": 2.94
         }
       ]
     },
@@ -507,7 +519,8 @@
           "emotion": "warm",
           "trigger": "event:intro_s8",
           "voice": "vo_CH1_intro_130",
-          "note": "slow, fond, a smile in the voice"
+          "note": "slow, fond, a smile in the voice",
+          "duration": 5.24
         },
         {
           "id": "CH1_intro_140",
@@ -516,7 +529,8 @@
           "emotion": "sleepy",
           "trigger": "event:intro_s8",
           "voice": "vo_CH1_intro_140",
-          "note": "half asleep, mumbling, young male"
+          "note": "half asleep, mumbling, young male",
+          "duration": 3.1
         },
         {
           "id": "CH1_intro_150",
@@ -525,7 +539,8 @@
           "emotion": "warm",
           "trigger": "event:intro_s8",
           "voice": "vo_CH1_intro_150",
-          "note": "slow, low, gentle"
+          "note": "slow, low, gentle",
+          "duration": 5.4
         }
       ]
     },

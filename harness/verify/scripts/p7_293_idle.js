@@ -164,7 +164,7 @@ const judge = (tr) => {
 
 /** Samples every body for `sec` wall seconds; `each(t)` runs every frame (cameras, stills). */
 // Cutscene cast bodies stay parked in the scene between cutscenes: only the cutscene scene counts them.
-const bodies = (scene) => (D.region('idleActors') || []).filter((r) => scene.startsWith('ch1_intro') || !/^rat:cast_/.test(r.id));
+const bodies = (scene) => (D.region('idleActors') || []).filter((r) => scene.startsWith('m01_intro') || !/^rat:cast_/.test(r.id));
 const sample = async (scene, sec, each) => {
   const t0 = performance.now();
   for (;;) {
@@ -265,18 +265,18 @@ try {
     D.mission && D.mission('skipDialogue');
   }
 
-  // ---- CH1_intro s5 to s5c: the cast in close shots.
+  // ---- The cast in close talking shots. P7-362: M01_intro (Tetsu and Ginko at the hatch; CH1_intro's clan shots s5 to s5c are cut).
   if (want('rats')) {
     await D.loadRegion('den', { time: 'night', weather: 'rain' });
     await S.frames(30);
     setCadence();
-    D.ui('cutscene', { id: 'CH1_intro', from: 'CH1_intro_s5' });
+    D.ui('cutscene', { id: 'M01_intro' });
     const cut = () => D.ui('state').cutscene;
-    await S.until('s5', () => cut().playing && cut().shot === 'CH1_intro_s5' && cut().view.fade < 0.05, 30, { wallMs: 60000 });
+    await S.until('M01_intro s2', () => cut().playing && cut().shot === 'M01_intro_s2' && cut().view.fade < 0.05, 30, { wallMs: 60000 });
     const t0 = performance.now();
-    while (cut().playing && ['CH1_intro_s5', 'CH1_intro_s5b', 'CH1_intro_s5c'].includes(cut().shot) && performance.now() - t0 < 30000) {
+    while (cut().playing && ['M01_intro_s2', 'M01_intro_s3', 'M01_intro_s4'].includes(cut().shot) && performance.now() - t0 < 30000) {
       await frame();
-      record('ch1_intro_s5', now(), bodies('ch1_intro_s5'));
+      record('m01_intro', now(), bodies('m01_intro'));
     }
     D.ui('cutscene', { skip: true });
     await S.frames(20);
