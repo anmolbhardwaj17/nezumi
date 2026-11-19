@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-19T13:56:10.496Z",
+  "updated": "2026-11-19T14:18:40.504Z",
   "phases": [
     {
       "id": "P0",
@@ -23220,13 +23220,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Anmol 2026-11-19: next after P7-362, then P7-344."
       ],
       "created": "2026-11-17T15:58:33.808Z",
-      "started": "2026-11-19T13:16:52.003Z"
+      "started": "2026-11-19T13:16:52.003Z",
+      "done": "2026-11-19T14:18:40.484Z",
+      "summary": "Takedown fires anywhere the prompt shows: one shared tdOpen pick drives prompt and press (range 0.8 m, back arc, level, canBite), separate prompt constant removed, spring cap 4.5 m/s through the character controller so 0.2 s reaches from 0.8 m; walls fall to the miss path. takedown_range probe: 0.45, 0.6, 0.79 m takedown, 0.85 m no prompt and plain bite. Verifier PASS on b8a4dc7b: takedown_range, takedown_lab, move_seq_takedown, m33_takedown, m33_fight_pair ok, --mission M33 ok, quick ok rerun, 4 frames read (lunge, not teleport), tests 12/12.",
+      "verified": "Verifier PASS snapshot b8a4dc7b",
+      "commit": "b8a4dc7b"
     },
     {
       "id": "P7-349",
