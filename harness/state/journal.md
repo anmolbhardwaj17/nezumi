@@ -3031,3 +3031,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-19 19:48 [P7-344] start (attempt 1): Flat grey band across the view in M18 shotengai shots
 - 2026-11-19 20:11 [P7-341] skipped: Anmol 2026-11-19: not needed.
 - 2026-11-19 20:11 mentor message mmwnnrd61 handled: P7-341 closed. Order after P7-344: P7-363, then P7-358 (one chapter first, intros kept short) with P7-359.
+- 2026-11-19 20:50 [P7-364] added: Swing camera: a hard pump puts Haru's leg huge at top left or Haru out of frame

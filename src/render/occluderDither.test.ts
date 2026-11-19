@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { SUBJECT_OCC, VARIANT_HOLD, clearOccluder, coneFade, ditherVariant, ditherWarmed, installOccluderDither, markOccluderSubject, occluderFadeAt, pinDitherVariant, subjectCone, subjectOccState, takeDitherWarmups, updateOccluder, updateSubjectOccluder, withDitherVariant } from './occluderDither';
+import { NEAR_CUT, SUBJECT_OCC, VARIANT_HOLD, clearOccluder, nearCutFade, nearCutState, coneFade, ditherVariant, ditherWarmed, installOccluderDither, markOccluderSubject, occluderFadeAt, pinDitherVariant, subjectCone, subjectOccState, takeDitherWarmups, updateOccluder, updateSubjectOccluder, withDitherVariant } from './occluderDither';
 
 /** The fragment shader three would compile for `m` now (onBeforeCompile on a stand-in shader). */
 function fragOf(m: THREE.Material): string {
@@ -196,5 +196,47 @@ describe('subject cone (P6-071: what hides Shiro from the camera fades)', () => 
     clearOccluder();
     world.dispose();
     coat.dispose();
+  });
+});
+
+describe('near cut (P7-344: thin drawn detail right in front of the lens)', () => {
+  const camAt = new THREE.Vector3(0, 5.47, -2.52);
+  const ratAt = new THREE.Vector3(0, 5.15, -1.94);
+  it('is off until asked, then cuts all of a rail 0.23 m off and nothing past the radius, keeping the floor under the rat', () => {
+    clearOccluder();
+    expect(nearCutFade({ x: 0, y: 5.45, z: -2.3 })).toBe(0);
+    updateOccluder(camAt, ratAt, 5.11, false, 1 / 60, undefined, undefined, true);
+    for (let i = 0; i < 10; i++) updateOccluder(camAt, ratAt, 5.11, false, 1 / 60, undefined, undefined, true);
+    expect(ditherVariant()).toBe(true);
+    expect(nearCutState.on).toBeGreaterThan(0.99);
+    expect(nearCutFade({ x: 0, y: 5.45, z: -2.3 })).toBeGreaterThan(0.99);
+    expect(nearCutFade({ x: 0, y: 5.47, z: -2.52 + NEAR_CUT.radius + 0.01 })).toBe(0);
+    expect(nearCutFade({ x: 0, y: 5.11, z: -2.4 })).toBe(0);
+    expect(occluderFadeAt({ x: 0, y: 5.45, z: -2.3 })).toBeGreaterThan(0.99);
+  });
+  it('holds a moment after nothing is near, then fades out and lets the plain programs back', () => {
+    clearOccluder();
+    for (let i = 0; i < 10; i++) updateOccluder(camAt, ratAt, 5.11, false, 1 / 60, undefined, undefined, true);
+    let t = 0;
+    while (t < NEAR_CUT.hold - 0.05) {
+      updateOccluder(camAt, ratAt, 5.11, false, 1 / 60);
+      t += 1 / 60;
+    }
+    expect(nearCutState.on).toBeGreaterThan(0.99);
+    for (let i = 0; i < 60; i++) updateOccluder(camAt, ratAt, 5.11, false, 1 / 60);
+    expect(nearCutState.on).toBe(0);
+    for (let i = 0; i < Math.ceil((VARIANT_HOLD + 0.1) * 60); i++) updateOccluder(camAt, ratAt, 5.11, false, 1 / 60);
+    expect(ditherVariant()).toBe(false);
+  });
+  it('compiles into the discard variant with a full discard at full fade (no 1 in 1000 noise speck left)', () => {
+    clearOccluder();
+    const m = new THREE.MeshStandardMaterial();
+    const scene = new THREE.Scene();
+    scene.add(new THREE.Mesh(new THREE.BoxGeometry(), m));
+    installOccluderDither(scene);
+    pinDitherVariant(true);
+    expect(fragOf(m)).toContain('occNK > 0.995');
+    pinDitherVariant(null);
+    clearOccluder();
   });
 });

@@ -65,6 +65,23 @@ export const SUBJECT_OCC = {
   seenThrough: 0.6,
 } as const;
 
+/**
+ * P7-344: the near cut. The rig keeps the camera clear of colliders only, so a thin drawn thing without one (a walkway's
+ * handrail, a hanger rod, a cable) can pass a few cm in front of the lens: at 0.23 m a 2.5 cm rail filled a flat grey band
+ * across the whole view (M18, the roof walkway's south mid rail while the rat swings). While the drawn index has a
+ * triangle within `radius` of the camera and no collider is that close (so what is near is drawn only detail, never a wall
+ * the camera hugs or a squeeze slot), every patched fragment closer than `radius` is dithered away: all of it inside
+ * `inner` of the radius, easing out to none at the edge. The floor under the rat is kept (the cone's floor keep).
+ */
+export const NEAR_CUT = {
+  radius: 0.45,
+  inner: 0.7,
+  /** Fade time constant (s): fast, the camera can swing onto a rail within a few frames. */
+  tau: 0.03,
+  /** Held this long after nothing is near any more, so a camera brushing past a rod does not flicker. */
+  hold: 0.3,
+} as const;
+
 const uniforms = {
   uOccA: { value: new THREE.Vector3() },
   uOccB: { value: new THREE.Vector3() },
@@ -78,6 +95,8 @@ const uniforms = {
   uOcc2Clear: { value: SUBJECT_OCC.clear as number },
   uOcc2Floor: { value: -1e6 },
   uOcc2On: { value: 0 },
+  uOccNearR: { value: NEAR_CUT.radius as number },
+  uOccNearOn: { value: 0 },
 };
 
 const patched = new WeakSet<THREE.Material>();
@@ -211,6 +230,8 @@ uniform float uOcc2R;
 uniform float uOcc2Clear;
 uniform float uOcc2Floor;
 uniform float uOcc2On;
+uniform float uOccNearR;
+uniform float uOccNearOn;
 float occB2( vec2 a ) { a = floor( a ); return fract( a.x / 2.0 + a.y * a.y * 0.75 ); }
 float occBayer( vec2 a ) { return occB2( 0.5 * a ) * 0.25 + occB2( a ); }
 float occIGN( vec2 a ) { return fract( 52.9829189 * fract( dot( floor( a ), vec2( 0.06711056, 0.00583715 ) ) ) ); }
@@ -227,6 +248,11 @@ const FRAG_BODY = `
       float occK = ( 1.0 - smoothstep( occRad * 0.5, occRad, occD ) ) * uOccOn;
       if ( occK > occBayer( gl_FragCoord.xy ) + 0.001 ) discard;
     }
+  }
+  if ( uOccNearOn > 0.003 && vOccW.y > uOccFloor ) {
+    float occND = length( vOccW - uOccA );
+    float occNK = ( 1.0 - smoothstep( uOccNearR * ${NEAR_CUT.inner.toFixed(2)}, uOccNearR, occND ) ) * uOccNearOn;
+    if ( occNK > 0.995 || occNK > occIGN( gl_FragCoord.xy ) + 0.001 ) discard;
   }
 `;
 /** P6-071: the subject's cone (not compiled into the subject's own materials). Same shape as the rat's. P7-223: interleaved gradient noise instead of the 4x4 Bayer (a fine grain, not a visible screen door lattice). */
@@ -322,6 +348,8 @@ export function occluderPatched(m: THREE.Material): boolean {
 
 /** Live state for debug reads (cameraInfo). */
 export const occluderState = { on: 0, target: 0 };
+/** P7-344: the near cut's live state (`hold` s left after nothing drawn is near the camera). */
+export const nearCutState = { on: 0, target: 0, hold: 0 };
 /** P6-071: the subject cone's live state (`hold` s left of the fade after the line cleared). */
 export const subjectOccState = { on: 0, target: 0, hold: 0 };
 
@@ -360,7 +388,19 @@ export function coneFade(p: { x: number; y: number; z: number }, c: ConeIn): num
 export function occluderFadeAt(p: { x: number; y: number; z: number }): number {
   const rat = coneFade(p, { a: uniforms.uOccA.value, b: uniforms.uOccB.value, r: uniforms.uOccR.value, clear: uniforms.uOccClear.value, floor: uniforms.uOccFloor.value, on: uniforms.uOccOn.value });
   const sub = coneFade(p, { a: uniforms.uOcc2A.value, b: uniforms.uOcc2B.value, r: uniforms.uOcc2R.value, clear: uniforms.uOcc2Clear.value, floor: uniforms.uOcc2Floor.value, on: uniforms.uOcc2On.value, inner: SUBJECT_OCC.inner });
-  return Math.max(rat, sub);
+  return Math.max(rat, sub, nearCutFade(p));
+}
+
+/** P7-344: the near cut's fade (0 to 1) of a world fragment at `p` now (the shader's, on the CPU). */
+export function nearCutFade(p: { x: number; y: number; z: number }): number {
+  const on = uniforms.uOccNearOn.value;
+  if (on <= 0.003 || p.y <= uniforms.uOccFloor.value) return 0;
+  const a = uniforms.uOccA.value;
+  const d = Math.hypot(p.x - a.x, p.y - a.y, p.z - a.z);
+  const r = uniforms.uOccNearR.value;
+  const e0 = r * NEAR_CUT.inner;
+  const x = Math.min(1, Math.max(0, (d - e0) / Math.max(r - e0, 1e-6)));
+  return (1 - x * x * (3 - 2 * x)) * on;
 }
 
 /**
@@ -413,7 +453,7 @@ export function clearSubjectOccluder(): void {
  * Per render frame: `camera` and `rat` (the rat's body centre) in world meters, `feetY` the rat's feet height, `blocked`
  * whether something is in the way. The fade eases in and out over `OCCLUDER.tau`.
  */
-export function updateOccluder(camera: THREE.Vector3, rat: THREE.Vector3, feetY: number, blocked: boolean, dt: number, radius: number = OCCLUDER.radius, tau: number = OCCLUDER.tau): void {
+export function updateOccluder(camera: THREE.Vector3, rat: THREE.Vector3, feetY: number, blocked: boolean, dt: number, radius: number = OCCLUDER.radius, tau: number = OCCLUDER.tau, near = false): void {
   uniforms.uOccR.value = radius;
   uniforms.uOccA.value.copy(camera);
   uniforms.uOccB.value.copy(rat);
@@ -424,9 +464,16 @@ export function updateOccluder(camera: THREE.Vector3, rat: THREE.Vector3, feetY:
   occluderState.on += (occluderState.target - occluderState.on) * k;
   if (occluderState.on < 0.004 && !blocked) occluderState.on = 0;
   uniforms.uOccOn.value = occluderState.on;
+  // P7-344: the near cut (drawn only detail within NEAR_CUT.radius of the camera), held a moment after it clears.
+  const nc = nearCutState;
+  nc.hold = near ? NEAR_CUT.hold : Math.max(0, nc.hold - Math.max(0, dt));
+  nc.target = nc.hold > 0 ? 1 : 0;
+  nc.on += (nc.target - nc.on) * (1 - Math.exp(-Math.max(0, dt) / NEAR_CUT.tau));
+  if (nc.on < 0.004 && nc.target === 0) nc.on = 0;
+  uniforms.uOccNearOn.value = nc.on;
   // P2B-003: the discard programs from the first frame of a fade until it has been off for VARIANT_HOLD s.
   // P6-071: the subject cone keeps the variant too.
-  const inUse = occluderState.on > 0 || occluderState.target > 0 || subjectOccState.on > 0 || subjectOccState.target > 0;
+  const inUse = occluderState.on > 0 || occluderState.target > 0 || subjectOccState.on > 0 || subjectOccState.target > 0 || nc.on > 0 || nc.target > 0;
   if (inUse) offFor = 0;
   else offFor += Math.max(0, dt);
   if (variantPin === null) setVariant(offFor < VARIANT_HOLD && (inUse || variantOn));
@@ -442,6 +489,10 @@ export function clearOccluder(): void {
   occluderState.on = 0;
   occluderState.target = 0;
   uniforms.uOccOn.value = 0;
+  nearCutState.on = 0;
+  nearCutState.target = 0;
+  nearCutState.hold = 0;
+  uniforms.uOccNearOn.value = 0;
   clearSubjectOccluder();
   offFor = VARIANT_HOLD;
   if (variantPin === null) setVariant(false);

@@ -96,7 +96,7 @@ import { navReady } from './nav/recast';
 import type { KillVolume, VerbContext } from '../actors/player/verbs';
 import { loadVariant, parseVariant, WEATHER_PRESETS, type RegionLook, type RegionVariant } from '../render/look';
 import type { RenderSystem } from '../render/renderSystem';
-import { captureDrawStats, findNanPixels, toggleDraws, toggleLights } from '../debug/drawStats';
+import { captureDrawStats, findNanPixels, pickAt, toggleDraws, toggleLights } from '../debug/drawStats';
 import { propCost, type PropBox } from '../debug/propCost';
 import { PropIsolation } from '../debug/propIsolate';
 import { frameTraceEvent, frameTraceTake, lastPerfSamples, recentCpuMs, setFrameTrace } from '../debug/frameProbe';
@@ -119,7 +119,7 @@ import { BeltField, beltSpeed, beltVelocity, beltZone } from '../systems/facilit
 import { isQualityLevel, renderScaleFor, scaleRender, type QualityLevel } from '../render/quality';
 import { reflectStats, reflectionEdge, scaleReflections, scissorReflections } from '../render/puddle';
 import { assets } from '../assets/registry';
-import { clearOccluder, clearSubjectOccluder, ditherVariant, installOccluderDither, occluderFadeAt, occluderPatched, occluderState, pinDitherVariant, SUBJECT_OCC, subjectCone, subjectOccState, updateSubjectOccluder } from '../render/occluderDither';
+import { clearOccluder, clearSubjectOccluder, ditherVariant, installOccluderDither, NEAR_CUT, nearCutState, occluderFadeAt, occluderPatched, occluderState, pinDitherVariant, SUBJECT_OCC, subjectCone, subjectOccState, updateSubjectOccluder } from '../render/occluderDither';
 import { DrawnOccluders } from '../render/drawnOccluders';
 import { actorOnLines, type ActorOccluder } from '../render/actorOccluders';
 import { bisector, solveCatchCam, type CatchCamPose, type CatchCamStats, type V3 } from '../actors/player/catchCam';
@@ -7276,6 +7276,8 @@ export class RegionRuntime {
     if (cmd === 'ditherVariant') return pinDitherVariant(typeof a['on'] === 'boolean' ? a['on'] : null);
     // Debug (P4-023): the frame's non finite pixels and what is under them (a black block's source: one NaN pixel blooms).
     if (cmd === 'nanPixels' && this.world) return findNanPixels(this.render.renderer, this.world.scene, this.world.camera);
+    // Debug (P7-344): what a ray through each screen point passes (`{points: [[x, y]]}`, CSS px), nearest first.
+    if (cmd === 'pickAt' && this.world && Array.isArray(a['points'])) return pickAt(this.render.renderer, this.world.scene, this.world.camera, a['points'] as Array<[number, number]>);
     if (cmd === 'lightToggle' && this.world) return toggleLights(this.world.scene, typeof a['match'] === 'string' ? a['match'] : null, a['visible'] === true);
     if (cmd === 'drawnTop') {
       // Read only (P2-114): the highest drawn opaque surface of the region (the rat and see-through films excluded) under
@@ -8014,6 +8016,8 @@ export class RegionRuntime {
       subject: { ...this.subjectLine, on: Number(subjectOccState.on.toFixed(3)) },
       /** P2-157: the drawn mesh with a triangle within 1.5 near planes of the camera (about the near plane's corner: the view cuts into it), or null. */
       nearCut: p.drawnOccluders?.touchedBy(c, w.camera.near * 1.5) ?? null,
+      /** P7-344: drawn only detail near the lens (the near cut is on) and the cut's fade now. */
+      nearDrawn: { on: p.nearCut, fade: Number(nearCutState.on.toFixed(3)), by: p.nearCut ? (p.drawnOccluders?.touchedBy(c, NEAR_CUT.radius) ?? null) : null },
       inside,
       lineBlocked: lineHit !== null,
       // A blocked line is fine while the rig keeps the camera beyond it and the occluder is dithered away (P2-071).

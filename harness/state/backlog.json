@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-19T14:41:15.127Z",
+  "updated": "2026-11-19T15:20:01.957Z",
   "phases": [
     {
       "id": "P0",
@@ -23581,8 +23581,27 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Seen again 2026-11-19 in the P7-344 quick run: stealth_lab_alert hud_eyes_colorblind, subtitle box covered the rat once, passed on rerun."
+      ],
       "created": "2026-11-19T13:56:10.496Z"
+    },
+    {
+      "id": "P7-364",
+      "phase": "P7",
+      "title": "Swing camera: a hard pump puts Haru's leg huge at top left or Haru out of frame",
+      "desc": "From P7-344 builder (M18 shotengai roof swing): on a hard pump the camera sits at about z -1.2, y 5.85 and 2 frames show the rat's leg huge at the top left or the rat out of frame. Existing swing framing, not the grey band.",
+      "accept": [
+        "swing sequence probe at hard pump: rat whole and in frame on every frame; swing scenarios ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-19T15:20:01.956Z"
     }
   ]
 }

@@ -18,7 +18,7 @@ import { now as foleyNow, PlayerFoley } from './foley';
 import type { Prop } from '../../systems/props';
 import { canSprint, newStamina, STAMINA, stepStamina, type StaminaState } from '../../systems/stamina';
 import { balanceHalf, lineAt, lineGround, lineTop, resetSway, stepSway, type BalanceLine } from '../../systems/balance';
-import { OCCLUDER, updateOccluder } from '../../render/occluderDither';
+import { NEAR_CUT, OCCLUDER, updateOccluder } from '../../render/occluderDither';
 import type { DrawnOccluders } from '../../render/drawnOccluders';
 import { findSqueeze, squeezeAt, squeezePoint, stepSqueeze, type SqueezeEntry, type SqueezeProgress } from '../../systems/squeeze';
 import { CAMERA, CameraRig, ratFade, type CameraFrameInput, type CameraFrameState } from './cameraRig';
@@ -4856,7 +4856,10 @@ export class PlayerSystem {
     if (actor) blocked = true;
     // In a tunnel a thin cone is always on, for things on the line that have no collider (glow strips, slot cheeks).
     const tunnel = !blocked && st.tunnel > 0.5;
-    updateOccluder(camera.position, this.occCenter, feet.y, blocked || tunnel, dt, tunnel ? OCCLUDER.lineRadius : OCCLUDER.radius, actor ? OCCLUDER.actorTau : OCCLUDER.tau);
+    // P7-344: thin drawn detail (no collider) a few cm in front of the lens fills a flat band across the view: cut it while
+    // nothing solid is as close (so it never cuts a wall the camera hugs, nor a squeeze slot).
+    this.nearCut = st.tunnel <= 0.5 && !!this.drawnOccluders && this.drawnOccluders.sphereTouches(camera.position, NEAR_CUT.radius) && !this.physics.sphereTouchesWorld(camera.position, NEAR_CUT.radius);
+    updateOccluder(camera.position, this.occCenter, feet.y, blocked || tunnel, dt, tunnel ? OCCLUDER.lineRadius : OCCLUDER.radius, actor ? OCCLUDER.actorTau : OCCLUDER.tau, this.nearCut);
     return st;
   }
 
@@ -5037,6 +5040,8 @@ export class PlayerSystem {
    * on a segment from `from` to any of `to`, or null.
    */
   actorOccluders: ((from: THREE.Vector3, to: readonly THREE.Vector3[]) => string | null) | null = null;
+  /** P7-344: drawn only detail is within `NEAR_CUT.radius` of the camera this frame (the near cut dithers it away). */
+  nearCut = false;
   /** This frame's actor on the line (an id such as `cat:cat`), and the hold left (s). */
   actorBlocked: string | null = null;
   private actorHold = 0;

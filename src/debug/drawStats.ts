@@ -199,3 +199,28 @@ export function findNanPixels(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
   }
   return { size: [w, h], count, pixels };
 }
+
+/**
+ * Debug only (P7-344, `region('pickAt', {points: [[x, y], ...]})`): every drawable a ray from the live camera through each
+ * screen point (CSS pixels, top left origin) passes, nearest first, with its label, distance and whether it is visible
+ * and transparent. Finds which object paints a band or blot in a shot (hide the candidates with `drawToggle`).
+ */
+export function pickAt(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, points: Array<[number, number]>, max = 8): Array<{ at: [number, number]; hits: Array<{ label: string; d: number; visible: boolean; transparent: boolean; side: number }> }> {
+  const el = renderer.domElement;
+  const w = el.clientWidth || 1;
+  const h = el.clientHeight || 1;
+  const ray = new THREE.Raycaster();
+  ray.params.Line = { threshold: 0.002 };
+  ray.params.Points = { threshold: 0.002 };
+  return points.map(([x, y]) => {
+    ray.setFromCamera(new THREE.Vector2((x / w) * 2 - 1, -((y / h) * 2 - 1)), camera);
+    const hits = ray.intersectObject(scene, true).filter((r) => (r.object as THREE.Mesh).isMesh).slice(0, max).map((r) => {
+      const m = (r.object as THREE.Mesh).material;
+      const mat = Array.isArray(m) ? (m[0] ?? null) : (m ?? null);
+      let vis = true;
+      for (let p: THREE.Object3D | null = r.object; p; p = p.parent) if (!p.visible) vis = false;
+      return { label: labelOf(r.object, mat), d: +r.distance.toFixed(3), visible: vis, transparent: !!mat?.transparent, side: mat?.side ?? 0 };
+    });
+    return { at: [x, y] as [number, number], hits };
+  });
+}
