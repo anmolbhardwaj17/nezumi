@@ -66,6 +66,16 @@ const SETS = {
     { id: 'M28_intro', want: { s2: ['haru', 'tetsu'], s4: ['tetsu'] } },
     { id: 'M30_intro', want: { s1: ['haru', 'kobu'], s2: ['ginko', 'haru'] } },
   ],
+  // P7-358 Chapter 4 (scenarios intro_framing_ch4 and _phone). Gonzo risen in the drains' water (M40 s1, region staging), the
+  // boiler room's cat and the evidence room are judged by eye on the sheet. M31 s2: Ginko sits at the mat's left with her
+  // tail off the frame (the M26 s2 shot), so only Tetsu is judged there.
+  ch4intro: [
+    { id: 'M31_intro', want: { s1: ['haru', 'tetsu'], s2: ['tetsu'] }, neg: { shot: 'M31_intro_s1', camera: { from: { at: [3.9, 0.1, 0.5], look: { at: [3.3, 0.1, 0.9] }, fov: 40 }, to: { at: [3.9, 0.1, 0.5], look: { at: [3.3, 0.1, 0.9] }, fov: 40 }, ease: 'inOut' } } },
+    { id: 'M33_intro', want: { s1: ['haru', 'tetsu'], s3: ['haru'], s2: ['gonzo'] } },
+    { id: 'M35_intro', want: { s1: ['haru', 'tetsu'], s1b: ['tetsu'], s2: ['denki'] } },
+    { id: 'M38_intro', want: { s1: ['dobu_envoy', 'ginko'], s3: ['tetsu'] } },
+    { id: 'M40_intro', want: { s2: ['haru', 'kobu'] } },
+  ],
 };
 const SET = (location.search.match(/[?&]cutset=(\w+)/) || [])[1] || null;
 const TAG = (location.search.match(/[?&]cuttag=(\w+)/) || [])[1] || null;

@@ -289,6 +289,20 @@ Same rules as Chapter 2: cut lines under `cutLines`, cut shots under `cutShots`,
 
 New in the cast: the `feather` prop (Karasu's black feather tied with red thread, M30). Checked by `intro_framing_ch3` and `intro_framing_ch3_phone` (cut_framing.js `cutset=ch3intro`). M28's shrine shot stays in the present den: a shot's `variant` only applies on a region change, and the flashback mission opens in the past den itself.
 
+## Chapter 4 staged, P7-358
+
+Same rules as Chapters 2 and 3, aimed shorter (about 15 to 16 s). Lengths are as played (the cutscene clock in `intro_framing_ch4`).
+
+| Intro | Order as played | Cut | Length |
+|---|---|---|---|
+| M31 | s1 mat: Haru, chain on, gives Shiro's message; Tetsu goes still and looks down (a silent beat); s2 Ginko at the mat's side: Kurosawa's lost message, Tetsu's order | Tetsu's "So do I. Every night it rains.", s3 the grate (the mission opens there), s4 Miso's two bowls | 15.9 s |
+| M33 | s1 wide mat: Tetsu, someone pays Gonzo; s3 the reverse on Haru: can he even read?; s2 the ledger room: Gonzo (a cast rat, silver chain) sits over his ledger by the lighter, "Fish. Thursdays. Always fish." | Ginko's "Lamps, towers" and "Bring it home", s4 the junk gate. Reordered so Gonzo answers Haru | 15.2 s |
+| M35 | s1 Haru at the mat with the ledger page; s1b Ginko cuts him off: the keypad code; s2 Denki at his bench: the magnet; s4 the evidence room's floor keypad | Tetsu's "Everything pays", s3 the station vent (the mission opens there), s5 Mori at his desk | 16.6 s |
+| M38 | s1 the drain exit: a Dobu-kai envoy holds out a pull tab token to Ginko; s3 Tetsu turns the token in his paws; s4 the bathhouse boiler room, a market cat by the fire door | Miso's "trust a cat with my fish" (s2), Ginko's "We go. We listen." | 14.9 s |
+| M40 | s1 the drains' first chamber: Gonzo risen in the black water (the CH2_end staging), "Come down to my water!"; s2 the kitchen pipe: Kobu by Haru asks, Haru answers | Tetsu's "If you do not go down", Miso's "Dry would be nice" (s4), s3; the arena (the mission opens there), so Gonzo calls from the first chamber | 15.4 s |
+
+New in the cast: the `pull_tab` prop (the Dobu-kai token, M38), a cast `gonzo` rat (M33) and a staged cat with the `market` look (M38). Checked by `intro_framing_ch4` and `intro_framing_ch4_phone` (cut_framing.js `cutset=ch4intro`; negative control `cutneg=M31_intro`).
+
 ## Chapter 3: The White Cat
 
 ### M22 A Crow Wants Shiny Things (about 25 s)

@@ -7,7 +7,7 @@ import type { CatWalker } from '../actors/cat/catWalker';
  * P4-035: a moving cat staged by a cutscene (`do: 'stage'` with `{cat: {...}}`, handled by the region runtime for any region
  * with a cat system): Shiro in CH3_end. The mission's own walker is taken over (M30's white cat, held after the trap); with
  * none (a debug play of the cutscene) one is spawned and taken out again at the cutscene's end. Every field is optional:
- *  - `id` (default `shiro`), `look` (default `shiro`, for a spawned one);
+ *  - `id` (default `shiro`), `look` (default `shiro`, for a spawned one; P7-358: `market`, the hired market cat's look, M38_intro);
  *  - `at`: an anchor name or a world point, placed there standing (`yaw` rad, default the anchor's), held still;
  *  - `face`: turn on the spot toward an anchor, a world point or `haru` (the player rat);
  *  - `crouch`: the hunting crouch where he stands (true), `tell` 0..1;
@@ -29,7 +29,7 @@ export interface CutsceneCatHost {
 
 export interface CutsceneCatArgs {
   id?: string;
-  look?: 'shiro' | 'kit_shiro';
+  look?: 'shiro' | 'kit_shiro' | 'market';
   at?: string | Vec3Tuple;
   yaw?: number;
   face?: string | Vec3Tuple;

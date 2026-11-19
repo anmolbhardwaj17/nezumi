@@ -3,7 +3,7 @@
   "mission": "M35",
   "kind": "intro",
   "title": "Evidence",
-  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "note": "P7-353 wrote it; P7-358 staged it (Anmol: keep intros about 10 to 15 s): Haru asks why Gonzo wrote down a cat and Ginko cuts him off: Mori's page gave them a keypad code; Denki at his bench has built a magnet; the cut-away to the evidence room, its keypad and camera. Tetsu's \"Everything pays\", the station vent (the mission opens there) and Mori at his desk are cut.",
   "follows": "M33_outro (Ginko: \"S again. Remember it. Mori feeds him.\" Haru: \"The cat is in the ledger?\"). M34 is a held back side job.",
   "bridge": "Picks up on Haru's question in the den. The answer is held back; the clan turns to what it can reach tonight.",
   "premise": "With the code from Mori's page, the clan goes after its lost capsules inside the police station.",
@@ -17,32 +17,41 @@
   "freeRegions": false,
   "fadeIn": 0.6,
   "fadeOut": 0.6,
-  "estSeconds": 24.7,
+  "estSeconds": 16.6,
   "lines": [
     {
       "id": "vo_M35_intro_010",
       "speaker": "haru",
       "text": "Why would Gonzo write down a cat? A cat doesn't pay.",
-      "direction": "puzzled"
-    },
-    {
-      "id": "vo_M35_intro_020",
-      "speaker": "tetsu",
-      "text": "Everything pays, Haru. Or is paid for.",
-      "direction": "slow, closing the subject"
+      "direction": "puzzled",
+      "duration": 3.72
     },
     {
       "id": "vo_M35_intro_030",
       "speaker": "ginko",
       "text": "That can wait. Mori's page gave us a keypad code.",
-      "direction": "cool"
+      "direction": "cool",
+      "duration": 3.52
     },
     {
       "id": "vo_M35_intro_040",
       "speaker": "denki",
       "text": "And I built a magnet! It pulls metal! Mostly my whiskers!",
-      "direction": "fast, proud, wincing"
+      "direction": "fast, proud, wincing",
+      "duration": 4.98
     }
+  ],
+  "cutLines": [
+    {
+      "id": "vo_M35_intro_020",
+      "speaker": "tetsu",
+      "text": "Everything pays, Haru. Or is paid for.",
+      "direction": "slow, closing the subject"
+    }
+  ],
+  "cutShots": [
+    "M35_intro_s3",
+    "M35_intro_s5"
   ],
   "shots": [
     {
@@ -51,15 +60,214 @@
         "region": "den",
         "anchor": "tetsu_mat"
       },
-      "framing": "The ledger open on Tetsu's mat; Haru points at the circled line.",
+      "framing": "The ledger page open on Tetsu's mat; Haru in front of it asks about the cat.",
       "onScreen": [
         "haru",
         "tetsu"
       ],
-      "duration": 8.5,
+      "duration": 4.4,
       "lines": [
-        "vo_M35_intro_010",
-        "vo_M35_intro_020"
+        "vo_M35_intro_010"
+      ],
+      "lineDelay": 0.2,
+      "camera": {
+        "from": {
+          "at": [
+            4,
+            0.2,
+            0.3
+          ],
+          "look": {
+            "at": [
+              3.52,
+              0.1,
+              0.98
+            ]
+          },
+          "fov": 51
+        },
+        "to": {
+          "at": [
+            4.01,
+            0.2,
+            0.28
+          ],
+          "look": {
+            "at": [
+              3.52,
+              0.1,
+              0.98
+            ]
+          },
+          "fov": 51
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "ch5_haru"
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "curious"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.7,
+              0.08,
+              1.1
+            ]
+          }
+        },
+        {
+          "who": "tetsu",
+          "do": "place",
+          "anchor": "hub_tetsu"
+        },
+        {
+          "who": "tetsu",
+          "do": "pose",
+          "state": "sit"
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.45,
+              0.15,
+              0.8
+            ]
+          }
+        },
+        {
+          "who": "page",
+          "do": "prop",
+          "prop": "map",
+          "at": [
+            3.76,
+            0.074,
+            1.12
+          ],
+          "yaw": 0.3
+        }
+      ]
+    },
+    {
+      "id": "M35_intro_s1b",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Ginko at the mat cuts him off: Mori's page gave them a keypad code.",
+      "onScreen": [
+        "ginko",
+        "tetsu"
+      ],
+      "duration": 4.2,
+      "lines": [
+        "vo_M35_intro_030"
+      ],
+      "lineDelay": 0.2,
+      "camera": {
+        "from": {
+          "at": [
+            3.84,
+            0.13,
+            0.72
+          ],
+          "look": {
+            "at": [
+              3.77,
+              0.12,
+              1.3
+            ]
+          },
+          "fov": 46
+        },
+        "to": {
+          "at": [
+            3.82,
+            0.13,
+            0.76
+          ],
+          "look": {
+            "at": [
+              3.77,
+              0.12,
+              1.3
+            ]
+          },
+          "fov": 44
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "ch5_haru"
+        },
+        {
+          "who": "tetsu",
+          "do": "place",
+          "anchor": "hub_tetsu"
+        },
+        {
+          "who": "tetsu",
+          "do": "pose",
+          "state": "sit"
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.85,
+              0.1,
+              1.08
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            3.93,
+            0.075,
+            1.3
+          ],
+          "yaw": -1.5
+        },
+        {
+          "who": "ginko",
+          "do": "pose",
+          "state": "sit"
+        },
+        {
+          "who": "ginko",
+          "do": "face",
+          "face": "determined"
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.6,
+              0.12,
+              0.9
+            ]
+          }
+        }
       ]
     },
     {
@@ -68,26 +276,87 @@
         "region": "den",
         "anchor": "denki_bench"
       },
-      "framing": "Ginko turns to Denki's bench, where something metal clicks onto his whiskers.",
+      "framing": "Denki at his bench, proud of his magnet, his whiskers still stuck to it.",
       "onScreen": [
-        "ginko",
         "denki"
       ],
-      "duration": 9.6,
+      "duration": 5.6,
       "lines": [
-        "vo_M35_intro_030",
         "vo_M35_intro_040"
-      ]
-    },
-    {
-      "id": "M35_intro_s3",
-      "place": {
-        "region": "koban",
-        "anchor": "station_vent"
+      ],
+      "lineDelay": 0.2,
+      "camera": {
+        "from": {
+          "at": [
+            3.35,
+            0.1,
+            -1
+          ],
+          "look": {
+            "at": [
+              3.62,
+              0.08,
+              -1.25
+            ]
+          },
+          "fov": 40
+        },
+        "to": {
+          "at": [
+            3.37,
+            0.1,
+            -1.02
+          ],
+          "look": {
+            "at": [
+              3.62,
+              0.08,
+              -1.25
+            ]
+          },
+          "fov": 38
+        },
+        "ease": "inOut",
+        "sway": 0.004
       },
-      "framing": "Establishing: Kurohama Police Station in the rain, lit windows, a vent low on the wall.",
-      "onScreen": [],
-      "duration": 2.2
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "wardrobe"
+        },
+        {
+          "who": "denki",
+          "do": "place",
+          "at": [
+            3.62,
+            0,
+            -1.25
+          ],
+          "yaw": -0.87
+        },
+        {
+          "who": "denki",
+          "do": "pose",
+          "state": "sit"
+        },
+        {
+          "who": "denki",
+          "do": "face",
+          "face": "laugh"
+        },
+        {
+          "who": "denki",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.35,
+              0.1,
+              -1
+            ]
+          }
+        }
+      ]
     },
     {
       "id": "M35_intro_s4",
@@ -95,21 +364,52 @@
         "region": "koban",
         "anchor": "evidence_room"
       },
-      "framing": "The evidence room: rows of lockers, a keypad glowing green, a camera's red light turning.",
+      "framing": "The evidence room: rows of lockers, the keypad glowing green, a camera's red light turning.",
       "onScreen": [],
-      "duration": 2.2
-    },
-    {
-      "id": "M35_intro_s5",
-      "place": {
-        "region": "koban",
-        "anchor": "mori_desk"
+      "duration": 2.4,
+      "lift": false,
+      "camera": {
+        "from": {
+          "at": [
+            9.55,
+            0.9,
+            10.2
+          ],
+          "look": {
+            "at": [
+              10.8,
+              0,
+              10.1
+            ]
+          },
+          "fov": 60
+        },
+        "to": {
+          "at": [
+            9.6,
+            0.86,
+            10.2
+          ],
+          "look": {
+            "at": [
+              10.8,
+              0,
+              10.1
+            ]
+          },
+          "fov": 56
+        },
+        "ease": "inOut",
+        "sway": 0.004
       },
-      "framing": "Mori at his desk, awake, coffee, a brand new notebook.",
-      "onScreen": [
-        "mori"
-      ],
-      "duration": 2.2
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "start"
+        }
+      ]
     }
-  ]
+  ],
+  "staged": "full"
 }

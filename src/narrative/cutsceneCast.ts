@@ -593,6 +593,17 @@ export function makeCastProp(kind: string, capsules: () => CapsuleKit): CastProp
       add(new THREE.CylinderGeometry(0.00035, 0.00035, 0.014, 4), red, [0.0055, 0.0012, 0.0062], [Math.PI / 2, 0, 0.5]);
       break;
     }
+    case 'pull_tab': {
+      // P7-358 (M38_intro): the Dobu-kai's token, a drink can's pull tab 2.2 cm long (Gonzo's chain is made of them). Laid flat:
+      // the rivet plate at -x, the finger loop at +x, face up (+y). Bare aluminium with a little emissive so it glints in
+      // candle light; a darker rivet dot on the plate.
+      const al = std(0xc9ccd2, { rough: 0.3, metal: 0.6, emissive: 0x30343a });
+      add(new THREE.TorusGeometry(0.0055, 0.0011, 6, 20), al, [0.0066, 0.0009, 0], [-Math.PI / 2, 0, 0]).scale.set(1.15, 1, 0.5);
+      add(new THREE.CylinderGeometry(0.0045, 0.0045, 0.0008, 16), al, [-0.004, 0.0006, 0]);
+      add(new THREE.BoxGeometry(0.0062, 0.0008, 0.0042), al, [0.0012, 0.0006, 0]);
+      add(new THREE.CylinderGeometry(0.0014, 0.0014, 0.0004, 10), std(0x7a7e86, { rough: 0.4, metal: 0.5 }), [-0.0044, 0.0012, 0]);
+      break;
+    }
     case 'kujo_cage': {
       // P6-012 (M41_caught): the Kujo field cage Tetsu is caught in (src/world/raid/kujoCage.ts), door end along the facing.
       g.add(buildKujoCageMesh());
@@ -610,7 +621,7 @@ export function makeCastProp(kind: string, capsules: () => CapsuleKit): CastProp
   };
 }
 
-export const CAST_PROPS = ['thimble', 'sake_cap', 'sake_stream', 'tin_lid', 'chain_coil', 'candle_stub', 'map', 'capsule', 'capsule_gold', 'capsule_chewed', 'kujo_cage', 'feather'] as const;
+export const CAST_PROPS = ['thimble', 'sake_cap', 'sake_stream', 'tin_lid', 'chain_coil', 'candle_stub', 'map', 'capsule', 'capsule_gold', 'capsule_chewed', 'kujo_cage', 'feather', 'pull_tab'] as const;
 
 /** The cast of the cutscene that is playing. `world` is the region the shots are in (null: nothing can be placed). */
 export class CutsceneCast {

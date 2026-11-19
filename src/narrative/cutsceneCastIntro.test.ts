@@ -91,3 +91,25 @@ describe('Chapter 3 intro cast (P7-358)', () => {
     cast.clear();
   });
 });
+
+describe('Chapter 4 intro cast (P7-358)', () => {
+  it("places the Dobu-kai's pull tab token: bare aluminium, about 2.2 cm long, flat", () => {
+    const { w } = world();
+    const cast = new CutsceneCast(() => w);
+    expect(cast.prop('tab', 'pull_tab', [0, 0, 0], 0)).toBe(true);
+    const f = cast.propObject('tab');
+    expect(f).toBeTruthy();
+    if (!f) return;
+    const colors = new Set<number>();
+    f.traverse((c) => {
+      if (c instanceof THREE.Mesh) colors.add((c.material as THREE.MeshStandardMaterial).color.getHex());
+    });
+    expect(colors).toEqual(new Set([0xc9ccd2, 0x7a7e86]));
+    f.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(f);
+    expect(box.max.x - box.min.x).toBeGreaterThan(0.02);
+    expect(box.max.x - box.min.x).toBeLessThan(0.024);
+    expect(box.max.y - box.min.y).toBeLessThan(0.004);
+    cast.clear();
+  });
+});

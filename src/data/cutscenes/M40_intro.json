@@ -3,7 +3,7 @@
   "mission": "M40",
   "kind": "intro",
   "title": "King of the Gutter",
-  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "note": "P7-353 wrote it; P7-358 staged it (Anmol: keep intros about 10 to 15 s): Gonzo reared up in the black water of the drains calls Haru down; at home by the kitchen pipe Kobu clings to Haru, and Haru answers him. Tetsu's \"If you do not go down\" and Miso's \"Dry would be nice\" are cut, and the arena establishing shot (the mission opens there): Gonzo calls from the drains' first chamber instead.",
   "follows": "M38_trap and the end talk (Haru: \"Truce with Gonzo. Never again.\") after the escape. M39 is a held back side job.",
   "bridge": "Home after the trap. That same night, Gonzo's voice comes up the pipes.",
   "premise": "Gonzo calls Haru down to his flooded arena. If Haru does not go, Gonzo comes up.",
@@ -17,31 +17,36 @@
   "freeRegions": false,
   "fadeIn": 0.6,
   "fadeOut": 0.6,
-  "estSeconds": 24.5,
+  "estSeconds": 15.4,
   "lines": [
     {
       "id": "vo_M40_intro_010",
       "speaker": "gonzo",
       "text": "Little courier! Come down to my water! Let's finish it!",
-      "direction": "booming, echoing up the pipes"
+      "direction": "booming, echoing up the pipes",
+      "duration": 5.16
     },
     {
       "id": "vo_M40_intro_020",
       "speaker": "kobu",
       "text": "Haru, is that him? He's so loud!",
-      "direction": "scared, squeaky"
-    },
-    {
-      "id": "vo_M40_intro_030",
-      "speaker": "tetsu",
-      "text": "If you do not go down, he comes up. Through our floor.",
-      "direction": "slow, plain"
+      "direction": "scared, squeaky",
+      "duration": 4.53
     },
     {
       "id": "vo_M40_intro_040",
       "speaker": "haru",
       "text": "Then I go down. Someone has to teach him an inside voice.",
-      "direction": "cocky, a little scared"
+      "direction": "cocky, a little scared",
+      "duration": 4.12
+    }
+  ],
+  "cutLines": [
+    {
+      "id": "vo_M40_intro_030",
+      "speaker": "tetsu",
+      "text": "If you do not go down, he comes up. Through our floor.",
+      "direction": "slow, plain"
     },
     {
       "id": "vo_M40_intro_050",
@@ -50,69 +55,224 @@
       "direction": "scolding, then soft"
     }
   ],
+  "cutShots": [
+    "M40_intro_s3",
+    "M40_intro_s4"
+  ],
   "shots": [
     {
       "id": "M40_intro_s1",
       "place": {
         "region": "storm_drains",
-        "anchor": "arena"
+        "anchor": "entrance_grate"
       },
-      "framing": "Establishing: the round overflow arena, black water churning round the ring, valves on the walls. On the pole, a huge silhouette with a pull-tab chain.",
+      "framing": "Gonzo reared up in the black water of the drains, the pull tab chain streaming, shouting up the pipes.",
       "onScreen": [
-        "gonzo (silhouette)"
+        "gonzo"
       ],
-      "duration": 4.8,
+      "duration": 5.8,
       "lines": [
         "vo_M40_intro_010"
+      ],
+      "lineDelay": 0.2,
+      "lift": false,
+      "exposure": 1.1,
+      "camera": {
+        "from": {
+          "at": [
+            0.53,
+            0.135,
+            0.33
+          ],
+          "look": {
+            "at": [
+              0.4,
+              0.125,
+              -0.12
+            ]
+          },
+          "fov": 38
+        },
+        "to": {
+          "at": [
+            0.51,
+            0.135,
+            0.26
+          ],
+          "look": {
+            "at": [
+              0.4,
+              0.125,
+              -0.12
+            ]
+          },
+          "fov": 35
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "cut_culvert"
+        },
+        {
+          "who": "gonzo",
+          "do": "stage",
+          "stage": {
+            "light": 1,
+            "gonzo": {
+              "rise": 1,
+              "to": 1,
+              "over": 0,
+              "face": "smug"
+            }
+          }
+        }
       ]
     },
     {
       "id": "M40_intro_s2",
       "place": {
         "region": "den",
-        "anchor": "kitchen_pipe"
+        "anchor": "kitchen_pipe",
+        "variant": {
+          "time": "night",
+          "weather": "storm",
+          "era": "present"
+        }
       },
-      "framing": "The den's pipe hums with the echo; candles shiver. Kobu clings to Haru.",
+      "framing": "The den's kitchen pipe hums with the echo. Kobu clings to Haru.",
       "onScreen": [
         "kobu",
         "haru"
       ],
-      "duration": 3.7,
+      "duration": 9.6,
       "lines": [
-        "vo_M40_intro_020"
-      ]
-    },
-    {
-      "id": "M40_intro_s3",
-      "place": {
-        "region": "den",
-        "anchor": "tetsu_mat"
-      },
-      "framing": "Tetsu and Haru.",
-      "onScreen": [
-        "tetsu",
-        "haru"
-      ],
-      "duration": 10.8,
-      "lines": [
-        "vo_M40_intro_030",
+        "vo_M40_intro_020",
         "vo_M40_intro_040"
-      ]
-    },
-    {
-      "id": "M40_intro_s4",
-      "place": {
-        "region": "den",
-        "anchor": "stove"
-      },
-      "framing": "Miso, ladle up, voice cracking a little.",
-      "onScreen": [
-        "miso"
       ],
-      "duration": 5.2,
-      "lines": [
-        "vo_M40_intro_050"
+      "lineDelay": 0.2,
+      "camera": {
+        "from": {
+          "at": [
+            0.35,
+            0.1,
+            -1.4
+          ],
+          "look": {
+            "at": [
+              0.05,
+              0.07,
+              -0.97
+            ]
+          },
+          "fov": 46
+        },
+        "to": {
+          "at": [
+            0.36,
+            0.1,
+            -1.38
+          ],
+          "look": {
+            "at": [
+              0.05,
+              0.07,
+              -0.97
+            ]
+          },
+          "fov": 44
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "a_pipe_foot"
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "suspicious"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              0,
+              0.25,
+              -1.66
+            ]
+          }
+        },
+        {
+          "who": "kobu",
+          "do": "place",
+          "at": [
+            0.13,
+            0,
+            -0.98
+          ],
+          "yaw": 2.9
+        },
+        {
+          "who": "kobu",
+          "do": "pose",
+          "state": "sneak"
+        },
+        {
+          "who": "kobu",
+          "do": "face",
+          "face": "scared"
+        },
+        {
+          "who": "kobu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              0,
+              0.2,
+              -1.66
+            ]
+          }
+        },
+        {
+          "who": "kobu",
+          "do": "lookAt",
+          "t": 2.4,
+          "target": {
+            "at": [
+              0,
+              0.13,
+              -0.95
+            ]
+          }
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "determined",
+          "t": 5
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "t": 5,
+          "target": {
+            "at": [
+              0.13,
+              0.06,
+              -0.98
+            ]
+          }
+        }
       ]
     }
-  ]
+  ],
+  "staged": "full"
 }
