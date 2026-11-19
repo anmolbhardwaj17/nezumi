@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-19T15:56:28.540Z",
+  "updated": "2026-11-19T17:08:34.586Z",
   "phases": [
     {
       "id": "P0",
@@ -23587,7 +23587,8 @@
       "attempts": 1,
       "notes": [
         "Seen again 2026-11-19 in the P7-344 quick run: stealth_lab_alert hud_eyes_colorblind, subtitle box covered the rat once, passed on rerun.",
-        "PAUSED 2026-11-19 by Anmol ('stop work wherever it can be stopped safely'). Builder had a fix in harness/bin/browser.mjs and harness/verify/scripts/lib/sim.js plus a knowledge line; negative control failed as it should; 5-run flakecheck and quick not run yet. Work saved in git stash 6c3d6681059365b5f895bfe309ac76a0948ad9a6 ('P7-363 paused partial work'). Resume: git stash apply 6c3d6681059365b5f895bfe309ac76a0948ad9a6, then flakecheck 5 runs each and quick."
+        "PAUSED 2026-11-19 by Anmol ('stop work wherever it can be stopped safely'). Builder had a fix in harness/bin/browser.mjs and harness/verify/scripts/lib/sim.js plus a knowledge line; negative control failed as it should; 5-run flakecheck and quick not run yet. Work saved in git stash 6c3d6681059365b5f895bfe309ac76a0948ad9a6 ('P7-363 paused partial work'). Resume: git stash apply 6c3d6681059365b5f895bfe309ac76a0948ad9a6, then flakecheck 5 runs each and quick.",
+        "2026-11-19: flakecheck 10/10 both scenarios under load 2. Quick failed: region_anchors times out (127 s, 130 s alone) with the fix, ok with it stashed. Builder (Sonnet) now narrowing when the extra settle pass runs."
       ],
       "created": "2026-11-19T13:56:10.496Z",
       "started": "2026-11-19T15:38:56.850Z"

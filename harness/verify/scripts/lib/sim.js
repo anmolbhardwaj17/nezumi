@@ -211,6 +211,15 @@
     const paused = await holdNow();
     try {
       await frames(1);
+      // P7-363: a line can come up between the look above and the hold (a bark on the same step), and a held sim never moves the
+      // camera: the shot would be taken under the unsettled frame. If the box now covers the rat, let the sim run until the
+      // camera has framed clear of it, then hold again (the check stays: a framing that never clears still fails the shot).
+      for (let i = 0; paused && i < 3 && subtitleCovers(); i++) {
+        D.region('simHold', { release: true });
+        await until('the camera to frame the rat clear of the subtitle', () => !subtitleCovers(), 1.5).catch(() => null);
+        await holdNow();
+        await frames(1);
+      }
       await window.__shot(name);
     } finally {
       if (paused) D.region('simHold', { release: true });

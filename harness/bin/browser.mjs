@@ -519,6 +519,10 @@ async function runAction(ctx, step) {
     try {
       let occ = await covered();
       for (let i = 0; occ && i < 5; i++) {
+        // P7-363: a line whose portrait finished decoding while the sim was held shows its box under an unsettled camera (a held
+        // sim never moves it): from the second look on, let the sim run a moment, then hold at the next step again.
+        // A framing that never clears still fails, held or not.
+        if (i >= 1) await page.evaluate(runClearOfSubtitle).catch(() => null);
         await page.waitForTimeout(400);
         occ = await covered();
       }
@@ -749,4 +753,26 @@ async function runSequence(ctx, step) {
     await release().catch(() => {});
     await call(() => window.__nezumi.debug.timeScale(1)).catch(() => {});
   }
+}
+
+
+/**
+ * P7-363 (page side): when the sim is held (a script's `S.shot`), runs it for 0.9 s of sim so the camera can ease clear of a
+ * subtitle box that came up while it was held, then holds at the next step again. No-op when the sim is not held.
+ */
+async function runClearOfSubtitle() {
+  const d = window.__nezumi && window.__nezumi.debug;
+  if (!d) return false;
+  const h = d.region('simHold');
+  if (!h || !h.paused) return false;
+  d.region('simHold', { release: true });
+  const t0 = d.clock().t;
+  const wall = performance.now();
+  while (d.clock().t < t0 + 0.9 && performance.now() - wall < 6000) await new Promise((r) => setTimeout(r, 50));
+  const t = d.clock().t;
+  d.region('simHold', { at: t });
+  d.region('simHold', { release: true });
+  const w2 = performance.now();
+  while (!(d.region('simHold') || {}).paused && performance.now() - w2 < 3000) await new Promise((r) => setTimeout(r, 25));
+  return true;
 }
