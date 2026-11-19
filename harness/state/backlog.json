@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-19T08:14:41.125Z",
+  "updated": "2026-11-19T08:51:40.253Z",
   "phases": [
     {
       "id": "P0",
@@ -23495,11 +23495,15 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-19T08:05:14.112Z",
-      "started": "2026-11-19T08:14:41.124Z"
+      "started": "2026-11-19T08:14:41.124Z",
+      "done": "2026-11-19T08:51:40.227Z",
+      "summary": "Loading card compact on phone and tablet (bottom left, phone max 400 px wide, tablet 480; tip 14/17 px, title 24/34 px), desktop unchanged. New loading_mobile_* scenarios at 390x844, 844x390, 820x1180, 1180x820 measure coverage from rects and in quick. Coverage: phone landscape 39.7 to 17.0 percent, portrait 27.5 to 15.2, tablet 18.9/13.4 to 8.9. Verifier PASS on snapshot 7d597e77: 4 mobile shots read, desktop shot read, quick fresh ok, 0 console errors.",
+      "verified": "Verifier PASS snapshot 7d597e77",
+      "commit": "7d597e77"
     }
   ]
 }
