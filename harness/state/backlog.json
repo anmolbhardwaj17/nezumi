@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-19T15:20:01.957Z",
+  "updated": "2026-11-19T15:38:45.468Z",
   "phases": [
     {
       "id": "P0",
@@ -23131,11 +23131,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-17T15:00:07.243Z",
-      "started": "2026-11-19T14:18:48.082Z"
+      "started": "2026-11-19T14:18:48.082Z",
+      "done": "2026-11-19T15:38:45.350Z",
+      "summary": "Grey band was the roof walkway's drawn-only south mid handrail 0.23 m from the camera in the swing. Generic near cut in occluderDither: drawn detail within 0.45 m of the lens dithers away when no collider is that close and not in tunnel framing; full fade discards above 0.995 (speck fix). Verifier PASS on 4985801d: hud_line_phone and tablet ok, shots read with no band; tight_spaces, tight_spaces_w, camera_tight, camera_tube_look, bulky_squeeze, region_anchors ok; M18, M22, M23, M02 ok; lightcheck ok; tests ok. Flakes region_anchors and stealth_lab_alert passed alone (P7-363).",
+      "verified": "Verifier PASS snapshot 4985801d",
+      "commit": "4985801d"
     },
     {
       "id": "P7-345",
@@ -23600,7 +23604,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Also from P7-344 verifier: dotted dither speckle on Haru's tail close to the lens in tight_pipe_inside.png; check if it predates P7-344."
+      ],
       "created": "2026-11-19T15:20:01.956Z"
     }
   ]
