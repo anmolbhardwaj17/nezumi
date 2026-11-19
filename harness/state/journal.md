@@ -3029,3 +3029,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-19 19:26 [P7-363] added: Flake: 'subtitle box covers the rat' fails at random (touch_mech_fight shield, stealth_lab_alert)
 - 2026-11-19 19:48 [P7-348] done: Takedown fires anywhere the prompt shows: one shared tdOpen pick drives prompt and press (range 0.8 m, back arc, level, canBite), separate prompt constant removed, spring cap 4.5 m/s through the character controller so 0.2 s reaches from 0.8 m; walls fall to the miss path. takedown_range probe: 0.45, 0.6, 0.79 m takedown, 0.85 m no prompt and plain bite. Verifier PASS on b8a4dc7b: takedown_range, takedown_lab, move_seq_takedown, m33_takedown, m33_fight_pair ok, --mission M33 ok, quick ok rerun, 4 frames read (lunge, not teleport), tests 12/12. (verified: Verifier PASS snapshot b8a4dc7b)
 - 2026-11-19 19:48 [P7-344] start (attempt 1): Flat grey band across the view in M18 shotengai shots
+- 2026-11-19 20:11 [P7-341] skipped: Anmol 2026-11-19: not needed.
+- 2026-11-19 20:11 mentor message mmwnnrd61 handled: P7-341 closed. Order after P7-344: P7-363, then P7-358 (one chapter first, intros kept short) with P7-359.
