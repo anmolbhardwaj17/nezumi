@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-19T15:38:45.468Z",
+  "updated": "2026-11-19T15:38:56.851Z",
   "phases": [
     {
       "id": "P0",
@@ -23583,12 +23583,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Seen again 2026-11-19 in the P7-344 quick run: stealth_lab_alert hud_eyes_colorblind, subtitle box covered the rat once, passed on rerun."
       ],
-      "created": "2026-11-19T13:56:10.496Z"
+      "created": "2026-11-19T13:56:10.496Z",
+      "started": "2026-11-19T15:38:56.850Z"
     },
     {
       "id": "P7-364",
