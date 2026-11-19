@@ -463,7 +463,8 @@ export function validateCutscene(def: CutsceneDef): string[] {
     if (!s.card && !s.place?.image && !s.place?.anchor && !s.camera) out.push(`${s.id}: no place, image or camera`);
     for (const a of s.actors ?? []) {
       if (a.do && !ACTOR_DOS.includes(a.do)) out.push(`${s.id}: unknown actor action ${a.do}`);
-      if (a.do === 'walk' && !a.anchor) out.push(`${s.id}: walk needs an anchor`);
+      // P7-358: a cast rat walks to an anchor or a point (`at`, M49_intro); the player rat walks to an anchor only.
+      if (a.do === 'walk' && !a.anchor && !(a.at && a.who !== 'haru' && a.who !== 'player')) out.push(`${s.id}: walk needs an anchor`);
       if (a.do === 'place' && !a.anchor && !(isCastName(a.who) && a.at)) out.push(`${s.id}: place needs an anchor${isCastName(a.who) ? ' or a point' : ''}`);
       if (a.do === 'prop' && !a.hide && !a.prop) out.push(`${s.id}: prop ${a.who} needs a kind`);
       if (a.do === 'human' && (!a.archetype || !a.anchor)) out.push(`${s.id}: human ${a.who} needs an archetype and an anchor`);

@@ -303,6 +303,21 @@ Same rules as Chapters 2 and 3, aimed shorter (about 15 to 16 s). Lengths are as
 
 New in the cast: the `pull_tab` prop (the Dobu-kai token, M38), a cast `gonzo` rat (M33) and a staged cat with the `market` look (M38). Checked by `intro_framing_ch4` and `intro_framing_ch4_phone` (cut_framing.js `cutset=ch4intro`; negative control `cutneg=M31_intro`).
 
+## Chapter 5 staged, P7-358
+
+Same rules as Chapters 2 to 4, aimed at 15 s or under; the finale M50 runs longer. Lengths are as played (the cutscene clock in `intro_framing_ch5`). With this chapter all 30 intros are staged.
+
+| Intro | Order as played | Cut | Length |
+|---|---|---|---|
+| M41 | s3 the arcade in heavy rain: Mori and a masked Kujo man across from Hotaru Ramen, "Shizuka ni."; s1 den mat in profile: Haru tells Tetsu the cat wants him, Tetsu holds his cup; s1b close on Tetsu's calm reply, then he looks up | Miso's "Nobody goes anywhere before supper" (s2), s4 the light through the grate. Reordered: the arcade first, one region cut, and the mission opens on the mat | 14.1 s |
+| M43 | s1 under the back alley stairs in the rain: Miso feeds Kobu, Haru on the bottom step, Ginko close; s1b Kobu: "Haru promised"; s3 the Kujo cage room: Tetsu very still in his cage on the table | Ginko's "Karasu is back" and Haru's "out of shiny" (s4; Karasu briefs Haru when the mission opens), s2 the harbor gate. Reordered so the cage comes last: the mission opens in the facility | 13.7 s |
+| M44 | s1 a Dobu-kai rat at the front of a low cage: "Open ours too"; s1b the reverse on Haru: "You ambushed me. Twice."; s1c the Dobu-kai rat's answer; s3 Tetsu at his bars, Haru outside them | s2 the Kujo worker with the clipboard, s4 the security office (the mission opens there) | 16.2 s |
+| M46 | s2 the Kujo boat at the dock in the typhoon, a crewman in rain gear on deck: "Isoge!"; s3 behind a container: the Dobu-kai rat, Ginko and Haru | s1 the harbor establishing shot (the mission opens in the harbor) | 14.0 s |
+| M49 | s1 Tetsu alone, walking up a wet back street at night toward the lens, then looking up: "The highest light in Kurohama"; s4 Ginko and Haru watching: "He wants to be seen"; s3 the roof: Shiro on the neon sign's frame in the red glow | Haru's "thread-line" line, s2 Kurosawa's lit window (the building's inside is not built). Only the roof of Kurosawa HQ exists, so the street is the back alley (in rain: its storm gusts push the rats); the roof comes last, so M49_climb picks up on the roof | 14.6 s |
+| M50 | s1 dawn in the arcade, the sweeper far down the street: "Ii tenki da na"; s2 the den hatch by day: Miso scolds Tetsu and Haru, Tetsu answers; s3 close on the silent bell on Haru's neck; s4 Ginko: "One more run before you sleep" | Miso's "Careful! Ha! Sit. Soup at sundown." | 17.7 s |
+
+M44 keeps all three lines of the cage exchange (each answers the one before) and runs 16.2 s. M50 is the finale and runs past 15 s on purpose: the first dawn of the game (s1), Miso's welcome home and the bell from M49 (s3) are the payoffs the story has built to. New in the cast: a staged white cat with `look: 'shiro'` on the neon sign (M49; the roof's live Shiro only exists while the mission runs) and the region's caged Tetsu hidden for a cast one (`stage.kujo.tetsu: false`, M43 and M44). Checked by `intro_framing_ch5` and `intro_framing_ch5_phone` (cut_framing.js `cutset=ch5intro`; negative control `cutneg=M41_intro`).
+
 ## Chapter 3: The White Cat
 
 ### M22 A Crow Wants Shiny Things (about 25 s)

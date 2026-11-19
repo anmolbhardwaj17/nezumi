@@ -76,6 +76,17 @@ const SETS = {
     { id: 'M38_intro', want: { s1: ['dobu_envoy', 'ginko'], s3: ['tetsu'] } },
     { id: 'M40_intro', want: { s2: ['haru', 'kobu'] } },
   ],
+  // P7-358 Chapter 5 (scenarios intro_framing_ch5 and _phone). Mori and the Kujo man (M41 s3), the Kujo crew on the boat
+  // (M46 s2), Shiro on the neon sign's frame (M49 s3, a staged cat) and the sweeper (M50 s1) are judged by eye on the sheet;
+  // M50 s3 is a close up on the bell (Haru's head and chest only), so nobody is judged there.
+  ch5intro: [
+    { id: 'M41_intro', want: { s1: ['haru', 'tetsu'], s1b: ['tetsu'] }, neg: { shot: 'M41_intro_s1', camera: { from: { at: [3.9, 0.1, 0.5], look: { at: [3.3, 0.1, 0.9] }, fov: 40 }, to: { at: [3.9, 0.1, 0.5], look: { at: [3.3, 0.1, 0.9] }, fov: 40 }, ease: 'inOut' } } },
+    { id: 'M43_intro', want: { s1: ['haru', 'miso', 'kobu', 'ginko'], s1b: ['haru', 'kobu'], s3: ['tetsu'] } },
+    { id: 'M44_intro', want: { s1: ['dobu_grunt'], s1b: ['haru'], s1c: ['dobu_grunt'], s3: ['tetsu', 'haru'] } },
+    { id: 'M46_intro', want: { s3: ['haru', 'ginko', 'dobu_grunt'] } },
+    { id: 'M49_intro', want: { s1: ['tetsu'], s4: ['ginko', 'haru'] } },
+    { id: 'M50_intro', want: { s2: ['tetsu', 'haru', 'miso'], s4: ['haru', 'ginko'] } },
+  ],
 };
 const SET = (location.search.match(/[?&]cutset=(\w+)/) || [])[1] || null;
 const TAG = (location.search.match(/[?&]cuttag=(\w+)/) || [])[1] || null;

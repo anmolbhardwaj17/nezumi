@@ -3,7 +3,7 @@
   "mission": "M43",
   "kind": "intro",
   "title": "Kujo Facility",
-  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "note": "P7-353 wrote it; P7-358 staged it (Anmol: keep intros about 10 to 15 s): three nights on, the clan huddled under the back alley stairs in the rain; Miso feeds Kobu, Kobu says Haru promised; the cut-away inside the Kujo facility, Tetsu very still in his cage. Ginko's \"Karasu is back\" and Haru's \"out of shiny\" are cut (Karasu briefs Haru himself when the mission opens) and the harbor gate establishing shot. Reordered so the cage comes last: one region cut, and the mission opens in the facility.",
   "follows": "M41_caught (Tetsu is caged; Kobu: \"Is Tetsu-san coming home?\" Haru: \"Yes. I promise.\"). M42 is a held back side job.",
   "bridge": "Three nights later. The clan has no home, only the space under the alley stairs. Kobu still asks.",
   "premise": "The vans all go to one place. Karasu has found it.",
@@ -17,20 +17,24 @@
   "freeRegions": false,
   "fadeIn": 0.6,
   "fadeOut": 0.6,
-  "estSeconds": 22.2,
+  "estSeconds": 13.71,
   "lines": [
     {
       "id": "vo_M43_intro_010",
       "speaker": "miso",
       "text": "Eat, little one. Tetsu would scold me if you got thin.",
-      "direction": "tired, tender"
+      "direction": "tired, tender",
+      "duration": 3.88
     },
     {
       "id": "vo_M43_intro_020",
       "speaker": "kobu",
       "text": "It's three nights now. Haru promised. Haru doesn't break promises.",
-      "direction": "small, stubborn"
-    },
+      "direction": "small, stubborn",
+      "duration": 5.81
+    }
+  ],
+  "cutLines": [
     {
       "id": "vo_M43_intro_030",
       "speaker": "ginko",
@@ -44,6 +48,10 @@
       "direction": "tired joke"
     }
   ],
+  "cutShots": [
+    "M43_intro_s2",
+    "M43_intro_s4"
+  ],
   "shots": [
     {
       "id": "M43_intro_s1",
@@ -51,59 +59,388 @@
         "region": "back_alley",
         "anchor": "stairs"
       },
-      "framing": "The clan huddled under the external stairs in the rain, the oath scroll wrapped in plastic beside them.",
+      "framing": "The clan huddled under the external stairs in the rain. Miso pushes food at Kobu; Haru sits on the bottom step, Ginko close by.",
       "onScreen": [
         "miso",
         "kobu",
         "haru",
-        "ginko",
-        "denki"
+        "ginko"
       ],
-      "duration": 9.6,
+      "duration": 4.5,
       "lines": [
-        "vo_M43_intro_010",
-        "vo_M43_intro_020"
+        "vo_M43_intro_010"
+      ],
+      "lineDelay": 0.2,
+      "exposure": 1.15,
+      "camera": {
+        "from": {
+          "at": [
+            8.85,
+            0.18,
+            0.3
+          ],
+          "look": {
+            "at": [
+              9.35,
+              0.09,
+              0.98
+            ]
+          },
+          "fov": 60
+        },
+        "to": {
+          "at": [
+            8.87,
+            0.18,
+            0.33
+          ],
+          "look": {
+            "at": [
+              9.35,
+              0.09,
+              0.98
+            ]
+          },
+          "fov": 58
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "w_reset"
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "sad"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              9.42,
+              0.1,
+              1.02
+            ]
+          }
+        },
+        {
+          "who": "miso",
+          "do": "place",
+          "at": [
+            9.12,
+            0,
+            0.92
+          ],
+          "yaw": 1.4
+        },
+        {
+          "who": "miso",
+          "do": "face",
+          "face": "neutral"
+        },
+        {
+          "who": "miso",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              9.42,
+              0.08,
+              1.02
+            ]
+          }
+        },
+        {
+          "who": "kobu",
+          "do": "place",
+          "at": [
+            9.42,
+            0,
+            1.02
+          ],
+          "yaw": -1.9
+        },
+        {
+          "who": "kobu",
+          "do": "pose",
+          "state": "sit"
+        },
+        {
+          "who": "kobu",
+          "do": "face",
+          "face": "sad"
+        },
+        {
+          "who": "kobu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              9.12,
+              0.1,
+              0.92
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            9.45,
+            0,
+            0.62
+          ],
+          "yaw": -2.6
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              9.42,
+              0.08,
+              1.02
+            ]
+          }
+        }
       ]
     },
     {
-      "id": "M43_intro_s2",
+      "id": "M43_intro_s1b",
       "place": {
-        "region": "harbor",
-        "anchor": "facility_gate"
+        "region": "back_alley",
+        "anchor": "stairs"
       },
-      "framing": "Cut-away: a white van drives through the rain to a grey building by the harbor. Cold white light. The gate rolls shut.",
-      "onScreen": [],
-      "duration": 2.2
+      "framing": "Closer on Kobu, Haru on the step behind him.",
+      "onScreen": [
+        "kobu",
+        "haru"
+      ],
+      "duration": 6.4,
+      "lines": [
+        "vo_M43_intro_020"
+      ],
+      "lineDelay": 0.2,
+      "exposure": 1.2,
+      "key": {
+        "at": [
+          9.42,
+          0.08,
+          1.02
+        ],
+        "scale": 1
+      },
+      "camera": {
+        "from": {
+          "at": [
+            9.12,
+            0.13,
+            0.7
+          ],
+          "look": {
+            "at": [
+              9.5,
+              0.1,
+              1.04
+            ]
+          },
+          "fov": 44
+        },
+        "to": {
+          "at": [
+            9.14,
+            0.13,
+            0.73
+          ],
+          "look": {
+            "at": [
+              9.5,
+              0.1,
+              1.04
+            ]
+          },
+          "fov": 42
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "ginko",
+          "do": "remove"
+        },
+        {
+          "who": "miso",
+          "do": "remove"
+        },
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "w_reset"
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "sad"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              9.42,
+              0.1,
+              1.02
+            ]
+          }
+        },
+        {
+          "who": "kobu",
+          "do": "place",
+          "at": [
+            9.42,
+            0,
+            1.02
+          ],
+          "yaw": -1.9
+        },
+        {
+          "who": "kobu",
+          "do": "pose",
+          "state": "sit"
+        },
+        {
+          "who": "kobu",
+          "do": "face",
+          "face": "determined"
+        },
+        {
+          "who": "kobu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              9.12,
+              0.1,
+              0.92
+            ]
+          }
+        },
+        {
+          "who": "kobu",
+          "do": "lookAt",
+          "t": 2.6,
+          "target": {
+            "at": [
+              9.72,
+              0.3,
+              1.12
+            ]
+          }
+        }
+      ]
     },
     {
       "id": "M43_intro_s3",
       "place": {
         "region": "kujo_facility",
-        "anchor": "tetsu_cage"
+        "anchor": "tetsu_cage",
+        "variant": {
+          "time": "night",
+          "weather": "clear",
+          "era": "present"
+        }
       },
-      "framing": "Cut-away inside: rows of cages under hard light. In one, an old grey rat sits very still, his haori gone, his cloudy eye open.",
+      "framing": "Cut-away inside the facility: rows of cages under hard light. In the one on the table, an old grey rat sits very still, his cloudy eye open.",
       "onScreen": [
         "tetsu"
       ],
-      "duration": 2.2
-    },
-    {
-      "id": "M43_intro_s4",
-      "place": {
-        "region": "back_alley",
-        "anchor": "stairs"
+      "duration": 2.8,
+      "lift": false,
+      "camera": {
+        "from": {
+          "at": [
+            23.05,
+            0.78,
+            3.95
+          ],
+          "look": {
+            "at": [
+              24.26,
+              0.66,
+              4.52
+            ]
+          },
+          "fov": 32
+        },
+        "to": {
+          "at": [
+            23.1,
+            0.77,
+            3.99
+          ],
+          "look": {
+            "at": [
+              24.26,
+              0.66,
+              4.52
+            ]
+          },
+          "fov": 29
+        },
+        "ease": "inOut",
+        "sway": 0.004
       },
-      "framing": "A crow lands on the stair rail above them. Ginko looks up.",
-      "onScreen": [
-        "ginko",
-        "haru",
-        "karasu"
-      ],
-      "duration": 8.2,
-      "lines": [
-        "vo_M43_intro_030",
-        "vo_M43_intro_040"
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "start"
+        },
+        {
+          "who": "kujo",
+          "do": "stage",
+          "stage": {
+            "kujo": {
+              "tetsu": false
+            }
+          }
+        },
+        {
+          "who": "tetsu",
+          "do": "place",
+          "at": [
+            24.26,
+            0.6,
+            4.5
+          ],
+          "yaw": 0
+        },
+        {
+          "who": "tetsu",
+          "do": "pose",
+          "state": "sit"
+        },
+        {
+          "who": "tetsu",
+          "do": "face",
+          "face": "sad"
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              23.4,
+              0.7,
+              4.1
+            ]
+          }
+        }
       ]
     }
-  ]
+  ],
+  "staged": "full"
 }

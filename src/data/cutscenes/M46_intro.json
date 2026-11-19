@@ -3,7 +3,7 @@
   "mission": "M46",
   "kind": "intro",
   "title": "Typhoon Warning",
-  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "note": "P7-353 wrote it; P7-358 staged it (Anmol: keep intros about 10 to 15 s): the Kujo boat at the dock in the typhoon, a cage high on its deck, a crewman shouting to go; behind a container a soaked Dobu-kai rat tells Haru and Ginko the old rat is in the top cage, and Haru says the boat does not clear the breakwater. The harbor establishing shot (the mission opens in the harbor) is cut; the boat shot carries the cage.",
   "follows": "M44_empty (Tetsu's cage is empty; Ginko: \"The Dobu-kai are ours tonight. Do not forget what that means.\"). M45 is a held back side job.",
   "bridge": "Straight on, the same storm: the freed rats lead Haru to the pier as the typhoon hits.",
   "premise": "Tetsu is on the Kujo boat. If it clears the breakwater, he is gone.",
@@ -17,7 +17,7 @@
   "freeRegions": false,
   "fadeIn": 0.6,
   "fadeOut": 0.6,
-  "estSeconds": 15.9,
+  "estSeconds": 14.04,
   "lines": [
     {
       "id": "vo_M46_intro_010",
@@ -25,71 +25,289 @@
       "text": "Isoge! Shuppatsu da!",
       "direction": "shouted over wind",
       "romaji": "Isoge! Shuppatsu da!",
-      "meaning": "Hurry! We are leaving!"
+      "meaning": "Hurry! We are leaving!",
+      "duration": 2.44
     },
     {
       "id": "vo_M46_intro_020",
       "speaker": "dobu_grunt",
       "text": "Your old rat. Top cage. They loaded him first.",
-      "direction": "shouting, helpful now"
+      "direction": "shouting, helpful now",
+      "duration": 4.12
     },
     {
       "id": "vo_M46_intro_030",
       "speaker": "ginko",
       "text": "When that boat clears the breakwater, he is gone.",
-      "direction": "cold, steady"
+      "direction": "cold, steady",
+      "duration": 3.15
     },
     {
       "id": "vo_M46_intro_040",
       "speaker": "haru",
       "text": "Then it doesn't clear the breakwater.",
-      "direction": "determined"
+      "direction": "determined",
+      "duration": 2.21
     }
   ],
+  "cutShots": [
+    "M46_intro_s1"
+  ],
   "shots": [
-    {
-      "id": "M46_intro_s1",
-      "place": {
-        "region": "harbor",
-        "anchor": "dock_edge"
-      },
-      "framing": "Establishing: the harbor in the typhoon, waves slapping the dock, floodlights swinging. A crane lifts a cage high over the Kujo boat.",
-      "onScreen": [],
-      "duration": 2.2
-    },
     {
       "id": "M46_intro_s2",
       "place": {
         "region": "harbor",
         "anchor": "kujo_boat"
       },
-      "framing": "Kujo crew on the deck in rain gear, shouting over the wind.",
+      "framing": "The Kujo boat at the dock in the typhoon, a cage on its deck; Kujo crew in rain gear shout over the wind.",
       "onScreen": [
         "kujo_staff"
       ],
-      "duration": 2.2,
+      "duration": 3.2,
       "lines": [
         "vo_M46_intro_010"
+      ],
+      "lineDelay": 0.4,
+      "lift": false,
+      "camera": {
+        "from": {
+          "at": [
+            41.5,
+            1.9,
+            26.6
+          ],
+          "look": {
+            "at": [
+              44.8,
+              1.8,
+              29.5
+            ]
+          },
+          "fov": 48
+        },
+        "to": {
+          "at": [
+            41.56,
+            1.9,
+            26.66
+          ],
+          "look": {
+            "at": [
+              44.8,
+              1.8,
+              29.5
+            ]
+          },
+          "fov": 46
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "start"
+        },
+        {
+          "who": "crew1",
+          "do": "human",
+          "archetype": "kujo_staff",
+          "anchor": "stern_gate"
+        },
+        {
+          "who": "crew1",
+          "do": "act",
+          "act": {
+            "state": "look",
+            "amount": 0.6,
+            "yaw": 0.6
+          }
+        },
+        {
+          "who": "crew2",
+          "do": "human",
+          "archetype": "kujo_staff",
+          "anchor": "gangway_post"
+        },
+        {
+          "who": "crew2",
+          "do": "act",
+          "act": {
+            "state": "look",
+            "amount": 0.5,
+            "yaw": -0.4
+          }
+        }
       ]
     },
     {
       "id": "M46_intro_s3",
       "place": {
         "region": "harbor",
-        "anchor": "container_maze"
+        "anchor": "d_lee"
       },
-      "framing": "Haru, Ginko and a soaked Dobu-kai rat pressed behind a container, wind howling past.",
+      "framing": "Haru, Ginko and a soaked Dobu-kai rat pressed behind a container, the wind howling past.",
       "onScreen": [
         "haru",
         "ginko",
         "dobu_grunt"
       ],
-      "duration": 11.5,
+      "duration": 10.8,
       "lines": [
         "vo_M46_intro_020",
         "vo_M46_intro_030",
         "vo_M46_intro_040"
+      ],
+      "lineDelay": 0.2,
+      "camera": {
+        "from": {
+          "at": [
+            26.55,
+            0.17,
+            22.88
+          ],
+          "look": {
+            "at": [
+              26.38,
+              0.08,
+              21.95
+            ]
+          },
+          "fov": 52
+        },
+        "to": {
+          "at": [
+            26.55,
+            0.17,
+            22.83
+          ],
+          "look": {
+            "at": [
+              26.38,
+              0.08,
+              21.95
+            ]
+          },
+          "fov": 50
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "d_lee"
+        },
+        {
+          "who": "haru",
+          "do": "equip",
+          "slot": "neck",
+          "cosmetic": "chain"
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "suspicious"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              26.6,
+              0.1,
+              22
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            26.05,
+            0,
+            21.95
+          ],
+          "yaw": 0.6
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              26.6,
+              0.1,
+              22
+            ]
+          }
+        },
+        {
+          "who": "dobu_grunt",
+          "do": "place",
+          "at": [
+            26.6,
+            0,
+            22.02
+          ],
+          "yaw": -1.9
+        },
+        {
+          "who": "dobu_grunt",
+          "do": "face",
+          "face": "scared"
+        },
+        {
+          "who": "dobu_grunt",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              26.3,
+              0.12,
+              21.85
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "face",
+          "face": "determined",
+          "t": 4.3
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "t": 4.3,
+          "target": {
+            "at": [
+              26.05,
+              0.12,
+              21.95
+            ]
+          }
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "determined",
+          "t": 7.7
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "t": 7.7,
+          "target": {
+            "at": [
+              27.5,
+              0.4,
+              24.5
+            ]
+          }
+        }
       ]
     }
-  ]
+  ],
+  "staged": "full"
 }

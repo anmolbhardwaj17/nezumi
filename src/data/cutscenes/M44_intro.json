@@ -3,7 +3,7 @@
   "mission": "M44",
   "kind": "intro",
   "title": "Cages",
-  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "note": "P7-353 wrote it; P7-358 staged it (Anmol: keep intros about 10 to 15 s): passing the cage rows, a scarred Dobu-kai rat in his cage asks Haru to open his too, and they trade the ambush; Tetsu at his bars answers for him. The Kujo worker with the clipboard and the security office establishing shot (the mission opens there) are cut.",
   "follows": "M43_outro (Tetsu in his cage: \"The third wire is the master. Go quietly, Haru.\").",
   "bridge": "The same moment: as Haru turns to go, the other cages speak up.",
   "premise": "Clan rats and Dobu-kai rats share the same cages. Tetsu wants every one of them opened.",
@@ -17,32 +17,40 @@
   "freeRegions": false,
   "fadeIn": 0.6,
   "fadeOut": 0.6,
-  "estSeconds": 18.4,
+  "estSeconds": 16.16,
   "lines": [
     {
       "id": "vo_M44_intro_010",
       "speaker": "dobu_grunt",
       "text": "Courier. You're opening his cage. Open ours too.",
-      "direction": "rough, desperate"
+      "direction": "rough, desperate",
+      "duration": 3.96
     },
     {
       "id": "vo_M44_intro_020",
       "speaker": "haru",
       "text": "You ambushed me. Twice.",
-      "direction": "flat"
+      "direction": "flat",
+      "duration": 2.52
     },
     {
       "id": "vo_M44_intro_030",
       "speaker": "dobu_grunt",
       "text": "And Kujo won't ask which gang we're in.",
-      "direction": "low"
+      "direction": "low",
+      "duration": 2.68
     },
     {
       "id": "vo_M44_intro_040",
       "speaker": "tetsu",
       "text": "Every cage, Haru. The gutter is the gutter.",
-      "direction": "slow, certain"
+      "direction": "slow, certain",
+      "duration": 4.53
     }
+  ],
+  "cutShots": [
+    "M44_intro_s2",
+    "M44_intro_s4"
   ],
   "shots": [
     {
@@ -51,55 +59,379 @@
         "region": "kujo_facility",
         "anchor": "cage_room"
       },
-      "framing": "Haru passes the cage rows; a scarred Dobu-kai rat presses to his bars.",
+      "framing": "Haru passes the cage rows; a scarred Dobu-kai rat presses to the bars of a low cage and calls to him.",
       "onScreen": [
-        "dobu_grunt",
-        "haru"
+        "dobu_grunt"
       ],
-      "duration": 9.9,
+      "duration": 4.4,
       "lines": [
-        "vo_M44_intro_010",
-        "vo_M44_intro_020",
-        "vo_M44_intro_030"
+        "vo_M44_intro_010"
+      ],
+      "lineDelay": 0.2,
+      "camera": {
+        "from": {
+          "at": [
+            18.38,
+            0.3,
+            7.9
+          ],
+          "look": {
+            "at": [
+              18.38,
+              0.22,
+              7.3
+            ]
+          },
+          "fov": 40
+        },
+        "to": {
+          "at": [
+            18.38,
+            0.3,
+            7.84
+          ],
+          "look": {
+            "at": [
+              18.38,
+              0.22,
+              7.3
+            ]
+          },
+          "fov": 38
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "prisoner_2"
+        },
+        {
+          "who": "haru",
+          "do": "equip",
+          "slot": "neck",
+          "cosmetic": "chain"
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "suspicious"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              18.38,
+              0.2,
+              7.1
+            ]
+          }
+        },
+        {
+          "who": "dobu_grunt",
+          "do": "place",
+          "at": [
+            18.38,
+            0.1,
+            7.1
+          ],
+          "yaw": 0
+        },
+        {
+          "who": "dobu_grunt",
+          "do": "pose",
+          "state": "sit"
+        },
+        {
+          "who": "dobu_grunt",
+          "do": "face",
+          "face": "angry"
+        },
+        {
+          "who": "dobu_grunt",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              18.25,
+              0.14,
+              7.65
+            ]
+          }
+        }
       ]
     },
     {
-      "id": "M44_intro_s2",
+      "id": "M44_intro_s1b",
       "place": {
         "region": "kujo_facility",
         "anchor": "cage_room"
       },
-      "framing": "Cut-away: a Kujo worker walks the rows with a clipboard, ticking cages, never looking down.",
+      "framing": "The reverse on Haru, outside the cage: he has not forgotten.",
       "onScreen": [
-        "kujo_staff"
+        "haru"
       ],
-      "duration": 2.2
+      "duration": 2.9,
+      "lines": [
+        "vo_M44_intro_020"
+      ],
+      "lineDelay": 0.2,
+      "camera": {
+        "from": {
+          "at": [
+            18.6,
+            0.14,
+            7.32
+          ],
+          "look": {
+            "at": [
+              18.25,
+              0.1,
+              7.65
+            ]
+          },
+          "fov": 46
+        },
+        "to": {
+          "at": [
+            18.59,
+            0.14,
+            7.34
+          ],
+          "look": {
+            "at": [
+              18.25,
+              0.1,
+              7.65
+            ]
+          },
+          "fov": 44
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "prisoner_2"
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "angry"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              18.38,
+              0.2,
+              7.1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "M44_intro_s1c",
+      "place": {
+        "region": "kujo_facility",
+        "anchor": "cage_room"
+      },
+      "framing": "The Dobu-kai rat, a crooked grin through the bars.",
+      "onScreen": [
+        "dobu_grunt"
+      ],
+      "duration": 3,
+      "lines": [
+        "vo_M44_intro_030"
+      ],
+      "lineDelay": 0.2,
+      "camera": {
+        "from": {
+          "at": [
+            18.44,
+            0.25,
+            7.75
+          ],
+          "look": {
+            "at": [
+              18.38,
+              0.2,
+              7.3
+            ]
+          },
+          "fov": 38
+        },
+        "to": {
+          "at": [
+            18.44,
+            0.25,
+            7.71
+          ],
+          "look": {
+            "at": [
+              18.38,
+              0.2,
+              7.3
+            ]
+          },
+          "fov": 36
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "dobu_grunt",
+          "do": "place",
+          "at": [
+            18.38,
+            0.1,
+            7.1
+          ],
+          "yaw": 0
+        },
+        {
+          "who": "dobu_grunt",
+          "do": "pose",
+          "state": "sit"
+        },
+        {
+          "who": "dobu_grunt",
+          "do": "face",
+          "face": "smug"
+        },
+        {
+          "who": "dobu_grunt",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              18.25,
+              0.14,
+              7.65
+            ]
+          }
+        }
+      ]
     },
     {
       "id": "M44_intro_s3",
       "place": {
         "region": "kujo_facility",
-        "anchor": "tetsu_cage"
+        "anchor": "tetsu_bars"
       },
-      "framing": "Tetsu at his bars, quiet.",
+      "framing": "Tetsu at his bars, quiet, Haru outside them.",
       "onScreen": [
         "tetsu",
         "haru"
       ],
-      "duration": 4.1,
+      "duration": 5.2,
       "lines": [
         "vo_M44_intro_040"
-      ]
-    },
-    {
-      "id": "M44_intro_s4",
-      "place": {
-        "region": "kujo_facility",
-        "anchor": "security_office"
+      ],
+      "lineDelay": 0.2,
+      "camera": {
+        "from": {
+          "at": [
+            23.5,
+            0.86,
+            5.45
+          ],
+          "look": {
+            "at": [
+              24.22,
+              0.62,
+              4.66
+            ]
+          },
+          "fov": 48
+        },
+        "to": {
+          "at": [
+            23.52,
+            0.86,
+            5.42
+          ],
+          "look": {
+            "at": [
+              24.22,
+              0.62,
+              4.66
+            ]
+          },
+          "fov": 46
+        },
+        "ease": "inOut",
+        "sway": 0.004
       },
-      "framing": "Establishing across the hall: the security office door, a cable bundle on the wall, a camera above it.",
-      "onScreen": [],
-      "duration": 2.2
+      "actors": [
+        {
+          "who": "dobu_grunt",
+          "do": "remove"
+        },
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "tetsu_bars"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              24.26,
+              0.67,
+              4.6
+            ]
+          }
+        },
+        {
+          "who": "kujo",
+          "do": "stage",
+          "stage": {
+            "kujo": {
+              "tetsu": false
+            }
+          }
+        },
+        {
+          "who": "tetsu",
+          "do": "place",
+          "at": [
+            24.26,
+            0.6,
+            4.5
+          ],
+          "yaw": 0
+        },
+        {
+          "who": "tetsu",
+          "do": "pose",
+          "state": "sit"
+        },
+        {
+          "who": "tetsu",
+          "do": "face",
+          "face": "determined"
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              24.26,
+              0.67,
+              4.82
+            ]
+          }
+        }
+      ]
     }
-  ]
+  ],
+  "staged": "full"
 }
