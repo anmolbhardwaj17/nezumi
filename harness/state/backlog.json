@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-19T17:34:41.668Z",
+  "updated": "2026-11-19T17:34:52.344Z",
   "phases": [
     {
       "id": "P0",
@@ -23482,12 +23482,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Anmol 2026-11-19 order: after P7-363, then P7-358 and P7-359. Keep new intros short (about 10 to 15 s), since Anmol found the opening too long. Start with one chapter to measure cost."
       ],
-      "created": "2026-11-18T23:51:52.847Z"
+      "created": "2026-11-18T23:51:52.847Z",
+      "started": "2026-11-19T17:34:52.344Z"
     },
     {
       "id": "P7-359",
