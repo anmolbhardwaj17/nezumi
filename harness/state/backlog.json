@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-19T12:10:12.484Z",
+  "updated": "2026-11-19T12:38:27.788Z",
   "phases": [
     {
       "id": "P0",
@@ -23108,12 +23108,13 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
+      "status": "skipped",
       "attempts": 0,
       "notes": [
         "Polish from P7-338 verifier: phone caption about 25 px from REAR UP; line strip about 16 px from pause; phone chapter card labels CHAPTER 1 and GUTTER BORN about 9 to 10 px (raise to 11 or 12).",
         "P7-347 did: fight strip type 12 px or more, LINE button clear of the chip, strips 22 px from pause, chapter card labels raised. Left: captions over 2 lines on phone and the caption to REAR UP gap need a rule (shorter phone dialogue lines or a wider box when the stick is idle); a phone toast can sit over the boss bar in a boss fight; M40 combo chip plus strip plus boss bar covered by unit tests only.",
-        "Polish from P7-347 verifier: in p7_347_ally the objective card is tall and covers the left third of the phone view."
+        "Polish from P7-347 verifier: in p7_347_ally the objective card is tall and covers the left third of the phone view.",
+        "skipped: Anmol 2026-11-19 checked the phone HUD on his phone: looks okay, close it."
       ],
       "created": "2026-11-17T15:00:07.196Z"
     },
@@ -23221,7 +23222,9 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Anmol 2026-11-19: next after P7-362, then P7-344."
+      ],
       "created": "2026-11-17T15:58:33.808Z"
     },
     {

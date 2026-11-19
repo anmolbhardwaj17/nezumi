@@ -397,3 +397,4 @@
 {"id":"mmwmkofzm","ts":"2026-11-18T22:38:52.266Z","reply":"ElevenLabs works again; the intro voice lines are generated.","tasks":[]}
 {"id":"mmwn9l8o5","ts":"2026-11-19T08:05:17.808Z","reply":"Right, the test was wrong: P7-335 shrank the HUD and chapter cards, but the loading card was never scaled and no loading test ran at phone size. P7-360 fixes it and adds phone and tablet loading shots.","tasks":["P7-360"]}
 {"id":"mmwnhhspd","ts":"2026-11-19T11:46:12.211Z","reply":"Lag tasks go to the verifier now; remaining once a minute slow frames filed as P7-361. Opening tightening is P7-362 (target: control within about 60 s), starts right after the verifier.","tasks":["P7-361","P7-362"]}
+{"id":"mmwnjdglm","ts":"2026-11-19T12:38:27.830Z","reply":"P7-343 closed on your phone check. P7-348 (takedown range) starts right after the opening task, then P7-344 (grey band in M18).","tasks":["P7-343","P7-348","P7-344"]}
