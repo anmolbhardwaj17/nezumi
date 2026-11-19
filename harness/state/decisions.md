@@ -3030,3 +3030,5 @@ Round 2 uses ElevenLabs Voice Design (v3 model `eleven_ttv_v3`), one prompt per 
 - Automated pages (`?debug`, webdriver) play no mission intro unless `intros=1`, so mission replays and the den hub scenarios start missions as before; the scenarios `mission_intro` and `mission_intro_touch` turn them on.
 - The skip stays the cutscene hold (1 s of confirm, or a finger on the touch skip button), not a tap: a stray tap must not throw the scene away.
 - M03 is not a built core mission (no MissionDef, not in STORY_ORDER), so it has no intro; the story goes M02 to M04.
+- 2026-11-19 Opening length (Anmol: intro feels long): New Game to first control targets about 60 s. CH1_intro cut from about 75 s to 40 to 45 s, M01_intro to about 12 s, using only existing voice files. Why: about 1.5 to 2 min of cutscene before moving is too long, most of all on phones. Task P7-362.
+- 2026-11-19 P7-346 and P7-356 closed on the quiet final trace plus Anmol's phone feel ("Phone part is fine") although play frames over 50 ms are about 1 per min against a 0 to 0.1 target; the rest moved to P7-361 at priority 4. Why: the visible stalls are gone or under cover; the remainder is small.

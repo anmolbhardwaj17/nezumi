@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-19T08:51:40.253Z",
+  "updated": "2026-11-19T11:46:04.177Z",
   "phases": [
     {
       "id": "P0",
@@ -23417,14 +23417,16 @@
       "priority": 1,
       "kind": "bug",
       "status": "doing",
-      "attempts": 1,
+      "attempts": 2,
       "notes": [
         "Builder stopped on request after about 2 h (2026-11-18). Region trips: the worst trip stall went from 2850 to 550 ms on phone 4x and is now hidden under the cover (uncovered worst 100 ms). Post-arrival 10 s slow frames went from 2 over 50 ms (worst 250) to 0 over 50 (worst 33) on the quiet trace. Desktop: trip 950 to 167 ms, GC 972 to 413 ms. Fixes: sliced prewarm under the cover with a rewarm at the swap, navmesh built ahead, arrival climb surfaces warmed, a stall cap of 2 steps per frame over 0.1 s, and phones or Low build the next region under the trip cover instead of during play. Not proven on the FINAL tree: both final phone traces ran with another project loading the machine (load up to 9.8); verify --quick last ran on an earlier tree. Before done: on a quiet machine rerun verify --quick and the phone_low 4x 600 s trace, then the verifier. Work uncommitted in the tree (with P7-346's).",
-        "PARTIAL: committed in 53669893 on Anmol's say so (2026-11-18). Still open: quiet phone_low 4x 600 s trace and verify --quick on the final tree, then the verifier, before done."
+        "PARTIAL: committed in 53669893 on Anmol's say so (2026-11-18). Still open: quiet phone_low 4x 600 s trace and verify --quick on the final tree, then the verifier, before done.",
+        "2026-11-19: no new builder needed. Rerun on final tree 7265a9a3 with the machine idle (load 3.2): phone_low 4x 600 s trace (name final_quiet), then verify --quick; then the verifier.",
+        "2026-11-19 final tree quiet trace (phone_low_t4_final_quiet, load mean 4.7): worst play frame 83 ms (was 100 to 250), worst uncovered trip frame 133 ms (target under 250: met), trip stall 517 ms under cover (was 2850), after-arrival 10 s: 2 over 50 ms, worst 67 ms (before 2, worst 250), play over 50 ms 1.0 per min (target 0 to 0.1: NOT met; the slow ones sit in the warm stage of shotengai, rooftops and storm_drains trips). verify --quick: one fail stealth_lab_alert subtitle over rat, passed alone on rerun (flake, noted). Anmol 2026-11-19 on his phone: 'Phone part is fine.'"
       ],
       "created": "2026-11-18T11:40:42.473Z",
       "order": 10,
-      "started": "2026-11-18T11:42:24.101Z"
+      "started": "2026-11-19T11:12:44.463Z"
     },
     {
       "id": "P7-357",
@@ -23504,6 +23506,40 @@
       "summary": "Loading card compact on phone and tablet (bottom left, phone max 400 px wide, tablet 480; tip 14/17 px, title 24/34 px), desktop unchanged. New loading_mobile_* scenarios at 390x844, 844x390, 820x1180, 1180x820 measure coverage from rects and in quick. Coverage: phone landscape 39.7 to 17.0 percent, portrait 27.5 to 15.2, tablet 18.9/13.4 to 8.9. Verifier PASS on snapshot 7d597e77: 4 mobile shots read, desktop shot read, quick fresh ok, 0 console errors.",
       "verified": "Verifier PASS snapshot 7d597e77",
       "commit": "7d597e77"
+    },
+    {
+      "id": "P7-361",
+      "phase": "P7",
+      "title": "Phone: remaining slow frames in the warm stage right after some region trips",
+      "desc": "From P7-356 final quiet trace (harness/reports/hitch/phone_low_t4_final_quiet.json, phone_low 4x): play frames over 50 ms about 1.0 per min (target 0 to 0.1), clustered in the 1 to 2 s warm stage after trips into shotengai (warm 117 ms, frames to 150 ms), rooftops (warm 165 ms, build gap 432 ms at jct.build in preload, frames to 217 ms) and storm_drains (warm 239 ms, frames to 300 ms). Spread or move these warm and build steps under the trip cover. Anmol says the phone feels fine, so low priority.",
+      "accept": [
+        "phone_low 4x 600 s quiet trace: play over 50 ms per min at 0.3 or less, no uncovered frame over 150 ms; desktop_medium no worse; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "perf",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-19T11:45:50.831Z"
+    },
+    {
+      "id": "P7-362",
+      "phase": "P7",
+      "title": "Tighten the opening: Chapter 1 intro and M01 intro, control within about a minute (Anmol) (Opus)",
+      "desc": "Anmol 2026-11-19: the main intro of the game and some cutscenes feel long; start by tightening the opening. Now a New Game plays CH1_intro (about 75 s, 12 shots, src/data/cutscenes/CH1_intro.json, total_duration), the Chapter 1 card (Gutter Born), then M01_intro (about 20 s, staged in P7-354) before the player gets control: about 1.5 to 2 minutes. Target: CH1_intro about 40 to 45 s and M01_intro about 12 s, so the player moves within about 60 s of pressing New Game (card included). How: cut or merge the weakest shots, keep the strongest images (the shotengai dolly s1 ending on Haru, the four clan rules over the live rat if they still read, Tetsu introducing Kurohama and the clan), trim narration to the lines that carry the story; the four rules may be shown faster or folded into fewer shots. Use the existing generated voice files only (no new voice lines); dropping a line is fine, cutting audio mid line is not. Keep the story beats that later missions rely on (check STORY.md and M01, M02 dialogue for references to what the intro set up). Keep subtitles, letterbox, skip and seen-once behaviour. Write the cut list (shot and line, kept or cut, why) into the task note and docs/MISSION_INTROS.md. MODEL: Opus.",
+      "accept": [
+        "New Game to first player control at most about 60 s (measured in a scenario from the New Game press to the first input-enabled frame); CH1_intro 40 to 45 s, M01_intro about 12 s; no line cut mid audio, captions in sync; story beats used later still set up; shots of every kept shot at desktop and phone read by the verifier: framing and transitions clean, no black or empty frames; mission_intro, mission_intro_touch and the opening and loading scenarios ok; --mission M01 ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-19T11:46:04.177Z"
     }
   ]
 }
