@@ -3038,3 +3038,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-19 23:04 [P7-358] start (attempt 1): Stage the remaining 23 mission intros and turn them on (Opus)
 - 2026-11-19 23:07 mentor message mmwnu1hfu handled: Done. P7 works p1 to p4 first (51 tasks, about 9 to 10 days at today's pace); the 71 p5 tasks wait at the end and you review that list before they are built. New verifier polish goes in at p5.
 - 2026-11-20 00:17 [P7-365] added: Chapter 2 intro polish: M18 Haru back to camera, M20 Ginko tail hidden, M11 den sleeper tail and cropped den rat at edge, M17 flat orange doormat, den rats near white under teal light
+- 2026-11-20 01:32 [P7-366] added: Chapter 3 intro polish: M22 s3 colourless dawn sky and flat crow silhouette, M26 s2 Ginko stretched lean pose, M24 s4 flat sepia door, M28 s5 no flashback cue, M23 s4 Shiro could sit on the fox plinth
