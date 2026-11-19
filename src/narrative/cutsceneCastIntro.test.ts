@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { CutsceneCast } from './cutsceneCast';
+import type { ActorSpawn } from '../actors/ai/spawn';
+
+// P7-358: what the Chapter 2 intros added to the cast: a capsule with its paper band (and M11's gold banded one), and a
+// staged human seated at his anchor (M11's bagman counting at the staff desk) instead of standing in an act.
+const world = () => {
+  const scene = new THREE.Scene();
+  const spawns: ActorSpawn[] = [];
+  const acts: string[] = [];
+  return {
+    scene,
+    spawns,
+    acts,
+    w: {
+      addObject: (o: THREE.Object3D) => {
+        scene.add(o);
+        return () => o.removeFromParent();
+      },
+      spawnHuman: (spec: ActorSpawn) => {
+        spawns.push(spec);
+        return () => undefined;
+      },
+      actHuman: (id: string) => !!acts.push(id),
+    },
+  };
+};
+
+const bandOf = (o: THREE.Object3D): THREE.Mesh | null => {
+  let band: THREE.Mesh | null = null;
+  o.traverse((c) => {
+    if (c instanceof THREE.Mesh && (c.geometry as THREE.CylinderGeometry).parameters?.openEnded === true) band = c;
+  });
+  return band;
+};
+
+describe('Chapter 2 intro cast (P7-358)', () => {
+  it('places a capsule with its paper band, and a gold banded one, with no floor glint', () => {
+    const { scene, w } = world();
+    const cast = new CutsceneCast(() => w);
+    cast.prop('cap', 'capsule', [0, 0, 0], 0);
+    cast.prop('gcap', 'capsule_gold', [0.2, 0, 0], 0);
+    const cap = cast.propObject('cap');
+    const gold = cast.propObject('gcap');
+    expect(cap && gold).toBeTruthy();
+    if (!cap || !gold) return;
+    expect(scene.getObjectByName('m04_capsule_glint')).toBeUndefined();
+    const paper = bandOf(cap);
+    const goldBand = bandOf(gold);
+    expect(paper).not.toBeNull();
+    expect(goldBand).not.toBeNull();
+    const c = (m: THREE.Mesh | null) => (m?.material as THREE.MeshStandardMaterial).color.getHex();
+    expect(c(paper)).toBe(0xe6dcc4);
+    expect(c(goldBand)).toBe(0xe0b04a);
+    cast.clear();
+  });
+
+  it('a seated human sits at his anchor and is not held in an act; a standing one is', () => {
+    const { spawns, acts, w } = world();
+    const cast = new CutsceneCast(() => w);
+    expect(cast.human('bagman', 'bagman', 'm11_bagman_chair', false, { seat: 0.46, counter: 0.72, count: true })).toBe(true);
+    expect(cast.human('ext1', 'exterminator', 'pest_n_mouth', false)).toBe(true);
+    const bag = spawns[0] as { seat?: { at: string; seat: number; counter: number; count?: boolean }; staged?: boolean };
+    expect(bag.seat).toEqual({ at: 'm11_bagman_chair', seat: 0.46, counter: 0.72, count: true });
+    expect(bag.staged).toBe(true);
+    expect((spawns[1] as { seat?: unknown }).seat).toBeUndefined();
+    expect(acts).toEqual(['cut_ext1']);
+  });
+});

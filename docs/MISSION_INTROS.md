@@ -259,6 +259,20 @@ P7-362 cut the silent establishing shot under the hatch and Ginko's "He snores t
 - *Shown (den, hatch):* Haru ties the red hachimaki round his head, grinning.
   - **Haru:** Obaa's hachimaki. For luck. I'm covered.
 
+## Chapter 2 staged, P7-358
+
+Anmol (2026-11-19): keep each new intro about 10 to 15 s. Chapter 2 is staged first to measure the cost. Each file keeps its cut lines under `cutLines` and its cut shots under `cutShots` (not played; the voice files stay). Kept lines carry `duration` = voice + 0.25 s. Lengths are as played (the cutscene clock in `intro_framing_ch2`, lines and gaps included); through the story start each is about 19 to 21 s of wall time with its first load.
+
+| Intro | Order as played | Cut | Length |
+|---|---|---|---|
+| M11 | s2 den mat: Tetsu holds up the gold banded capsule (Haru with his chain, Ginko); s4 hatch: Haru and Ginko's chain lines; s3 pachinko staff room: the bagman seated under the lamp, counting | s1 the pachinko front (the mission opens on it), s5 the drain grate eyes | 18.3 s |
+| M16 | s1 back alley at dusk: the Kujo van, two exterminators (one kneels with bait), "Koko da."; s2 hatch: Denki bursts in; s3 Tetsu names the nest; s4 the four pups asleep in their nest | Denki's "That is us!", Miso's "Go, go!" (s5) | 17.2 s |
+| M17 | s3 the ramen noren in the rain: Haru with the capsule and chain, Miso's last word; s1 under the tracks: two Dobu-kai rats on a girder, "That's him"; s2 the lieutenant's order | s4 the izakaya counter (the mission ends there). Reordered so "That's him" follows the shot of Haru | 17.1 s |
+| M18 | s1 den mat: Ginko reports, Tetsu decides; s2 the vent workshop in the heavy rain: Denki's idea, the napkin drawings; s2b Haru and Denki on the napkin | s3 the laundry line (the mission rides it) | 17.7 s |
+| M20 | s1 den mat: Tetsu and Ginko, the same route; s4 hatch: Haru in the hachimaki; s2 under the pachinko machines: a Dobu-kai rat slips away, its tail last | Ginko's "He pays for habits", s3 the storm drain's gold tooth | 16.5 s |
+
+New in the cast for these: `capsule` and `capsule_gold` props (the capsule kit with its paper band; M11's gold band), and a seated cutscene human (`do: 'human'` with `seat`, M11's bagman counting). Checked by `intro_framing_ch2` and `intro_framing_ch2_phone` (cut_framing.js `cutset=ch2intro`).
+
 ## Chapter 3: The White Cat
 
 ### M22 A Crow Wants Shiny Things (about 25 s)

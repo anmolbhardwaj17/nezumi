@@ -43,9 +43,25 @@ const CASES = [
     neg: { shot: 'CH1_end_s3', camera: { from: { at: [3.92, 0.29, 1.46], look: { at: [4.3, 0.1, 1.05] }, fov: 44 }, to: { at: [3.9, 0.285, 1.43], look: { at: [4.3, 0.1, 1.05] }, fov: 42 }, ease: 'inOut' } },
   },
 ];
+// P7-358: `cutset=ch2intro` plays the staged Chapter 2 mission intros instead (scenarios intro_framing_ch2 and _phone);
+// `cuttag=<tag>` names its stills and sheet apart (the phone run). `want` lists the rats each shot shows whole; the humans
+// (the bagman, the exterminators) are judged by eye on the sheet.
+const SETS = {
+  ch2intro: [
+    { id: 'M11_intro', want: { s2: ['haru', 'tetsu'], s4: ['haru', 'ginko'] }, neg: { shot: 'M11_intro_s4', camera: { from: { at: [3.9, 0.1, 0.5], look: { at: [3.3, 0.1, 0.9] }, fov: 40 }, to: { at: [3.9, 0.1, 0.5], look: { at: [3.3, 0.1, 0.9] }, fov: 40 }, ease: 'inOut' } } },
+    { id: 'M16_intro', want: { s2: ['denki'], s3: ['tetsu'] } },
+    { id: 'M17_intro', want: { s3: ['haru', 'miso'], s1: ['dobu_grunt', 'dobu_lieutenant'], s2: ['dobu_lieutenant'] } },
+    { id: 'M18_intro', want: { s1: ['ginko', 'tetsu'], s2: ['haru', 'denki'], s2b: ['haru', 'denki'] } },
+    // M20 s1: Ginko sits silent at the left with her tail run off behind the pillow roll, so only Tetsu (the speaker) is judged.
+    { id: 'M20_intro', want: { s1: ['tetsu'], s4: ['haru'] } },
+  ],
+};
+const SET = (location.search.match(/[?&]cutset=(\w+)/) || [])[1] || null;
+const TAG = (location.search.match(/[?&]cuttag=(\w+)/) || [])[1] || null;
+const ALL = SET && SETS[SET] ? SETS[SET] : CASES;
 // P7-222: `cutonly=<id>` in the page query runs one case (tuning), judged as usual.
 const ONLY = (location.search.match(/[?&]cutonly=(\w+)/) || [])[1] || null;
-const RUN = NEGQ ? CASES.filter((c) => c.id === NEGQ) : ONLY ? CASES.filter((c) => c.id === ONLY) : CASES;
+const RUN = NEGQ ? ALL.filter((c) => c.id === NEGQ) : ONLY ? ALL.filter((c) => c.id === ONLY) : ALL;
 const problems = [];
 const crops = {};
 const per = {};
@@ -70,10 +86,11 @@ async function play(c) {
     const tl = cs.timeline || [];
     const end = tl.length ? tl[tl.length - 1].end : null;
     const st = cs.shotT ?? 0;
+    if (end !== null) row.len = end;
     const rec = (cs.shots || []).find((x) => x.id === shot);
     if (!took.has(shot) && st >= 1.2 && !cs.waiting) {
       took.add(shot);
-      const name = `cut_framing_${c.id.toLowerCase()}_${key}`;
+      const name = `cut_framing_${c.id.toLowerCase()}_${key}${TAG ? `_${TAG}` : ''}`;
       await S.shot(name);
       names.push(name);
     }
@@ -124,12 +141,14 @@ async function play(c) {
     }
   }
   row.log = cut().shots ?? row.log;
+  // P7-358: a mission intro plays 10 to 25 s (Anmol: about 10 to 15).
+  if (SET && !(row.len >= 10 && row.len <= 25)) problems.push(`${c.id}: plays ${row.len} s, not 10 to 25 s`);
   for (const k of Object.keys(c.want)) if (!row.shots[k]?.samples) problems.push(`${c.id}: no samples in ${k}`);
   const ends = D.events().filter((e) => e.type === 'cutscene:end' && e.t >= t0 && e.data.id === c.id);
   if (!ends.length || ends[0].data.skipped) problems.push(`${c.id}: did not play to its end (${JSON.stringify(ends.map((e) => e.data))})`);
   const shotsLog = D.ui('state').cutscene.shots || [];
   for (const s of shotsLog) if (s.fallback && s.fallback !== 'none') problems.push(`${c.id}: ${s.id} camera fell back (${s.fallback})`);
-  note(`${c.id}: ${row.samples} samples, shots ${JSON.stringify(row.shots)}, not wanted ${JSON.stringify(row.other)}`);
+  note(`${c.id}: ${row.len !== undefined ? `${row.len.toFixed(1)} s, ` : ''}${row.samples} samples, shots ${JSON.stringify(row.shots)}, not wanted ${JSON.stringify(row.other)}`);
   if (NEGQ) D.ui('cutsceneCamera', { shot: c.neg.shot, camera: null });
   // The den back between cases (the cutscene's last region may be another).
   await S.waitSim(1.0);
@@ -144,11 +163,11 @@ try {
   problems.push(`stopped: ${String(e && e.message ? e.message : e)}`);
 }
 const summary = { neg: NEGQ, per, crops, problems: problems.length };
-summary.sheets = [{ name: 'sheet_cut_framing', title: 'P7-191 cutscene framing: each shot 1.2 s in', subtitle: `${problems.length} bad samples`, rows: Object.entries(stills).flatMap(([id, shots]) => Array.from({ length: Math.ceil(shots.length / 5) }, (_, k) => ({ label: k ? '' : id, shots: shots.slice(k * 5, k * 5 + 5) }))) }];
+summary.sheets = [{ name: `sheet_cut_framing${SET ? `_${SET}` : ''}${TAG ? `_${TAG}` : ''}`, title: SET ? `P7-358 ${SET} framing${TAG ? ` (${TAG})` : ''}: each shot 1.2 s in` : 'P7-191 cutscene framing: each shot 1.2 s in', subtitle: `${problems.length} bad samples`, rows: Object.entries(stills).flatMap(([id, shots]) => Array.from({ length: Math.ceil(shots.length / 5) }, (_, k) => ({ label: k ? '' : id, shots: shots.slice(k * 5, k * 5 + 5) }))) }];
 note(`crops ${JSON.stringify(crops)}`);
 for (const p of problems.slice(0, 16)) note(p);
 if (NEGQ) {
-  const c = CASES.find((x) => x.id === NEGQ);
+  const c = ALL.find((x) => x.id === NEGQ);
   const key = c ? c.neg.shot.replace(/^.*_(s\d+[a-z]?)$/, '$1') : '?';
   const caught = problems.filter((p) => p.startsWith(`${NEGQ} ${key} `));
   if (!c) return { ok: false, reason: `negative control: no case ${NEGQ}`, log, summary };

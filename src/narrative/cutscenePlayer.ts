@@ -188,7 +188,7 @@ export interface CastHost {
   remove(who: string): boolean;
   prop(id: string, kind: string | undefined, pos: Vec3Tuple, yaw: number, rot?: Vec3Tuple, scale?: number): boolean;
   hideProp(id: string): boolean;
-  human(who: string, archetype: string, anchor: string, flashlight: boolean): boolean;
+  human(who: string, archetype: string, anchor: string, flashlight: boolean, seat?: ActorAction['seat']): boolean;
   act(who: string, a: HumanActDef | null): boolean;
   /** P2-181: a prop in a cast rat's front paws (`item` null lets go), optionally pouring into a point. */
   hold?(who: string, h: HoldDef): boolean;
@@ -961,7 +961,7 @@ export class CutscenePlayer {
         return;
       }
       case 'human':
-        if (a.archetype && a.anchor) c.human(who, a.archetype, a.anchor, a.flashlight === true);
+        if (a.archetype && a.anchor) c.human(who, a.archetype, a.anchor, a.flashlight === true, a.seat);
         return;
       case 'act':
         c.act(who, a.act ?? null);

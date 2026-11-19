@@ -13,7 +13,7 @@ import { RatFace } from '../actors/rat/face/faceRig';
 import { SOCKET_NAMES } from '../actors/rat/ratModel';
 import { PUP_LOOKS } from '../actors/pup/pupEscort';
 import type { RatParams } from '../actors/rat';
-import type { CastDress, HoldDef, HumanActDef } from './cutscene';
+import type { ActorAction, CastDress, HoldDef, HumanActDef } from './cutscene';
 
 /**
  * The cast of a cutscene (P2-121, P2-035): clan rats posed at anchors or points (the shared rat model and animator, as the
@@ -544,6 +544,29 @@ export function makeCastProp(kind: string, capsules: () => CapsuleKit): CastProp
       add(new THREE.PlaneGeometry(0.11, 0.08), new THREE.MeshStandardMaterial({ color: t ? 0xffffff : 0xe4d6b4, ...(t ? { map: t, emissiveMap: t } : {}), emissive: 0x4a4436, emissiveIntensity: 0.9, roughness: 0.9, side: THREE.DoubleSide }), [0, 0.002, 0], [-Math.PI / 2, 0, 0]);
       break;
     }
+    case 'capsule':
+    case 'capsule_gold': {
+      // P7-358: a message capsule with its paper band (M04's kit, no floor glint); `capsule_gold` wears a gold band (M11's
+      // capsule for Kurosawa's money house).
+      const kit = capsules();
+      const mesh = kit.spec([0, 0, 0], 0).mesh;
+      mesh.getObjectByName('m04_capsule_glint')?.removeFromParent();
+      mesh.position.set(0, 0, 0);
+      g.add(mesh);
+      let gold: THREE.MeshStandardMaterial | null = null;
+      if (kind === 'capsule_gold') {
+        gold = std(0xe0b04a, { rough: 0.32, metal: 0.5, emissive: 0x4a3008, ei: 1 });
+        const band = mesh.children.find((c) => c instanceof THREE.Mesh && (c.geometry as THREE.CylinderGeometry).parameters?.openEnded === true);
+        if (band instanceof THREE.Mesh) band.material = gold;
+      }
+      return {
+        object: g,
+        dispose: () => {
+          g.removeFromParent();
+          gold?.dispose();
+        },
+      };
+    }
     case 'capsule_chewed': {
       // M04's message capsule with its paper band chewed off (the band is the wrapper Mori found in M09): brass and red caps.
       const kit = capsules();
@@ -570,7 +593,7 @@ export function makeCastProp(kind: string, capsules: () => CapsuleKit): CastProp
   };
 }
 
-export const CAST_PROPS = ['thimble', 'sake_cap', 'sake_stream', 'tin_lid', 'chain_coil', 'candle_stub', 'map', 'capsule_chewed', 'kujo_cage'] as const;
+export const CAST_PROPS = ['thimble', 'sake_cap', 'sake_stream', 'tin_lid', 'chain_coil', 'candle_stub', 'map', 'capsule', 'capsule_gold', 'capsule_chewed', 'kujo_cage'] as const;
 
 /** The cast of the cutscene that is playing. `world` is the region the shots are in (null: nothing can be placed). */
 export class CutsceneCast {
@@ -758,13 +781,14 @@ export class CutsceneCast {
   }
 
   /** A staged human at an anchor (a guard that never patrols: his act holds him from the first step). */
-  human(who: string, archetype: string, anchor: string, flashlight: boolean): boolean {
+  human(who: string, archetype: string, anchor: string, flashlight: boolean, seat?: ActorAction['seat']): boolean {
     const w = this.world();
     const key = who.toLowerCase();
     if (!w || !(archetype in HUMAN_VARIANTS) || this.humans.has(key)) return false;
-    const remove = w.spawnHuman({ id: `cut_${key}`, archetype: archetype as HumanVariantId, at: anchor, route: [{ anchor, wait: 600 }], staged: true, ...(flashlight ? { flashlight: true } : {}) });
+    // P7-358: a seated human (M11's bagman counting at his desk) sits on his anchor and is not held in an act.
+    const remove = w.spawnHuman({ id: `cut_${key}`, archetype: archetype as HumanVariantId, at: anchor, route: [{ anchor, wait: 600 }], staged: true, ...(flashlight ? { flashlight: true } : {}), ...(seat ? { seat: { at: anchor, ...seat } } : {}) });
     this.humans.set(key, { archetype: archetype as HumanVariantId, remove });
-    w.actHuman(`cut_${key}`, { state: 'idle' });
+    if (!seat) w.actHuman(`cut_${key}`, { state: 'idle' });
     return true;
   }
 

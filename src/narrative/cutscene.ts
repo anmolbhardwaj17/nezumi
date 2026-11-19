@@ -181,7 +181,8 @@ export interface HoldDef {
 
 /** A staged act of a cutscene human (the `GuardAct` of src/actors/ai/guard.ts, with a held prop named by its id). */
 export interface HumanActDef {
-  state: 'idle' | 'look' | 'reach' | 'peer';
+  /** P7-358: also the exterminator's `kneel` (bait work) and `spray` poses. */
+  state: 'idle' | 'look' | 'reach' | 'peer' | 'kneel' | 'spray';
   amount?: number;
   target?: { z: number; y: number };
   yaw?: number;
@@ -225,6 +226,12 @@ export interface ActorAction {
   /** `human`: the archetype and an optional flashlight. */
   archetype?: string;
   flashlight?: boolean;
+  /**
+   * P7-358 `human`: he sits on a seat at his anchor (the anchor is the floor spot under his hips, its yaw his facing) instead
+   * of standing in an act: `seat` and `counter` heights (m), the sit pose's `footZ`/`handZ`, `count` for the bagman's money
+   * counting (M11's staff desk). A seated human is not held in an act; never stage the player rat near him.
+   */
+  seat?: { seat: number; counter: number; footZ?: number; handZ?: number; count?: boolean };
   /** `act`: the staged act (null hands him back to standing). */
   act?: HumanActDef | null;
   /** `walk`: how it moves (default walk). */
