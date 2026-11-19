@@ -6,7 +6,7 @@ import testCut from '../data/cutscenes/TEST_cut.json';
 import ending4 from '../data/cutscenes/CH4_end.json';
 import { estimateSpeechSeconds } from '../audio/blip';
 import { LINE_GAP_SEC, type DialogueLine } from './dialogue';
-import { buildTimeline, CUT, cutLineSeconds, defaultMove, ease, evalPose, fadeAt, panAt, panTransform, parseCutscene, railAt, safePose, shotAt, SkipHold, validateCutscene, withoutEndCards, type CutsceneDef } from './cutscene';
+import { buildTimeline, CUT, cutLineSeconds, defaultMove, ease, evalPose, fadeAt, panAt, panTransform, parseCutscene, railAt, railU, safePose, shotAt, SkipHold, validateCutscene, withoutEndCards, type CutsceneDef } from './cutscene';
 
 const line = (id: string, text: string, extra: Partial<DialogueLine> = {}): DialogueLine => ({ id, speaker: 'ginko', text, ...extra });
 
@@ -198,5 +198,26 @@ describe('skip by holding confirm', () => {
     expect(h.update(true, 0.5)).toBe(true);
     expect(h.done).toBe(true);
     expect(h.update(true, 1)).toBe(false); // only once
+  });
+});
+
+describe('camera hold (P7-359)', () => {
+  it('railU holds at 0 for the hold, then runs 0 to 1 over the rest of the shot', () => {
+    expect(railU(1, 5.4, 0)).toBeCloseTo(1 / 5.4);
+    expect(railU(0, 5.4, 3)).toBe(0);
+    expect(railU(2.9, 5.4, 3)).toBe(0);
+    expect(railU(4.2, 5.4, 3)).toBeCloseTo(0.5);
+    expect(railU(5.4, 5.4, 3)).toBe(1);
+    expect(railU(9, 5.4, 3)).toBe(1);
+    expect(railU(1, 0, 3)).toBe(1);
+  });
+
+  it('validates a hold only on a rail and shorter than the shot', () => {
+    const base = (camera: Record<string, unknown>): CutsceneDef =>
+      ({ id: 'T', shots: [{ id: 'T_s1', duration: 4, place: { region: 'den', anchor: 'hatch' }, camera }] }) as unknown as CutsceneDef;
+    const pose = { at: [0, 0.1, 0], look: { at: [1, 0.1, 0] }, fov: 40 };
+    expect(validateCutscene(base({ from: pose, to: pose, hold: 2 })).filter((p) => p.includes('hold'))).toEqual([]);
+    expect(validateCutscene(base({ from: pose, hold: 2 })).some((p) => p.includes('hold'))).toBe(true);
+    expect(validateCutscene(base({ from: pose, to: pose, hold: 4 })).some((p) => p.includes('hold'))).toBe(true);
   });
 });

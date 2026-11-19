@@ -16,6 +16,9 @@ import { stickBegin, stickMove, stickOutput, stickTravel, touchGait, type StickS
  * hit target on a phone and the cluster grows a little on a tablet. Every edge keeps the safe area insets.
  */
 
+/** P7-359: the cutscene skip's hit area stays this far (px) below the screen's top edge. */
+export const SKIP_TOP_MARGIN = 10;
+
 export interface TouchFrame {
   /** Touch is the device in use and nothing (a menu, the rotate card) covers play. */
   show: boolean;
@@ -392,10 +395,14 @@ export function createTouchControls(parent: HTMLElement, opts: TouchControlsOpti
         const c = document.querySelector('.cut-skip')?.getBoundingClientRect();
         if (c && c.width > 0) {
           const pad = Math.max(8, (48 - c.height) / 2);
+          // P7-359: the hit area keeps SKIP_TOP_MARGIN px off the screen's top edge (a phone's prompt sits 10 px down, so
+          // the padded box rose to y -1); it grows down instead, still 48 px or more tall.
+          const top = Math.max(SKIP_TOP_MARGIN, c.top - pad);
+          const bottom = Math.max(c.bottom + pad, top + 48);
           skip.style.left = `${(c.left - pad).toFixed(1)}px`;
-          skip.style.top = `${(c.top - pad).toFixed(1)}px`;
+          skip.style.top = `${top.toFixed(1)}px`;
           skip.style.width = `${(c.width + pad * 2).toFixed(1)}px`;
-          skip.style.height = `${(c.height + pad * 2).toFixed(1)}px`;
+          skip.style.height = `${(bottom - top).toFixed(1)}px`;
         }
       }
       // The HUD moves aside (status chips under the pause button, subtitles left of the cluster) only while the play

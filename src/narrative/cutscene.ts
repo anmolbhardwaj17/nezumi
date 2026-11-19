@@ -63,6 +63,22 @@ export interface CameraMove {
    * clock (no randomness, the same every run). About 0.004 to 0.012 reads as a camera operator, more as a shake.
    */
   sway?: number;
+  /**
+   * P7-359: seconds into the shot the camera holds on `from` before the rail starts (it then eases to `to` over the rest of
+   * the shot): M01_intro s3 stays on the sleeping Haru while Tetsu speaks, then pans to the shrine.
+   */
+  hold?: number;
+}
+
+/**
+ * P7-359: how far along its rail a shot's camera is (0..1, before the ease) at `local` s into a shot of `dur` s that holds
+ * on its first pose for `hold` s.
+ */
+export function railU(local: number, dur: number, hold = 0): number {
+  if (!(dur > 0)) return 1;
+  const h = Math.min(Math.max(0, hold), dur);
+  if (dur - h <= 1e-6) return local >= dur ? 1 : 0;
+  return Math.min(1, Math.max(0, (local - h) / (dur - h)));
 }
 
 /**
@@ -181,8 +197,8 @@ export interface HoldDef {
 
 /** A staged act of a cutscene human (the `GuardAct` of src/actors/ai/guard.ts, with a held prop named by its id). */
 export interface HumanActDef {
-  /** P7-358: also the exterminator's `kneel` (bait work) and `spray` poses. */
-  state: 'idle' | 'look' | 'reach' | 'peer' | 'kneel' | 'spray';
+  /** P7-358: also the exterminator's `kneel` (bait work) and `spray` poses; P7-359 `cradle` (both forearms across the chest: M10's cook pouring sake). */
+  state: 'idle' | 'look' | 'reach' | 'peer' | 'kneel' | 'spray' | 'cradle';
   amount?: number;
   target?: { z: number; y: number };
   yaw?: number;
@@ -217,7 +233,7 @@ export interface ActorAction {
   /** `equip` on the player: also equipped in the save, so it stays on after the cutscene (owning it is a mission reward). */
   keep?: boolean;
   /**
-   * `prop`: what it is (`thimble`, `sake_cap`, `tin_lid`, `chain_coil`, `map`, `capsule`, `capsule_gold`, `capsule_chewed`, P7-358 `feather`); `hide: true` takes it away.
+   * `prop`: what it is (`thimble`, `sake_cap`, `tin_lid`, `chain_coil`, `map`, `capsule`, `capsule_gold`, `capsule_chewed`, P7-358 `feather`, `pull_tab`, P7-359 `tokkuri`, `ochoko`); `hide: true` takes it away.
    * P7-222 `carry` (player rat): what goes in the mouth (`capsule`), none empties it.
    */
   prop?: string;
@@ -226,6 +242,8 @@ export interface ActorAction {
   /** `human`: the archetype and an optional flashlight. */
   archetype?: string;
   flashlight?: boolean;
+  /** P7-359 `human`: nothing in his hands (the night cook without his mop, M10_intro). */
+  bare?: boolean;
   /**
    * P7-358 `human`: he sits on a seat at his anchor (the anchor is the floor spot under his hips, its yaw his facing) instead
    * of standing in an act: `seat` and `counter` heights (m), the sit pose's `footZ`/`handZ`, `count` for the bagman's money
@@ -482,6 +500,7 @@ export function validateCutscene(def: CutsceneDef): string[] {
       if (c.kind !== undefined && !['place', 'rule', 'name'].includes(c.kind)) out.push(`${s.id}: caption kind ${c.kind}`);
     }
     if (s.camera?.sway !== undefined && !(s.camera.sway >= 0 && s.camera.sway <= 0.03)) out.push(`${s.id}: camera sway ${s.camera.sway} is outside 0 to 0.03 m`);
+    if (s.camera?.hold !== undefined && !(s.camera.hold >= 0 && s.camera.to && s.camera.hold < (s.duration ?? 3))) out.push(`${s.id}: camera hold ${s.camera.hold} needs a rail and must end before the shot does`);
     if (s.exposure !== undefined && !(s.exposure >= 0.5 && s.exposure <= CUT_EXPOSURE_MAX)) out.push(`${s.id}: exposure ${s.exposure} is outside 0.5 to ${CUT_EXPOSURE_MAX}`);
     if (s.grade !== undefined) {
       out.push(...gradeLiftProblems(s.grade, `${s.id}: grade`));

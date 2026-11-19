@@ -1164,10 +1164,27 @@ export class RegionRuntime {
     }
     if (args === null) {
       this.cutsceneCats.reset();
+      this.removeCutSleepers();
       this.boss?.resetStage();
       // P7-181: a perched NPC crow a cutscene directed goes back to his own idles.
       for (const c of this.crows?.crows ?? []) if (c.idle?.isDirected) c.idle.direct(false);
     } else if (args['cat'] !== undefined) this.cutsceneCats.stage(args['cat'], o);
+    // P7-359: `{sleeper: {at: [x, y, z], yaw, id?}}` curls a sleeping alley cat there (the region's cat system, M05_intro's fat
+    // cat on the back alley's beer crates), taken out at the cutscene's end. Any other keys go on to the region's own staging.
+    const sl = args?.['sleeper'];
+    if (args && sl && typeof sl === 'object') {
+      const c = sl as { at?: unknown; yaw?: unknown; id?: unknown };
+      const id = typeof c.id === 'string' ? c.id : 'cut_sleeper';
+      if (Array.isArray(c.at) && c.at.length === 3 && c.at.every((n) => typeof n === 'number') && !this.cutSleepers.has(id)) {
+        const off = this.spawnCats([{ id, at: [c.at[0], c.at[1], c.at[2]] as Vec3Tuple, yaw: typeof c.yaw === 'number' ? c.yaw : 0, seed: 5 }]);
+        this.cutSleepers.set(id, off);
+      }
+      const rest: Record<string, unknown> = { ...args };
+      delete rest['sleeper'];
+      if (!Object.keys(rest).length) return;
+      this.built?.cutsceneStage?.(rest, o);
+      return;
+    }
     // P7-181: `{karasu: {face, act, side, id}}` directs a perched NPC crow (Karasu on his dish): his eye on the rat from now to the
     // cutscene's end, his body turned `face` rad on the perch, and an act (`tilt`, `ruffle`, `lean`, `look`, `preen`) at the
     // row's `t` (none on a jump past it: a skip or a start mid cutscene). Any other keys go on to the region's own staging.
@@ -1217,6 +1234,12 @@ export class RegionRuntime {
     if (!boss) return;
     if (an && (g['down'] === true || !boss.staged)) boss.stageDown([...an.pos], typeof g['yaw'] === 'number' ? g['yaw'] : an.yaw, o);
     else boss.stageMore(o);
+  }
+  /** P7-359: the sleeping cats a cutscene curled up (`cutsceneStage({sleeper})`), by id, with their removers. */
+  private readonly cutSleepers = new Map<string, () => void>();
+  private removeCutSleepers(): void {
+    for (const off of this.cutSleepers.values()) off();
+    this.cutSleepers.clear();
   }
   /** P4-035: the cats a cutscene stages (`cutsceneStage({cat})`). */
   private readonly cutsceneCats = new CutsceneCats({
@@ -3853,6 +3876,7 @@ export class RegionRuntime {
     this.guards = null;
     this.cats?.dispose();
     this.cats = null;
+    this.cutSleepers.clear();
     this.crows?.dispose();
     this.crows = null;
     this.crowKnock = null;

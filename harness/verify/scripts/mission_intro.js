@@ -7,6 +7,7 @@
 //   C  M02 from the den hub (M01 done): the story start plays M02_intro (stills s1, s2), a real Enter hold skips it at s2,
 //      M02 control at a_pipe_foot, intro_M02 saved.
 //   D  The same story start again: M02 with no intro.
+// P7-359: A asserts each M01_intro line's voice clip started (the audio log's voice:start), C the two voices of M02_intro s1.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -26,6 +27,13 @@ const uiIdle = S.uiIdle || (async () => {
 const startsSince = (w) => D.events().filter((e) => e.type === 'cutscene:start' && Number(e.w) > w).map((e) => e.data.id);
 const endsSince = (w) => D.events().filter((e) => e.type === 'cutscene:end' && Number(e.w) > w).map((e) => e.data);
 const wallMark = () => D.events().reduce((m, e) => Math.max(m, Number(e.w) || 0), 0);
+// P7-359: the voice clips the intros played (the audio log's voice:start and voice:drop, drained often: it is a ring).
+const voiceLog = [];
+const drainVoices = () => {
+  const r = D.audio('log');
+  for (const e of (r && r.events) || []) if (e.type === 'voice:start' || e.type === 'voice:drop') voiceLog.push({ type: e.type, id: e.id, line: e.line ?? null });
+};
+const voicesOf = (prefix, type = 'voice:start') => voiceLog.filter((e) => e.type === type && String(e.id).startsWith(prefix)).map((e) => e.id);
 const holdEnter = async (sec, done) => {
   await window.__realInput('keyDown', 'Enter');
   const t0 = performance.now();
@@ -66,6 +74,7 @@ const shootShots = async (id, prefix, upTo) => {
     if (rec.fallback !== 'none') throw new Error(`${t.id}: the shot fell back to ${rec.fallback}`);
     if (ui().hud.active) throw new Error(`${t.id}: the HUD is up`);
     await S.shot(`${prefix}_${t.id.replace(`${id}_`, '')}`);
+    drainVoices();
     if (t.id === upTo) return;
   }
 };
@@ -82,6 +91,7 @@ try {
   const heldA = await holdEnter(1.4, () => !cut().playing || ui().chapterCard.visible);
   note(`A: held Enter ${Math.round(heldA)} ms on CH1_intro`);
   await S.until('the Chapter 1 card', () => ui().chapterCard.visible, 6, { paused: true, wallMs: 10000 });
+  drainVoices();
   await S.until('M01_intro', () => cut().playing && cut().id === 'M01_intro', 30, { paused: true, wallMs: 60000 });
   if (ms().status === 'running') return fail('A: M01 runs under its intro');
   if (!seen().includes('intro_M01')) return fail(`A: intro_M01 is not saved as seen when it starts (${JSON.stringify(seen())})`);
@@ -91,6 +101,12 @@ try {
   await shootShots('M01_intro', 'mission_intro_m01');
   await S.until('M01 control', () => ms().status === 'running' && ms().id === 'M01' && !ui().loading.visible && !cut().playing, 40, { paused: true, wallMs: 60000 });
   await S.frames(3);
+  // P7-359: every line of M01_intro was heard: its voice clip started (none dropped).
+  drainVoices();
+  const linesA = ['vo_M01_intro_010', 'vo_M01_intro_030', 'vo_M01_intro_040'];
+  const heardA = voicesOf('vo_M01_intro_');
+  note(`A: voices started ${JSON.stringify(heardA)}, dropped ${JSON.stringify(voicesOf('vo_M01_intro_', 'voice:drop'))}`);
+  for (const id of linesA) if (!heardA.includes(id)) return fail(`A: the voice clip ${id} did not play`);
   const endA = endsSince(w0).filter((e) => e.id === 'M01_intro');
   const p = D.state().player.pos;
   const nest = D.region('anchorPos', { name: 'spawn_nest' });
@@ -125,6 +141,10 @@ try {
   await S.until('M02_intro', () => cut().playing && cut().id === 'M02_intro', 30, { paused: true, wallMs: 60000 });
   if (!seen().includes('intro_M02')) return fail('C: intro_M02 is not saved as seen');
   await shootShots('M02_intro', 'mission_intro_m02', 'M02_intro_s2');
+  // P7-359: the voices of the lines up to s2 played (Tetsu's and Haru's in s1, Miso's in s2).
+  const heardC = voicesOf('vo_M02_intro_');
+  note(`C: voices started ${JSON.stringify(heardC)}`);
+  for (const id of ['vo_M02_intro_010', 'vo_M02_intro_020']) if (!heardC.includes(id)) return fail(`C: the voice clip ${id} did not play`);
   const heldC = await holdEnter(1.4, () => !cut().playing);
   await S.until('M02 after the skip', () => ms().status === 'running' && ms().id === 'M02' && !ui().loading.visible && !cut().playing, 40, { paused: true, wallMs: 60000 });
   await S.frames(3);

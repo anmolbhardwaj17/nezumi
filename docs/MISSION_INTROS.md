@@ -56,7 +56,7 @@ P7-362 cut the silent establishing shot under the hatch and Ginko's "He snores t
 
 - *Shown (den, hatch):* Two shot at the hatch, rain light from above: Tetsu, old and still, and Ginko beside him, both looking across the den toward the nests. Their faces half in shadow. Ginko glances at Tetsu with a half smile as he speaks.
   - **Tetsu:** That one. The boy who talks in his sleep.
-- *Shown (den, spawn_nest):* Their view, long lens: Haru a small lump in the shredded receipt nest, nicked ear twitching. A slow pan carries on across the route he will run, ending on the bottle-cap shrine on its dais.
+- *Shown (den, spawn_nest):* Their view, long lens: Haru a small lump in the shredded receipt nest, nicked ear twitching. The lens holds on him for 3 s (P7-359: camera `hold`), then pans across the route he will run, ending on the bottle-cap shrine on its dais.
   - **Tetsu:** So did I. Wake him. See if his feet are quieter than his mouth.
 - *Shown (den, hatch):* Close on Ginko: the faintest half smile, then she turns toward the nests to call him.
   - **Ginko:** I will not tell him it is a test.
@@ -69,8 +69,9 @@ P7-362 cut the silent establishing shot under the hatch and Ginko's "He snores t
 
 **Bridge:** A few minutes later: the meeting Ginko promised. Haru stands in front of Tetsu for the first time, and learns the clan is hungry.
 
-- *Shown (den, tetsu_mat):* Low, from beside the mat: Tetsu on his sushi-mat tatami under the drip, tea bag haori, cloudy left eye. Haru stands far too straight in front of him; Ginko off to one side.
+- *Shown (den, tetsu_mat):* Low, from the floor in front of the mat: Tetsu on his sushi-mat tatami under the drip, tea bag haori, cloudy left eye, looking down at the boy; Ginko lies at his side, smug. (P7-359: the speaker on screen for each line, so s1 is Tetsu alone and s1b the reverse on Haru.)
   - **Tetsu:** So. Ginko says you are quiet. Ginko says nothing nice about anyone.
+- *Shown (den, tetsu_mat, s1b):* Reverse from the mat's edge: Haru, stiff, looking up at the old boss; on "I think?" his eyes slide to Ginko.
   - **Haru:** Thank you, Oyabun. I think?
 - *Shown (den, pantry):* Obaa Miso bustles into frame and swings the pantry shelf into view: one crumb, a button, a single dry noodle.
   - **Obaa Miso:** Quiet is nice. Full is nicer. My pantry has three crumbs and a button!
@@ -86,7 +87,7 @@ P7-362 cut the silent establishing shot under the hatch and Ginko's "He snores t
 
 **Bridge:** A later night, during one of Miso's suppers: the first real capsule comes down the kitchen pipe while Haru is still eating.
 
-- *Shown (den, kitchen_pipe):* Close: a brass capsule rattles down the kitchen pipe and drops onto a rag, beads of rain on its seal. Ginko's paw lifts it.
+- *Shown (den, kitchen_pipe):* Close: a brass capsule rattles down the kitchen pipe and drops onto a rag, beads of rain on its seal. Ginko sits up and lifts it in her paws (P7-359: she sits first, so the hold leaves the floor).
   - **Ginko:** It came down the kitchen pipe. Kurosawa's seal. Still warm.
 - *Shown (den, stove):* Haru at Miso's stove, a noodle hanging from his mouth, turning to look.
   - **Haru:** Warm? Who carries a message in their pocket?
@@ -112,7 +113,7 @@ P7-362 cut the silent establishing shot under the hatch and Ginko's "He snores t
 - *Shown (back_alley, denki_vent):* Cut-away, show before telling: the back alley in heavy rain, a broken vent low on the wall. Inside, a tiny LED blinks, then a spark and a puff of smoke.
   - **Denki:** Ow. Ow! Okay. That one was on purpose.
 - *Shown (shotengai, alley_mouth):* Cut-away: a street sweeper hoses the arcade tiles under the sodium lamps; the spray pushes water and litter toward the drains.
-- *Shown (back_alley, cat_crate):* The flooded alley floor; a fat cat asleep on a beer crate right on the dry route. Above it, a grey police junction box bolted to the wall, one little red light.
+- *Shown (back_alley, cat_crate):* The flooded alley floor; a fat cat asleep on a beer crate right on the dry route. Above it, a grey police junction box bolted to the wall, one little red light. (P7-359: the cat is staged with `stage: {sleeper}`; the lens sits level with the crate tops, since from the floor the crates hide it.)
   - **Ginko:** Find him. Tell him Obaa is cooking. That always works.
 
 ### M07 The Night Cook's Trap (about 18 s)
@@ -164,7 +165,7 @@ P7-362 cut the silent establishing shot under the hatch and Ginko's "He snores t
 - *Shown (den, tetsu_mat):* Ginko kneels beside Tetsu; low voices, the den asleep around them.
   - **Ginko:** He is close, Oyabun. Closer every week.
   - **Tetsu:** Then the clan needs sworn paws. Not borrowed ones.
-- *Shown (ramen_kitchen, counter_edge):* Cut-away above: the night cook alone at the counter after close, pouring sake into a small cup; the bottle catches the light.
+- *Shown (ramen_kitchen, counter_edge):* Cut-away above: the night cook alone at the counter after close, his mop put away, a white sake flask held to his chest; the bottle catches the light and the pour is heard. (P7-359: `tokkuri` prop in his right hand, `bare` cook in the `cradle` act at `m10_intro_cook`.)
 - *Shown (den, stove):* Miso spins round at her stove, flour flying.
   - **Obaa Miso:** A ceremony? Tonight? I have no rice ready!
   - **Obaa Miso:** I have rice ready. I always have rice ready.

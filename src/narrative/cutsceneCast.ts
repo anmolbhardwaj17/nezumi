@@ -604,6 +604,24 @@ export function makeCastProp(kind: string, capsules: () => CapsuleKit): CastProp
       add(new THREE.CylinderGeometry(0.0014, 0.0014, 0.0004, 10), std(0x7a7e86, { rough: 0.4, metal: 0.5 }), [-0.0044, 0.0012, 0]);
       break;
     }
+    case 'tokkuri': {
+      // P7-359 (M10_intro): the night cook's sake flask at human scale (13 cm): white glaze, a narrow neck, two blue bands
+      // (M10's own flask on the counter). Origin at its foot, up +y; a little emissive so the glaze catches the hood lamp.
+      const prof: Array<[number, number]> = [[0.0001, 0], [0.032, 0], [0.04, 0.02], [0.042, 0.055], [0.036, 0.085], [0.016, 0.105], [0.012, 0.118], [0.015, 0.128], [0.012, 0.13], [0.0001, 0.13]];
+      add(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 20), std(0xe6e0d2, { rough: 0.22, metal: 0, emissive: 0x2a2822 }));
+      const blue = std(0x2c4a7a, { rough: 0.3, emissive: 0x08101e });
+      add(new THREE.TorusGeometry(0.0412, 0.0016, 4, 22), blue, [0, 0.06, 0], [Math.PI / 2, 0, 0]);
+      add(new THREE.TorusGeometry(0.0392, 0.0012, 4, 22), blue, [0, 0.071, 0], [Math.PI / 2, 0, 0]);
+      break;
+    }
+    case 'ochoko': {
+      // P7-359 (M10_intro): the cook's small sake cup (5 cm across): white glaze, a blue ring inside the rim, sake in it.
+      const prof: Array<[number, number]> = [[0.0001, 0], [0.017, 0], [0.019, 0.004], [0.025, 0.026], [0.026, 0.03], [0.023, 0.03], [0.021, 0.026], [0.015, 0.006], [0.0001, 0.006]];
+      add(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 18), std(0xe9e5dc, { rough: 0.22, emissive: 0x2a2822, side: THREE.DoubleSide }));
+      add(new THREE.TorusGeometry(0.0215, 0.0009, 4, 18), std(0x2c4a7a, { rough: 0.3 }), [0, 0.0265, 0], [Math.PI / 2, 0, 0]);
+      add(new THREE.CircleGeometry(0.0205, 16), std(0xe0d098, { rough: 0.06, emissive: 0x4a3a18, ei: 0.8 }), [0, 0.022, 0], [-Math.PI / 2, 0, 0]);
+      break;
+    }
     case 'kujo_cage': {
       // P6-012 (M41_caught): the Kujo field cage Tetsu is caught in (src/world/raid/kujoCage.ts), door end along the facing.
       g.add(buildKujoCageMesh());
@@ -621,7 +639,7 @@ export function makeCastProp(kind: string, capsules: () => CapsuleKit): CastProp
   };
 }
 
-export const CAST_PROPS = ['thimble', 'sake_cap', 'sake_stream', 'tin_lid', 'chain_coil', 'candle_stub', 'map', 'capsule', 'capsule_gold', 'capsule_chewed', 'kujo_cage', 'feather', 'pull_tab'] as const;
+export const CAST_PROPS = ['thimble', 'sake_cap', 'sake_stream', 'tin_lid', 'chain_coil', 'candle_stub', 'map', 'capsule', 'capsule_gold', 'capsule_chewed', 'kujo_cage', 'feather', 'pull_tab', 'tokkuri', 'ochoko'] as const;
 
 /** The cast of the cutscene that is playing. `world` is the region the shots are in (null: nothing can be placed). */
 export class CutsceneCast {
@@ -809,12 +827,13 @@ export class CutsceneCast {
   }
 
   /** A staged human at an anchor (a guard that never patrols: his act holds him from the first step). */
-  human(who: string, archetype: string, anchor: string, flashlight: boolean, seat?: ActorAction['seat']): boolean {
+  human(who: string, archetype: string, anchor: string, flashlight: boolean, seat?: ActorAction['seat'], bare = false): boolean {
     const w = this.world();
     const key = who.toLowerCase();
     if (!w || !(archetype in HUMAN_VARIANTS) || this.humans.has(key)) return false;
-    // P7-358: a seated human (M11's bagman counting at his desk) sits on his anchor and is not held in an act.
-    const remove = w.spawnHuman({ id: `cut_${key}`, archetype: archetype as HumanVariantId, at: anchor, route: [{ anchor, wait: 600 }], staged: true, ...(flashlight ? { flashlight: true } : {}), ...(seat ? { seat: { at: anchor, ...seat } } : {}) });
+    // P7-358: a seated human (M11's bagman counting at his desk) sits on his anchor and is not held in an act. P7-359 `bare`:
+    // nothing in his hands (M10_intro's cook without his mop, pouring sake).
+    const remove = w.spawnHuman({ id: `cut_${key}`, archetype: archetype as HumanVariantId, at: anchor, route: [{ anchor, wait: 600 }], staged: true, ...(flashlight ? { flashlight: true } : {}), ...(seat ? { seat: { at: anchor, ...seat } } : {}), ...(bare ? { bareHands: true } : {}) });
     this.humans.set(key, { archetype: archetype as HumanVariantId, remove });
     if (!seat) w.actHuman(`cut_${key}`, { state: 'idle' });
     return true;

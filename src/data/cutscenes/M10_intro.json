@@ -289,11 +289,11 @@
         "region": "ramen_kitchen",
         "anchor": "counter_edge"
       },
-      "framing": "Cut-away above: the night cook alone at the counter after close, pouring sake into a small cup; the bottle catches the light.",
+      "framing": "Cut-away above, rat height: the night cook alone after close, his mop put away, a white sake flask held to his chest under the hood lamp; the pour is heard.",
       "onScreen": [
         "night_cook"
       ],
-      "duration": 3.0,
+      "duration": 3,
       "camera": {
         "from": {
           "at": [
@@ -305,7 +305,7 @@
             "at": [
               1.35,
               0.95,
-              -1.0
+              -1
             ]
           },
           "fov": 54
@@ -320,7 +320,7 @@
             "at": [
               1.35,
               0.9,
-              -1.0
+              -1
             ]
           },
           "fov": 50
@@ -338,15 +338,39 @@
           "who": "cook",
           "do": "human",
           "archetype": "night_cook",
-          "anchor": "m10_cook_seat"
+          "anchor": "m10_intro_cook",
+          "bare": true
+        },
+        {
+          "who": "flask",
+          "do": "prop",
+          "prop": "tokkuri",
+          "at": [
+            1.2,
+            0,
+            -1.4
+          ],
+          "yaw": 0
         },
         {
           "who": "cook",
           "do": "act",
           "act": {
-            "state": "look",
-            "amount": 0.5,
-            "yaw": -0.6
+            "state": "cradle",
+            "hold": {
+              "side": "R",
+              "prop": "flask",
+              "pos": [
+                0,
+                -0.06,
+                -0.06
+              ],
+              "rot": [
+                1.5708,
+                0,
+                0
+              ]
+            }
           }
         },
         {
@@ -355,7 +379,7 @@
           "sound": "sfx_sake_pour",
           "at": [
             1.2,
-            1.0,
+            1,
             -1.4
           ],
           "t": 0.4,

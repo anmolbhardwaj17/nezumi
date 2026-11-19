@@ -22,6 +22,7 @@ import {
   swayAt,
   pushBack,
   railAt,
+  railU,
   safePose,
   shotAt,
   SkipHold,
@@ -188,7 +189,7 @@ export interface CastHost {
   remove(who: string): boolean;
   prop(id: string, kind: string | undefined, pos: Vec3Tuple, yaw: number, rot?: Vec3Tuple, scale?: number): boolean;
   hideProp(id: string): boolean;
-  human(who: string, archetype: string, anchor: string, flashlight: boolean, seat?: ActorAction['seat']): boolean;
+  human(who: string, archetype: string, anchor: string, flashlight: boolean, seat?: ActorAction['seat'], bare?: boolean): boolean;
   act(who: string, a: HumanActDef | null): boolean;
   /** P2-181: a prop in a cast rat's front paws (`item` null lets go), optionally pouring into a point. */
   hold?(who: string, h: HoldDef): boolean;
@@ -584,7 +585,8 @@ export class CutscenePlayer {
       // P2-121: a hand over shot eases its subtitle tilt out after its last line, so it ends on the camera play starts with.
       const last = lines[lines.length - 1];
       const k = cur.def.handover && last ? 1 - Math.min(1, Math.max(0, (t - last.end) / HANDOVER_EASE)) : 1;
-      let pose = railAt(cur.from, cur.to, u, cur.def.camera?.ease);
+      const ur = cur.def.camera?.hold && ts ? railU(local, ts.end - ts.start, cur.def.camera.hold) : u;
+      let pose = railAt(cur.from, cur.to, ur, cur.def.camera?.ease);
       // P7-222: a hand held drift (never on a hand over: its last frame is the game camera's).
       const amp = cur.def.handover ? 0 : (cur.def.camera?.sway ?? 0);
       if (amp > 0) {
@@ -961,7 +963,7 @@ export class CutscenePlayer {
         return;
       }
       case 'human':
-        if (a.archetype && a.anchor) c.human(who, a.archetype, a.anchor, a.flashlight === true, a.seat);
+        if (a.archetype && a.anchor) c.human(who, a.archetype, a.anchor, a.flashlight === true, a.seat, a.bare === true);
         return;
       case 'act':
         c.act(who, a.act ?? null);

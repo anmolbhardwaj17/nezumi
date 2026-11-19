@@ -1,7 +1,8 @@
 // P7-354: a mission intro on a phone (touch page, 844 x 390) with intros=1. M02 from the den hub (M01 done): its story start
 // plays M02_intro, stills of s1 to s3 at phone size (mission_intro_phone_<s>: letterbox, subtitle, camera clear, the touch
 // skip button laid over the cutscene's "Hold to skip" prompt), then a real finger held on that button skips it (cutscene:end
-// skipped) and M02 has control; intro_M02 is saved seen.
+// skipped) and M02 has control; intro_M02 is saved seen. P7-359: the button sits 8 px or more below the top edge, 44 px or
+// more each way, over its prompt (still mission_intro_phone_skip, the finger down).
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -22,6 +23,22 @@ try {
   D.ui('den', { save: { completed: ['M01'], eventsSeen: ['den_miso_runner', 'intro_M01'], cardsSeen: ['ch1_start'] } });
   await D.ui('den', { enter: true });
   await S.until('the den hub', () => D.ui('den').active && ui().screen === 'play' && !ui().loading.visible, 30, { paused: true, wallMs: 60000 });
+  // P7-359: the page's first touch offers full screen (in play that touch is on the title). Tap once and answer Not now, as a
+  // player would, so the card is not up over the skip prompt later.
+  const tap = async (x, y) => {
+    await window.__realInput('touchStart', 1, x, y);
+    await new Promise((res) => setTimeout(res, 60));
+    await window.__realInput('touchEnd', 1);
+  };
+  await tap(Math.round(innerWidth * 0.75), Math.round(innerHeight * 0.5));
+  await new Promise((res) => setTimeout(res, 300));
+  const no = document.querySelector('.fs-offer:not([hidden]) .fs-offer-no');
+  if (no) {
+    const b = no.getBoundingClientRect();
+    await tap(b.left + b.width / 2, b.top + b.height / 2);
+    await new Promise((res) => setTimeout(res, 200));
+  }
+  note(`full screen offer ${no ? 'answered Not now' : 'not shown'}, now ${document.querySelector('.fs-offer:not([hidden])') ? 'up' : 'gone'}`);
   const w0 = wallMark();
   await D.startMission('M02', { story: true });
   await S.until('M02_intro', () => cut().playing && cut().id === 'M02_intro', 30, { paused: true, wallMs: 60000 });
@@ -44,11 +61,20 @@ try {
   const r = btn ? btn.getBoundingClientRect() : null;
   note(`skip button ${r ? [r.left, r.top, r.width, r.height].map(Math.round).join(',') : 'none'}`);
   if (!r || r.width < 30 || r.height < 30) return fail('no touch skip button over the cutscene');
+  // P7-359: the button keeps 8 px or more off the top edge (it sat at y -1), at least a 44 px target, and still covers the prompt.
+  const pr = document.querySelector('.cut-skip')?.getBoundingClientRect();
+  note(`skip prompt ${pr ? [pr.left, pr.top, pr.width, pr.height].map(Math.round).join(',') : 'none'}`);
+  if (r.top < 8) return fail(`the skip button sits ${r.top.toFixed(1)} px from the top (wants 8 or more)`);
+  if (r.height < 44 || r.width < 44) return fail(`the skip button is ${Math.round(r.width)} x ${Math.round(r.height)} px (wants 44 or more)`);
+  if (pr && (pr.left < r.left || pr.right > r.right || pr.top < r.top || pr.bottom > r.bottom)) return fail('the skip button does not cover its prompt');
   const x = r.left + r.width / 2;
   const y = r.top + r.height / 2;
   await window.__realInput('touchStart', 1, x, y);
   const t0 = performance.now();
   try {
+    // The finger down: the button shows its pressed tint, the still shows where it sits.
+    await new Promise((res) => setTimeout(res, 200));
+    await S.shot('mission_intro_phone_skip');
     await S.until('the touch skip', () => !cut().playing, 6, { paused: true, wallMs: 8000 });
   } finally {
     await window.__realInput('touchEnd', 1);

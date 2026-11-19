@@ -113,3 +113,34 @@ describe('Chapter 4 intro cast (P7-358)', () => {
     cast.clear();
   });
 });
+
+describe('Chapter 1 intro polish cast (P7-359)', () => {
+  it("places the cook's sake flask (13 cm, white with blue bands) and his small cup", () => {
+    const { w } = world();
+    const cast = new CutsceneCast(() => w);
+    expect(cast.prop('flask', 'tokkuri', [0, 0, 0], 0)).toBe(true);
+    expect(cast.prop('cup', 'ochoko', [0.1, 0, 0], 0)).toBe(true);
+    const f = cast.propObject('flask');
+    const c = cast.propObject('cup');
+    expect(f && c).toBeTruthy();
+    if (!f || !c) return;
+    const fb = new THREE.Box3().setFromObject(f);
+    expect(fb.max.y - fb.min.y).toBeCloseTo(0.13, 2);
+    expect(fb.max.x - fb.min.x).toBeGreaterThan(0.07);
+    expect(fb.max.x - fb.min.x).toBeLessThan(0.1);
+    const blues = f.children.filter((m) => m instanceof THREE.Mesh && (m.material as THREE.MeshStandardMaterial).color.getHex() === 0x2c4a7a);
+    expect(blues.length).toBe(2);
+    const cb = new THREE.Box3().setFromObject(c);
+    expect(cb.max.y - cb.min.y).toBeCloseTo(0.03, 2);
+    cast.clear();
+  });
+
+  it('a bare handed human spawns without his mop', () => {
+    const { spawns, w } = world();
+    const cast = new CutsceneCast(() => w);
+    expect(cast.human('cook', 'night_cook', 'm10_intro_cook', false, undefined, true)).toBe(true);
+    expect(cast.human('cook2', 'night_cook', 'mop_bucket', false)).toBe(true);
+    expect((spawns[0] as { bareHands?: boolean }).bareHands).toBe(true);
+    expect((spawns[1] as { bareHands?: boolean }).bareHands).toBeUndefined();
+  });
+});
