@@ -3041,3 +3041,12 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-20 01:32 [P7-366] added: Chapter 3 intro polish: M22 s3 colourless dawn sky and flat crow silhouette, M26 s2 Ginko stretched lean pose, M24 s4 flat sepia door, M28 s5 no flashback cue, M23 s4 Shiro could sit on the fox plinth
 - 2026-11-20 02:28 [P7-367] added: Consolidate harness/state/knowledge/cutscenes-and-outros.md (about 14 KB, over the 12 KB cap) after P7-358
 - 2026-11-20 02:34 [P7-368] added: Chapter 4 intro polish: Gonzo larger than a normal rat in M33 s2 and M40 s1, M35 s4 keypad glow with lockers or camera light, M38 s1 envoy brighter or candle glare moved, vary the M31/M33/M35 s1 openings, trim M31 and M35 toward 15 s
+- 2026-11-20 04:03 [P7-305] unblocked: Anmol 2026-11-20 asked for the next 5 after P7-359; this is #1. New approach for attempt 4: a fixed hand-placed close street-level camera (no auto framing or scoring), narrow scope.
+- 2026-11-20 04:03 [P7-305] moved P7 -> P7, priority 3
+- 2026-11-20 04:03 [P7-167] moved P7 -> P7, priority 3
+- 2026-11-20 04:03 [P7-339] moved P7 -> P7, priority 3
+- 2026-11-20 04:03 [P7-197] moved P7 -> P7, priority 3
+- 2026-11-20 04:03 [P7-199] moved P7 -> P7, priority 3
+- 2026-11-20 04:03 order set: P7-359, P7-305, P7-167, P7-339, P7-197, P7-199
+- 2026-11-20 04:04 [P7-359] moved P7 -> P7, priority 2
+- 2026-11-20 04:04 [P7-305] moved P7 -> P7, priority 2
