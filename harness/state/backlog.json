@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-18T23:51:52.893Z",
+  "updated": "2026-11-19T08:14:41.125Z",
   "phases": [
     {
       "id": "P0",
@@ -23482,6 +23482,24 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-18T23:51:52.892Z"
+    },
+    {
+      "id": "P7-360",
+      "phase": "P7",
+      "title": "Phone and tablet: loading screen card (chapter, title, tip) still too big (Anmol)",
+      "desc": "Anmol 2026-11-19 on his phone over the tunnel: the loading screen box with the chapter kicker, the region or chapter title (e.g. Gutter Born) and the Tip is still too big on mobile. Cause: P7-335 scaled the HUD, chapter cards and captions with --hud-k but never the loading card (.loading-caption in src/ui/styles.css: title min 30px, tip min 18px, 620px wide, 20 to 24px padding; the phone rule only makes it full width), and no loading scenario runs at a phone or tablet viewport, so every check passed on desktop only. Fix: scale the loading card, its title, tip label and text, rule, logo and progress bar with --hud-k on phone and tablet (phone landscape matters most: 390 px tall), tuck it into the bottom left, cap its height. Add phone and tablet viewports (390x844, 844x390, 820x1180, 1180x820) to loading_chapter_shots or a new loading_mobile scenario with a coverage number from element rects. Desktop unchanged. MODEL: Sonnet.",
+      "accept": [
+        "loading card on phone covers at most about 25 percent of the screen in landscape and portrait, tablet about 20 percent, text still readable (tip at least 13 px on phone), no clipping or overflow; shots at 390x844, 844x390, 820x1180, 1180x820 read by the verifier; desktop shot unchanged; the new mobile loading scenario in quick; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-19T08:05:14.112Z",
+      "started": "2026-11-19T08:14:41.124Z"
     }
   ]
 }

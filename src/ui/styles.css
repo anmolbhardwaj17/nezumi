@@ -1592,3 +1592,31 @@ body.touch-mode .subtitle-box { left: auto; transform: none; right: calc(env(saf
   body.touch-mode .hud-fight { scale: var(--hud-k); transform-origin: right top; }
   body.touch-mode .hud-fight-sub { display: none; }
 }
+
+/* ---------- P7-360: the loading card on phones and tablets ----------
+   Anmol, on his phone: the card with the chapter, the title and the Tip was still too big (P7-335 scaled the HUD, the cards and
+   the captions, never this card). Same media lists as --hud-k. Tablet: a 480 px card (about 10% of the window). Phone: a card
+   400 px wide at most in the lower left (about 17% of a phone on its side, 23% of one upright), the tip 14 px. Desktop (1024
+   px and up with a mouse) keeps the rules above. loading_mobile_* measure it. */
+@media (pointer: coarse) and (max-width: 1599px), (max-width: 1023px) {
+  .loading-caption { left: max(16px, env(safe-area-inset-left)); right: auto; width: min(480px, calc(100vw - 32px)); bottom: max(16px, env(safe-area-inset-bottom)); gap: 8px; padding: 14px 18px 16px; }
+  .loading-caption .ink-kicker { font-size: 15px; letter-spacing: 0.22em; gap: 10px; }
+  .loading-caption .ink-title { font-size: 34px; }
+  .loading-caption .ink-rule { width: 96px; }
+  .loading-tip { gap: 4px; }
+  .loading-tip-label { font-size: 12px; letter-spacing: 0.26em; }
+  .loading-tip-text { font-size: 17px; line-height: 1.35; }
+  .loading-screen .ink-logo { width: 190px; }
+}
+@media (max-width: 640px), (max-height: 500px) {
+  .loading-caption { left: max(16px, env(safe-area-inset-left)); right: auto; width: min(400px, calc(100vw - 32px)); bottom: max(14px, env(safe-area-inset-bottom)); gap: 6px; padding: 10px 14px 12px; }
+  .loading-caption::before, .loading-caption::after { width: 10px; height: 10px; }
+  .loading-caption .ink-kicker { font-size: 12px; letter-spacing: 0.16em; gap: 8px; row-gap: 2px; }
+  .loading-caption .ink-title { font-size: 24px; }
+  .loading-caption .ink-rule { width: 64px; }
+  .loading-tip { gap: 3px; }
+  .loading-tip-label { font-size: 11px; letter-spacing: 0.22em; }
+  .loading-tip-text { font-size: 14px; line-height: 1.32; }
+  .loading-screen .ink-logo { width: 130px; }
+  .loading-progress-label { font-size: 12px; }
+}

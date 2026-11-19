@@ -494,7 +494,7 @@
 
     { "path": "src/ui/hud/hud.ts", "scenarios": ["hud_coverage_phone", "hud_lent_gadget", "optional_row", "step_clarity", "hud_label_centering", "hud_off_rat", "hud_eyes", "ui_prompts", "tail_lab"] },
     { "path": "src/ui/hud/", "scenarios": ["step_clarity", "hud_label_centering", "hud_off_rat", "hud_eyes", "ui_hud_den", "ui_prompts", "fight_feedback"] },
-    { "path": "src/ui/styles.css", "scenarios": ["hud_coverage_phone", "hud_coverage_tablet", "mouse_look_real_negative", "hud_label_centering", "step_clarity", "ui_prompts", "ui_hud_den", "ui_mobile", "hud_off_rat", "title_keyart", "ui_p7_013", "ui_menus"] },
+    { "path": "src/ui/styles.css", "scenarios": ["hud_coverage_phone", "hud_coverage_tablet", "mouse_look_real_negative", "hud_label_centering", "step_clarity", "ui_prompts", "ui_hud_den", "ui_mobile", "hud_off_rat", "title_keyart", "ui_p7_013", "ui_menus", "loading_mobile_phone_landscape", "loading_mobile_tablet_landscape"] },
     { "path": "src/ui/menu/resultsScreen.ts", "scenarios": ["results_celebrate", "results_celebrate_phone", "results_next", "core_next"] },
     { "path": "src/ui/menu/resultsSequence.ts", "scenarios": ["results_celebrate"] },
     { "path": "src/ui/menu/haruPreview.ts", "scenarios": ["results_celebrate"] },
@@ -505,7 +505,7 @@
     { "path": "src/ui/cooking/", "scenarios": ["cooking_keyboard", "cooking_bot", "cooking_shots", "den_cook"] },
     { "path": "src/ui/loading/frameTruth.ts", "scenarios": ["p7_249_load_frames"] },
     { "path": "harness/bin/loadframes.mjs", "scenarios": ["p7_249_load_frames"] },
-    { "path": "src/ui/loading/", "scenarios": ["p7_249_load_frames", "loading_screen", "loading_fast", "loading_shots", "loading_chapter_shots", "loading_m01_m02", "chapter_card", "results_next", "load_watchdog", "reload_after_complete", "mission_chain"] },
+    { "path": "src/ui/loading/", "scenarios": ["p7_249_load_frames", "loading_mobile_phone_landscape", "loading_mobile_phone_portrait", "loading_mobile_tablet_portrait", "loading_mobile_tablet_landscape", "loading_screen", "loading_fast", "loading_shots", "loading_chapter_shots", "loading_m01_m02", "chapter_card", "results_next", "load_watchdog", "reload_after_complete", "mission_chain"] },
     { "path": "src/ui/dialogue/", "scenarios": ["hud_eyes", "m01_subtitles", "portrait_first_bark"] },
     { "path": "src/ui/cutscene/", "scenarios": ["cutscene_test"] },
     { "path": "src/ui/glyphs/", "scenarios": ["ui_prompts", "ui_gamepad", "den_shop_gamepad"] },
