@@ -55,6 +55,17 @@ const SETS = {
     // M20 s1: Ginko sits silent at the left with her tail run off behind the pillow roll, so only Tetsu (the speaker) is judged.
     { id: 'M20_intro', want: { s1: ['tetsu'], s4: ['haru'] } },
   ],
+  // P7-358 Chapter 3 (scenarios intro_framing_ch3 and _phone). The crow, the priest, Mori and Shiro are judged by eye on the
+  // sheet. M26 s2: Ginko sits at the left with her tail off the frame, so only Tetsu is judged there.
+  ch3intro: [
+    { id: 'M22_intro', want: { s1: ['haru', 'tetsu'], s2: ['ginko', 'haru'] } },
+    { id: 'M23_intro', want: { s3: ['haru', 'ginko'] } },
+    { id: 'M24_intro', want: { s1: ['haru'], s2: ['haru', 'tetsu'] }, neg: { shot: 'M24_intro_s1', camera: { from: { at: [3.9, 0.1, 0.5], look: { at: [3.3, 0.1, 0.9] }, fov: 40 }, to: { at: [3.9, 0.1, 0.5], look: { at: [3.3, 0.1, 0.9] }, fov: 40 }, ease: 'inOut' } } },
+    { id: 'M26_intro', want: { s2: ['tetsu'], s3: ['ginko', 'haru'] } },
+    { id: 'M27_intro', want: { s1: ['ginko'], s3: ['ginko', 'haru'] } },
+    { id: 'M28_intro', want: { s2: ['haru', 'tetsu'], s4: ['tetsu'] } },
+    { id: 'M30_intro', want: { s1: ['haru', 'kobu'], s2: ['ginko', 'haru'] } },
+  ],
 };
 const SET = (location.search.match(/[?&]cutset=(\w+)/) || [])[1] || null;
 const TAG = (location.search.match(/[?&]cuttag=(\w+)/) || [])[1] || null;

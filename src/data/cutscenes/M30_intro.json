@@ -3,7 +3,7 @@
   "mission": "M30",
   "kind": "intro",
   "title": "White on the Rooftops",
-  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "note": "P7-353 wrote it; P7-358 staged it (Anmol: keep intros about 10 to 15 s): Kobu creeps over to Haru's nest, is the white cat bad or sad; Ginko at the hatch with Karasu's black feather tied with red thread; across the roofs the white cat sits on the billboard catwalk in the red glow. Ginko's \"Rooftops. Tonight.\" and Karasu in his dish (the mission opens there) are cut.",
   "follows": "M28_flood (the dogcatcher takes the kitten; Tetsu: \"I chose my own... I heard his bell. Then I did not.\"). M29 is a held back side job.",
   "bridge": "The night after the story. The den is quiet and nobody sleeps well. Then a message comes down from the roofs.",
   "premise": "Karasu has news worth more than shiny things, and the white cat is out in the rain.",
@@ -17,32 +17,40 @@
   "freeRegions": false,
   "fadeIn": 0.6,
   "fadeOut": 0.6,
-  "estSeconds": 21.5,
+  "estSeconds": 16.3,
   "lines": [
     {
       "id": "vo_M30_intro_010",
       "speaker": "kobu",
       "text": "Haru... is the white cat bad? Or just sad?",
-      "direction": "small, sleepy"
+      "direction": "small, sleepy",
+      "duration": 5.16
     },
     {
       "id": "vo_M30_intro_020",
       "speaker": "haru",
       "text": "I don't know yet, Kobu. Maybe both.",
-      "direction": "gentle"
+      "direction": "gentle",
+      "duration": 2.84
     },
     {
       "id": "vo_M30_intro_030",
       "speaker": "ginko",
       "text": "Karasu left this at the hatch. A crow does not come down for nothing.",
-      "direction": "cool"
-    },
+      "direction": "cool",
+      "duration": 4.53
+    }
+  ],
+  "cutLines": [
     {
       "id": "vo_M30_intro_040",
       "speaker": "ginko",
       "text": "Rooftops. Tonight. Bring your fastest feet.",
       "direction": "dry"
     }
+  ],
+  "cutShots": [
+    "M30_intro_s3"
   ],
   "shots": [
     {
@@ -56,10 +64,95 @@
         "kobu",
         "haru"
       ],
-      "duration": 7.8,
+      "duration": 8.6,
       "lines": [
         "vo_M30_intro_010",
         "vo_M30_intro_020"
+      ],
+      "lineDelay": 0.2,
+      "camera": {
+        "from": {
+          "at": [
+            -2.15,
+            0.12,
+            0.25
+          ],
+          "look": {
+            "at": [
+              -2.2,
+              0.06,
+              0.92
+            ]
+          },
+          "fov": 46
+        },
+        "to": {
+          "at": [
+            -2.14,
+            0.12,
+            0.29
+          ],
+          "look": {
+            "at": [
+              -2.2,
+              0.06,
+              0.92
+            ]
+          },
+          "fov": 44
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "spawn_nest"
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "sad"
+        },
+        {
+          "who": "kobu",
+          "do": "place",
+          "at": [
+            -2.36,
+            0,
+            0.8
+          ],
+          "yaw": 0.64
+        },
+        {
+          "who": "kobu",
+          "do": "face",
+          "face": "sad"
+        },
+        {
+          "who": "kobu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -2.22,
+              0.08,
+              1
+            ]
+          }
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "t": 0.8,
+          "target": {
+            "at": [
+              -2.36,
+              0.08,
+              0.8
+            ]
+          }
+        }
       ]
     },
     {
@@ -68,28 +161,139 @@
         "region": "den",
         "anchor": "hatch"
       },
-      "framing": "Ginko at the hatch holding a black feather tied with red thread.",
+      "framing": "Ginko at the hatch with a black feather tied with red thread; Haru with her.",
       "onScreen": [
         "ginko",
         "haru"
       ],
-      "duration": 9.3,
+      "duration": 4.9,
       "lines": [
-        "vo_M30_intro_030",
-        "vo_M30_intro_040"
-      ]
-    },
-    {
-      "id": "M30_intro_s3",
-      "place": {
-        "region": "rooftops",
-        "anchor": "karasu_nest"
-      },
-      "framing": "Establishing, heavy rain: Karasu hunched in his dish, watching the ladder.",
-      "onScreen": [
-        "karasu"
+        "vo_M30_intro_030"
       ],
-      "duration": 2.2
+      "lineDelay": 0.2,
+      "camera": {
+        "from": {
+          "at": [
+            3.8,
+            0.1,
+            0.1
+          ],
+          "look": {
+            "at": [
+              4.43,
+              0.07,
+              -0.15
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            3.82,
+            0.1,
+            0.09
+          ],
+          "look": {
+            "at": [
+              4.43,
+              0.07,
+              -0.15
+            ]
+          },
+          "fov": 48
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "kobu",
+          "do": "remove"
+        },
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "cast_hatch"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              4.35,
+              0.12,
+              -0.32
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            4.35,
+            0,
+            -0.32
+          ],
+          "yaw": 0.33
+        },
+        {
+          "who": "ginko",
+          "do": "pose",
+          "state": "sit"
+        },
+        {
+          "who": "feather",
+          "do": "prop",
+          "prop": "feather",
+          "at": [
+            4.35,
+            0.1,
+            -0.25
+          ],
+          "yaw": 0,
+          "scale": 1.3
+        },
+        {
+          "who": "ginko",
+          "do": "hold",
+          "hold": {
+            "item": "feather",
+            "offset": [
+              0,
+              -0.004,
+              0.006
+            ],
+            "rot": [
+              1.771,
+              0,
+              1.571
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              4.45,
+              0.14,
+              -0.05
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "t": 2.2,
+          "target": {
+            "at": [
+              4.5,
+              0.1,
+              0.12
+            ]
+          }
+        }
+      ]
     },
     {
       "id": "M30_intro_s4",
@@ -97,11 +301,68 @@
         "region": "rooftops",
         "anchor": "billboard_catwalk"
       },
-      "framing": "Across the gap, the giant neon sign. On its catwalk, a white cat sits perfectly still in the red glow, rain running off him.",
+      "framing": "Across the gap, the giant neon sign. On its catwalk the white cat sits perfectly still in the red glow, rain running off him.",
       "onScreen": [
         "shiro"
       ],
-      "duration": 2.2
+      "duration": 2.8,
+      "lift": false,
+      "camera": {
+        "from": {
+          "at": [
+            33.7,
+            2.86,
+            1.72
+          ],
+          "look": {
+            "at": [
+              35.8,
+              2.8,
+              1.9
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            33.8,
+            2.85,
+            1.73
+          ],
+          "look": {
+            "at": [
+              35.8,
+              2.8,
+              1.9
+            ]
+          },
+          "fov": 46
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "ladder_top"
+        },
+        {
+          "who": "shiro",
+          "do": "stage",
+          "stage": {
+            "cat": {
+              "at": "m30_bay",
+              "yaw": -1.9,
+              "head": {
+                "yaw": 0.2,
+                "pitch": 0.1
+              }
+            }
+          }
+        }
+      ]
     }
-  ]
+  ],
+  "staged": "full"
 }

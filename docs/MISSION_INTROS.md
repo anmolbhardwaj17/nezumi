@@ -273,6 +273,22 @@ Anmol (2026-11-19): keep each new intro about 10 to 15 s. Chapter 2 is staged fi
 
 New in the cast for these: `capsule` and `capsule_gold` props (the capsule kit with its paper band; M11's gold band), and a seated cutscene human (`do: 'human'` with `seat`, M11's bagman counting). Checked by `intro_framing_ch2` and `intro_framing_ch2_phone` (cut_framing.js `cutset=ch2intro`).
 
+## Chapter 3 staged, P7-358
+
+Same rules as Chapter 2: cut lines under `cutLines`, cut shots under `cutShots`, kept lines carry `duration` = voice + 0.25 s, one region cut per intro. Lengths are as played (the cutscene clock in `intro_framing_ch3`).
+
+| Intro | Order as played | Cut | Length |
+|---|---|---|---|
+| M22 | s1 den mat at night: Tetsu, "Gonzo always loved a speech" (Haru and Ginko in front); s2 hatch: Ginko looks up, a bird on the roofs saw it; s3 rooftops at dawn: Karasu ruffles on his dish | Tetsu's "He said that?" and Haru's "Word for word", s4 Miso's paper hat | 15.6 s |
+| M23 | s3 rooftops by the antenna in fog: Haru's "One what?", Ginko's reply; s2 the shrine: the region's priest at his house, "Kiri ga koi na"; s4 Shiro on the stone fox's plinth; s5 the capsule on the offering table | s1 the steps establishing shot (the mission opens there). Reordered so the roof comes first: one region cut | 16.3 s |
+| M24 | s1 hatch: Haru, fog on him, the white cat; s2 Tetsu's mat: the bell, Haru's answer; s4 the kitchen back door in past sepia rain (the match cut) | s3 the kettle (Tetsu's "This one is long", Kobu's "scary ones") | 16.7 s |
+| M26 | s1 koban: Mori (the region's own, seated) at his desk with three capsules; s2 mat: Ginko and Tetsu over the map, twelve capsules; s3 Ginko, Haru's bath joke, Ginko's reply | Tetsu's "So do I", s4 the bathhouse (the mission opens there) | 18.4 s |
+| M27 | s1 mat: the torn page and a candle, Ginko reads the S; s3 Ginko and Haru, Tetsu silent; s4 koban door: Mori in his coat, "Osaki ni" to the door officer | s2 Denki's "S for sushi", s5 the window with the white tail (the mission ends there) | 17.3 s |
+| M28 | s2 mat in the storm: Haru gives the name Shiro, Tetsu: he lived; s4 closer on Tetsu, "Sit close"; s5 the den shrine shelf, a slow push in | s1 the hatch establishing shot, s3 Miso's "another night", Kobu's "I'm asleep" | 16.7 s |
+| M30 | s1 Haru's nest: Kobu asks if the white cat is bad or sad, Haru answers; s2 hatch: Ginko holds up Karasu's black feather with its red thread; s4 rooftops: Shiro still on the billboard catwalk in the neon and rain | Ginko's "Rooftops. Tonight.", s3 Karasu in his dish (the mission opens there) | 16.9 s |
+
+New in the cast: the `feather` prop (Karasu's black feather tied with red thread, M30). Checked by `intro_framing_ch3` and `intro_framing_ch3_phone` (cut_framing.js `cutset=ch3intro`). M28's shrine shot stays in the present den: a shot's `variant` only applies on a region change, and the flashback mission opens in the past den itself.
+
 ## Chapter 3: The White Cat
 
 ### M22 A Crow Wants Shiny Things (about 25 s)

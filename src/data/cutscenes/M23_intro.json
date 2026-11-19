@@ -3,11 +3,11 @@
   "mission": "M23",
   "kind": "intro",
   "title": "The Offering Table",
-  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "note": "P7-353 wrote it; P7-358 staged it (Anmol: keep intros about 10 to 15 s): Haru and Ginko on a fogged roof edge, Haru still asking \"One what?\"; then the shrine in the fog: the old priest at his house squints into it, a white cat on the stone fox for a heartbeat, the capsule on the offering table. The steps establishing shot is cut (the mission opens there). Reordered so the roof comes first: one region cut.",
   "follows": "M22_outro (Karasu: \"Nobody searches the gods' table. Except one. Walk softly there.\" Haru: \"One what?\").",
   "bridge": "Karasu never answered. The intro carries Haru's question to the shrine that night, into the fog.",
   "premise": "The stolen capsule sits on the shrine's offering table. Something else watches that table.",
-  "region": "inari_shrine",
+  "region": "rooftops",
   "variant": {
     "time": "night",
     "weather": "fog",
@@ -17,7 +17,7 @@
   "freeRegions": false,
   "fadeIn": 0.6,
   "fadeOut": 0.6,
-  "estSeconds": 16.5,
+  "estSeconds": 15.91,
   "lines": [
     {
       "id": "vo_M23_intro_010",
@@ -25,31 +25,129 @@
       "text": "Kiri ga koi na.",
       "direction": "old, mild, to himself",
       "romaji": "Kiri ga koi na.",
-      "meaning": "The fog is thick tonight."
+      "meaning": "The fog is thick tonight.",
+      "duration": 1.66
     },
     {
       "id": "vo_M23_intro_020",
       "speaker": "haru",
       "text": "\"Except one.\" One what? He just flew off!",
-      "direction": "indignant"
+      "direction": "indignant",
+      "duration": 3.88
     },
     {
       "id": "vo_M23_intro_030",
       "speaker": "ginko",
       "text": "Crows love leaving things unsaid. Walk softly.",
-      "direction": "dry"
+      "direction": "dry",
+      "duration": 3.88
     }
+  ],
+  "cutShots": [
+    "M23_intro_s1"
   ],
   "shots": [
     {
-      "id": "M23_intro_s1",
+      "id": "M23_intro_s3",
       "place": {
-        "region": "inari_shrine",
-        "anchor": "steps_bottom"
+        "region": "rooftops",
+        "anchor": "antenna"
       },
-      "framing": "Establishing: night fog, the shrine steps climb into a tunnel of red torii, stone lanterns glow.",
-      "onScreen": [],
-      "duration": 2.2
+      "framing": "Haru and Ginko on a roof edge by the antenna, fog below them. Haru still asks what Karasu meant.",
+      "onScreen": [
+        "haru",
+        "ginko"
+      ],
+      "duration": 8.2,
+      "lines": [
+        "vo_M23_intro_020",
+        "vo_M23_intro_030"
+      ],
+      "lineDelay": 0.2,
+      "camera": {
+        "from": {
+          "at": [
+            21.3,
+            0.12,
+            9.5
+          ],
+          "look": {
+            "at": [
+              20.8,
+              0.08,
+              10.05
+            ]
+          },
+          "fov": 48
+        },
+        "to": {
+          "at": [
+            21.28,
+            0.12,
+            9.53
+          ],
+          "look": {
+            "at": [
+              20.8,
+              0.08,
+              10.05
+            ]
+          },
+          "fov": 46
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "antenna"
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "angry"
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            20.95,
+            0,
+            10.32
+          ],
+          "yaw": -2.6
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              20.95,
+              0.08,
+              10.32
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              20.8,
+              0.08,
+              10
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "face",
+          "t": 4.2,
+          "face": "smug"
+        }
+      ]
     },
     {
       "id": "M23_intro_s2",
@@ -57,30 +155,56 @@
         "region": "inari_shrine",
         "anchor": "priest_house"
       },
-      "framing": "The old priest sweeps the gravel under a lantern and squints into the fog.",
+      "framing": "The shrine in night fog: the old priest at his house under a lantern squints into the fog.",
       "onScreen": [
         "priest"
       ],
-      "duration": 2.5,
+      "duration": 2.8,
       "lines": [
         "vo_M23_intro_010"
-      ]
-    },
-    {
-      "id": "M23_intro_s3",
-      "place": {
-        "region": "rooftops",
-        "anchor": "ladder_top"
-      },
-      "framing": "Haru and Ginko on a roof edge above the shrine hill, fog below them.",
-      "onScreen": [
-        "haru",
-        "ginko"
       ],
-      "duration": 7.4,
-      "lines": [
-        "vo_M23_intro_020",
-        "vo_M23_intro_030"
+      "lineDelay": 0.5,
+      "lift": false,
+      "camera": {
+        "from": {
+          "at": [
+            17.4,
+            1.5,
+            8.6
+          ],
+          "look": {
+            "at": [
+              18.6,
+              1.35,
+              7.3
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            17.45,
+            1.45,
+            8.5
+          ],
+          "look": {
+            "at": [
+              18.6,
+              1.35,
+              7.3
+            ]
+          },
+          "fov": 46
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "probe_gravel"
+        }
       ]
     },
     {
@@ -89,11 +213,62 @@
         "region": "inari_shrine",
         "anchor": "fox_statue_left"
       },
-      "framing": "A stone fox in its red bib, fog rolling past. For a heartbeat a white shape sits on top of it. The fog closes, and it is only stone.",
+      "framing": "A stone fox in its red bib, fog rolling past; a white cat sits on top of it, perfectly still.",
       "onScreen": [
-        "shiro (a white shape, one beat)"
+        "shiro"
       ],
-      "duration": 2.2
+      "duration": 2.4,
+      "lift": false,
+      "camera": {
+        "from": {
+          "at": [
+            3.9,
+            1,
+            2.4
+          ],
+          "look": {
+            "at": [
+              5.05,
+              0.95,
+              2.85
+            ]
+          },
+          "fov": 40
+        },
+        "to": {
+          "at": [
+            3.97,
+            0.98,
+            2.44
+          ],
+          "look": {
+            "at": [
+              5.05,
+              0.95,
+              2.85
+            ]
+          },
+          "fov": 38
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "shiro",
+          "do": "stage",
+          "stage": {
+            "cat": {
+              "at": "shiro_fox_left",
+              "face": [
+                3.6,
+                0.9,
+                2.6
+              ]
+            }
+          }
+        }
+      ]
     },
     {
       "id": "M23_intro_s5",
@@ -101,9 +276,67 @@
         "region": "inari_shrine",
         "anchor": "offering_table"
       },
-      "framing": "The destination: the offering table with inari sushi and sake, a brass capsule half under the cloth.",
+      "framing": "The destination: the offering table, a brass capsule half under the cloth.",
       "onScreen": [],
-      "duration": 2.2
+      "duration": 2.4,
+      "lift": false,
+      "camera": {
+        "from": {
+          "at": [
+            19.45,
+            1.06,
+            5.95
+          ],
+          "look": {
+            "at": [
+              20.08,
+              0.93,
+              6.14
+            ]
+          },
+          "fov": 36
+        },
+        "to": {
+          "at": [
+            19.53,
+            1.03,
+            5.98
+          ],
+          "look": {
+            "at": [
+              20.08,
+              0.93,
+              6.14
+            ]
+          },
+          "fov": 34
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "shiro",
+          "do": "stage",
+          "stage": {
+            "cat": {
+              "hidden": true
+            }
+          }
+        },
+        {
+          "who": "cap",
+          "do": "prop",
+          "prop": "capsule",
+          "at": [
+            20.08,
+            0.905,
+            6.14
+          ],
+          "yaw": 0.4
+        }
+      ]
     }
-  ]
+  ],
+  "staged": "full"
 }

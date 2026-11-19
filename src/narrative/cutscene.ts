@@ -217,7 +217,7 @@ export interface ActorAction {
   /** `equip` on the player: also equipped in the save, so it stays on after the cutscene (owning it is a mission reward). */
   keep?: boolean;
   /**
-   * `prop`: what it is (`thimble`, `sake_cap`, `tin_lid`, `chain_coil`, `map`, `capsule_chewed`); `hide: true` takes it away.
+   * `prop`: what it is (`thimble`, `sake_cap`, `tin_lid`, `chain_coil`, `map`, `capsule`, `capsule_gold`, `capsule_chewed`, P7-358 `feather`); `hide: true` takes it away.
    * P7-222 `carry` (player rat): what goes in the mouth (`capsule`), none empties it.
    */
   prop?: string;

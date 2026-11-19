@@ -3,7 +3,7 @@
   "mission": "M27",
   "kind": "intro",
   "title": "The Inspector's Cat",
-  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "note": "P7-353 wrote it; P7-358 staged it (Anmol: keep intros about 10 to 15 s): the torn page under the candle on Tetsu's mat, Ginko reads the letter S; Ginko and Haru, Tetsu silent behind; Mori leaves the station with his fish parcel. Denki's \"S for sushi\" and the window with the white tail (the mission ends there) are cut.",
   "follows": "M26_outro (Haru in the sump with the page: \"Rob the police? I love it.\").",
   "bridge": "Back at the den the page is read. Before any robbery, one letter keeps coming back.",
   "premise": "Mori's notes keep naming someone called S. Whoever S is lives at Mori's home.",
@@ -17,31 +17,28 @@
   "freeRegions": false,
   "fadeIn": 0.6,
   "fadeOut": 0.6,
-  "estSeconds": 23.5,
+  "estSeconds": 16.49,
   "lines": [
     {
       "id": "vo_M27_intro_010",
       "speaker": "ginko",
       "text": "One letter, over and over. \"S fed.\" \"S at the window.\"",
-      "direction": "reading, low"
-    },
-    {
-      "id": "vo_M27_intro_020",
-      "speaker": "denki",
-      "text": "S for sushi! S for spaghetti! S for... scary?",
-      "direction": "fast, the last word small"
+      "direction": "reading, low",
+      "duration": 4.9
     },
     {
       "id": "vo_M27_intro_030",
       "speaker": "ginko",
       "text": "Mori goes home at dusk. Whoever S is, they live there.",
-      "direction": "cool"
+      "direction": "cool",
+      "duration": 4.77
     },
     {
       "id": "vo_M27_intro_040",
       "speaker": "haru",
       "text": "So I walk him home. Like a very quiet date.",
-      "direction": "cheeky"
+      "direction": "cheeky",
+      "duration": 3.57
     },
     {
       "id": "vo_M27_intro_050",
@@ -49,8 +46,21 @@
       "text": "Osaki ni.",
       "direction": "polite, tired",
       "romaji": "Osaki ni.",
-      "meaning": "I am off. See you tomorrow."
+      "meaning": "I am off. See you tomorrow.",
+      "duration": 1.16
     }
+  ],
+  "cutLines": [
+    {
+      "id": "vo_M27_intro_020",
+      "speaker": "denki",
+      "text": "S for sushi! S for spaghetti! S for... scary?",
+      "direction": "fast, the last word small"
+    }
+  ],
+  "cutShots": [
+    "M27_intro_s2",
+    "M27_intro_s5"
   ],
   "shots": [
     {
@@ -59,28 +69,119 @@
         "region": "den",
         "anchor": "tetsu_mat"
       },
-      "framing": "The torn notebook page flat under a candle, the letter S circled in pencil again and again.",
+      "framing": "The torn notebook page flat by a candle on Tetsu's mat; Ginko reads it.",
       "onScreen": [
         "ginko"
       ],
-      "duration": 5.2,
+      "duration": 5.1,
       "lines": [
         "vo_M27_intro_010"
-      ]
-    },
-    {
-      "id": "M27_intro_s2",
-      "place": {
-        "region": "den",
-        "anchor": "denki_bench"
-      },
-      "framing": "Denki bouncing at his bench.",
-      "onScreen": [
-        "denki"
       ],
-      "duration": 4.5,
-      "lines": [
-        "vo_M27_intro_020"
+      "lineDelay": 0.2,
+      "camera": {
+        "from": {
+          "at": [
+            3.86,
+            0.18,
+            0.72
+          ],
+          "look": {
+            "at": [
+              3.78,
+              0.13,
+              1.2
+            ]
+          },
+          "fov": 46
+        },
+        "to": {
+          "at": [
+            3.86,
+            0.175,
+            0.75
+          ],
+          "look": {
+            "at": [
+              3.78,
+              0.13,
+              1.2
+            ]
+          },
+          "fov": 44
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "ch5_haru"
+        },
+        {
+          "who": "tetsu",
+          "do": "place",
+          "anchor": "hub_tetsu"
+        },
+        {
+          "who": "tetsu",
+          "do": "pose",
+          "state": "sit"
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            3.84,
+            0.075,
+            1.34
+          ],
+          "yaw": 3.05
+        },
+        {
+          "who": "page",
+          "do": "prop",
+          "prop": "map",
+          "at": [
+            3.8,
+            0.074,
+            1.14
+          ],
+          "yaw": 0.1
+        },
+        {
+          "who": "candle",
+          "do": "prop",
+          "prop": "candle_stub",
+          "at": [
+            3.9,
+            0.074,
+            1.06
+          ],
+          "yaw": 0
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.8,
+              0.07,
+              1.14
+            ]
+          }
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.8,
+              0.07,
+              1.14
+            ]
+          }
+        }
       ]
     },
     {
@@ -89,16 +190,102 @@
         "region": "den",
         "anchor": "tetsu_mat"
       },
-      "framing": "Ginko and Haru; Tetsu listens in the background, silent.",
+      "framing": "Ginko and Haru; Tetsu listens behind them, silent.",
       "onScreen": [
         "ginko",
         "haru",
         "tetsu"
       ],
-      "duration": 9.6,
+      "duration": 8.8,
       "lines": [
         "vo_M27_intro_030",
         "vo_M27_intro_040"
+      ],
+      "lineDelay": 0.2,
+      "camera": {
+        "from": {
+          "at": [
+            4.1,
+            0.16,
+            0.28
+          ],
+          "look": {
+            "at": [
+              3.55,
+              0.12,
+              1.02
+            ]
+          },
+          "fov": 54
+        },
+        "to": {
+          "at": [
+            4.07,
+            0.16,
+            0.32
+          ],
+          "look": {
+            "at": [
+              3.55,
+              0.12,
+              1.02
+            ]
+          },
+          "fov": 52
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            3.84,
+            0.075,
+            1.34
+          ],
+          "yaw": -2.9
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.95,
+              0.16,
+              1.36
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.45,
+              0.12,
+              0.8
+            ]
+          }
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "t": 4.9,
+          "face": "smug"
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.45,
+              0.1,
+              0.8
+            ]
+          }
+        }
       ]
     },
     {
@@ -107,26 +294,84 @@
         "region": "koban",
         "anchor": "koban_door"
       },
-      "framing": "Cut-away at dusk: Mori steps out of the station, buttons his coat, a fish parcel under his arm, and nods back inside.",
+      "framing": "Cut-away at dusk: Mori at the station door, coat on, his fish parcel, nods back inside.",
       "onScreen": [
         "mori"
       ],
-      "duration": 2,
+      "duration": 2.5,
       "lines": [
         "vo_M27_intro_050"
-      ]
-    },
-    {
-      "id": "M27_intro_s5",
-      "place": {
-        "region": "rooftops",
-        "anchor": "mori_window"
-      },
-      "framing": "Establishing: an apartment window above the alley, warm light. A white tail tip flicks across the sill, then is gone.",
-      "onScreen": [
-        "shiro (tail tip only)"
       ],
-      "duration": 2.2
+      "lineDelay": 0.6,
+      "lift": false,
+      "exposure": 1.15,
+      "camera": {
+        "from": {
+          "at": [
+            8.6,
+            1.35,
+            0.12
+          ],
+          "look": {
+            "at": [
+              9.6,
+              1.5,
+              0.5
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            8.64,
+            1.34,
+            0.15
+          ],
+          "look": {
+            "at": [
+              9.6,
+              1.5,
+              0.5
+            ]
+          },
+          "fov": 48
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "start"
+        },
+        {
+          "who": "mori",
+          "do": "human",
+          "archetype": "mori",
+          "anchor": "koban_door"
+        },
+        {
+          "who": "mori",
+          "do": "act",
+          "act": {
+            "state": "look",
+            "amount": 0.6,
+            "yaw": -1.9
+          }
+        },
+        {
+          "who": "mori",
+          "do": "act",
+          "t": 1.5,
+          "act": {
+            "state": "look",
+            "amount": 0.6,
+            "yaw": -1
+          }
+        }
+      ]
     }
-  ]
+  ],
+  "staged": "full"
 }

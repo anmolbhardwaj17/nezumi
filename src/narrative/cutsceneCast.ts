@@ -576,6 +576,23 @@ export function makeCastProp(kind: string, capsules: () => CapsuleKit): CastProp
       g.add(mesh);
       return { object: g, dispose: () => g.removeFromParent() };
     }
+    case 'feather': {
+      // P7-358 (M30_intro): Karasu's message, a black crow feather 7.5 cm long (a covert feather, the size of a rat's head and
+      // body together) with a red thread tied twice round the quill. Laid flat: the quill along +x from the origin, the vane's
+      // face up (+y), its two sides uneven like a real feather. Blue black with a little sheen and a pale quill so it reads
+      // against the den's dark floor and walls.
+      const vane = new THREE.Shape();
+      vane.moveTo(0.011, 0);
+      vane.bezierCurveTo(0.024, 0.0165, 0.06, 0.0125, 0.076, 0.0008);
+      vane.lineTo(0.074, -0.0006);
+      vane.bezierCurveTo(0.058, -0.0105, 0.026, -0.0125, 0.011, 0);
+      add(new THREE.ShapeGeometry(vane, 12), std(0x171b26, { rough: 0.38, metal: 0.3, emissive: 0x0b0f1c, side: THREE.DoubleSide }), [0, 0.0012, 0], [-Math.PI / 2, 0, 0]);
+      add(new THREE.CylinderGeometry(0.0006, 0.0009, 0.074, 6), std(0x8a8072, { rough: 0.5, emissive: 0x201c16 }), [0.037, 0.0012, 0], [0, 0, Math.PI / 2]);
+      const red = std(0xd02a2e, { rough: 0.6, emissive: 0x5a0a0a, ei: 1.3 });
+      for (const x of [0.0062, 0.0094]) add(new THREE.TorusGeometry(0.0016, 0.0006, 5, 12), red, [x, 0.0012, 0], [0, Math.PI / 2, 0]);
+      add(new THREE.CylinderGeometry(0.00035, 0.00035, 0.014, 4), red, [0.0055, 0.0012, 0.0062], [Math.PI / 2, 0, 0.5]);
+      break;
+    }
     case 'kujo_cage': {
       // P6-012 (M41_caught): the Kujo field cage Tetsu is caught in (src/world/raid/kujoCage.ts), door end along the facing.
       g.add(buildKujoCageMesh());
@@ -593,7 +610,7 @@ export function makeCastProp(kind: string, capsules: () => CapsuleKit): CastProp
   };
 }
 
-export const CAST_PROPS = ['thimble', 'sake_cap', 'sake_stream', 'tin_lid', 'chain_coil', 'candle_stub', 'map', 'capsule', 'capsule_gold', 'capsule_chewed', 'kujo_cage'] as const;
+export const CAST_PROPS = ['thimble', 'sake_cap', 'sake_stream', 'tin_lid', 'chain_coil', 'candle_stub', 'map', 'capsule', 'capsule_gold', 'capsule_chewed', 'kujo_cage', 'feather'] as const;
 
 /** The cast of the cutscene that is playing. `world` is the region the shots are in (null: nothing can be placed). */
 export class CutsceneCast {

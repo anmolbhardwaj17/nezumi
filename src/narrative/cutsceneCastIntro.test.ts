@@ -68,3 +68,26 @@ describe('Chapter 2 intro cast (P7-358)', () => {
     expect(acts).toEqual(['cut_ext1']);
   });
 });
+
+describe('Chapter 3 intro cast (P7-358)', () => {
+  it("places Karasu's feather: a dark vane with a pale quill and a red thread, 7.5 cm long, scalable", () => {
+    const { w } = world();
+    const cast = new CutsceneCast(() => w);
+    expect(cast.prop('feather', 'feather', [0, 0, 0], 0, undefined, 1.3)).toBe(true);
+    const f = cast.propObject('feather');
+    expect(f).toBeTruthy();
+    if (!f) return;
+    const colors = new Set<number>();
+    f.traverse((c) => {
+      if (c instanceof THREE.Mesh) colors.add((c.material as THREE.MeshStandardMaterial).color.getHex());
+    });
+    expect(colors).toEqual(new Set([0x171b26, 0x8a8072, 0xd02a2e]));
+    f.scale.set(1, 1, 1);
+    f.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(f);
+    expect(box.max.x - box.min.x).toBeGreaterThan(0.07);
+    expect(box.max.x - box.min.x).toBeLessThan(0.08);
+    expect(box.max.y - box.min.y).toBeLessThan(0.01);
+    cast.clear();
+  });
+});

@@ -3,7 +3,7 @@
   "mission": "M24",
   "kind": "intro",
   "title": "Thirty Years of Rain",
-  "note": "P7-353: written intro, not staged yet. P7-354 adds cameras, actors and wires the lines (inline here, ids vo_<Mxx>_intro_<n>). onScreen lists who is in the shot; framing says what they do and where.",
+  "note": "P7-353 wrote it; P7-358 staged it (Anmol: keep intros about 10 to 15 s): Haru at the hatch, fog still on him, tells of the white cat; Tetsu on his mat goes still and asks about the bell, Haru answers; then the kitchen back door thirty years ago in sepia rain, the match cut into M24. The kettle shot (Tetsu's \"This one is long\", Kobu's \"I like scary ones\") is cut.",
   "follows": "M23_outro (Haru looks back into the fog: \"He knew where I was going before I did.\" Denki: \"Was the pellet good?\").",
   "bridge": "Haru gets home still shaking and describes the cat. Tetsu's flashback (M24 opens on his narration) starts straight out of this.",
   "premise": "A white cat with a silent bell. Tetsu knows him, and finally starts to tell why.",
@@ -17,26 +17,31 @@
   "freeRegions": false,
   "fadeIn": 0.6,
   "fadeOut": 0.6,
-  "estSeconds": 23.3,
+  "estSeconds": 16.05,
   "lines": [
     {
       "id": "vo_M24_intro_010",
       "speaker": "haru",
       "text": "A white cat, Oyabun. Bobbed tail. He didn't chase. He waited.",
-      "direction": "fast, shaken"
+      "direction": "fast, shaken",
+      "duration": 4.46
     },
     {
       "id": "vo_M24_intro_020",
       "speaker": "tetsu",
       "text": "A bell. Did he wear a bell?",
-      "direction": "very quiet, after a long pause"
+      "direction": "very quiet, after a long pause",
+      "duration": 3.41
     },
     {
       "id": "vo_M24_intro_030",
       "speaker": "haru",
       "text": "A red collar. The bell was stuffed with paper. Silent.",
-      "direction": "puzzled"
-    },
+      "direction": "puzzled",
+      "duration": 4.69
+    }
+  ],
+  "cutLines": [
     {
       "id": "vo_M24_intro_040",
       "speaker": "tetsu",
@@ -50,6 +55,9 @@
       "direction": "squeaky, eager"
     }
   ],
+  "cutShots": [
+    "M24_intro_s3"
+  ],
   "shots": [
     {
       "id": "M24_intro_s1",
@@ -57,13 +65,71 @@
         "region": "den",
         "anchor": "hatch"
       },
-      "framing": "Haru drops in, fog still on his fur, talking before he lands.",
+      "framing": "Haru just in at the hatch, fog still on his fur, talking before he has caught his breath.",
       "onScreen": [
         "haru"
       ],
-      "duration": 5.2,
+      "duration": 4.7,
       "lines": [
         "vo_M24_intro_010"
+      ],
+      "lineDelay": 0.1,
+      "camera": {
+        "from": {
+          "at": [
+            4.2,
+            0.1,
+            -0.11
+          ],
+          "look": {
+            "at": [
+              4.5,
+              0.075,
+              0.12
+            ]
+          },
+          "fov": 40
+        },
+        "to": {
+          "at": [
+            4.22,
+            0.1,
+            -0.09
+          ],
+          "look": {
+            "at": [
+              4.5,
+              0.075,
+              0.12
+            ]
+          },
+          "fov": 36
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "cast_hatch"
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "scared"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              4.2,
+              0.12,
+              -0.11
+            ]
+          }
+        }
       ]
     },
     {
@@ -72,33 +138,99 @@
         "region": "den",
         "anchor": "tetsu_mat"
       },
-      "framing": "Tetsu goes very still. A long beat. The candle gutters.",
+      "framing": "Tetsu on his mat goes very still and asks about the bell; Haru in front of him answers.",
       "onScreen": [
         "tetsu",
         "haru"
       ],
-      "duration": 8.1,
+      "duration": 8.6,
       "lines": [
         "vo_M24_intro_020",
         "vo_M24_intro_030"
-      ]
-    },
-    {
-      "id": "M24_intro_s3",
-      "place": {
-        "region": "den",
-        "anchor": "stove"
-      },
-      "framing": "Miso puts the kettle on without being asked; Kobu peeks out of his nest.",
-      "onScreen": [
-        "tetsu",
-        "miso",
-        "kobu"
       ],
-      "duration": 7.8,
-      "lines": [
-        "vo_M24_intro_040",
-        "vo_M24_intro_050"
+      "lineDelay": 0.3,
+      "camera": {
+        "from": {
+          "at": [
+            4.1,
+            0.16,
+            0.28
+          ],
+          "look": {
+            "at": [
+              3.55,
+              0.12,
+              1.02
+            ]
+          },
+          "fov": 54
+        },
+        "to": {
+          "at": [
+            4.07,
+            0.16,
+            0.32
+          ],
+          "look": {
+            "at": [
+              3.55,
+              0.12,
+              1.02
+            ]
+          },
+          "fov": 52
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "ch5_haru"
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "scared"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.63,
+              0.16,
+              1.24
+            ]
+          }
+        },
+        {
+          "who": "tetsu",
+          "do": "place",
+          "anchor": "hub_tetsu"
+        },
+        {
+          "who": "tetsu",
+          "do": "pose",
+          "state": "sit"
+        },
+        {
+          "who": "tetsu",
+          "do": "face",
+          "face": "sad"
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.45,
+              0.1,
+              0.8
+            ]
+          }
+        }
       ]
     },
     {
@@ -112,9 +244,52 @@
           "era": "past"
         }
       },
-      "framing": "Dissolve: the kitchen back door in soft sepia daylight rain, thirty years younger. Match cut into M24's opening.",
+      "framing": "The kitchen back door in soft sepia daylight rain, thirty years younger. Match cut into M24's opening.",
       "onScreen": [],
-      "duration": 2.2
+      "duration": 2.6,
+      "lift": false,
+      "camera": {
+        "from": {
+          "at": [
+            0.1,
+            0.15,
+            1
+          ],
+          "look": {
+            "at": [
+              0.1,
+              0.2,
+              1.8
+            ]
+          },
+          "fov": 52
+        },
+        "to": {
+          "at": [
+            0.1,
+            0.15,
+            1.08
+          ],
+          "look": {
+            "at": [
+              0.1,
+              0.2,
+              1.8
+            ]
+          },
+          "fov": 48
+        },
+        "ease": "inOut",
+        "sway": 0.004
+      },
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "under_fridge"
+        }
+      ]
     }
-  ]
+  ],
+  "staged": "full"
 }
