@@ -14,17 +14,27 @@ const behind = (d: number, deg: number): Vec3Tuple => {
 };
 
 describe('sneak takedown rules (P5-011)', () => {
-  it('is open within 0.5 m and inside 70 degrees of the back, on both sides', () => {
+  it('is open within 0.8 m and inside 70 degrees of the back, on both sides (P7-348: the prompt and the press share it)', () => {
+    expect(TAKEDOWN.range).toBe(0.8);
     expect(takedownCheck(behind(0.3, 0), grunt()).ok).toBe(true);
-    expect(takedownCheck(behind(0.49, 0), grunt()).ok).toBe(true);
-    expect(takedownCheck(behind(0.4, 69), grunt()).ok).toBe(true);
-    expect(takedownCheck(behind(0.4, -69), grunt()).ok).toBe(true);
-    expect(takedownCheck(behind(0.51, 0), grunt()).why).toBe('far');
-    expect(takedownCheck(behind(0.4, 71), grunt()).why).toBe('front');
-    expect(takedownCheck(behind(0.4, -71), grunt()).why).toBe('front');
-    // The prompt reaches 0.8 m with the same arc.
-    expect(takedownCheck(behind(0.75, 30), grunt(), TAKEDOWN.prompt).ok).toBe(true);
-    expect(takedownCheck(behind(0.85, 0), grunt(), TAKEDOWN.prompt).ok).toBe(false);
+    for (const d of [0.45, 0.6, 0.79]) expect(takedownCheck(behind(d, 0), grunt()).ok).toBe(true);
+    expect(takedownCheck(behind(0.6, 69), grunt()).ok).toBe(true);
+    expect(takedownCheck(behind(0.6, -69), grunt()).ok).toBe(true);
+    expect(takedownCheck(behind(0.85, 0), grunt()).why).toBe('far');
+    expect(takedownCheck(behind(0.6, 71), grunt()).why).toBe('front');
+    expect(takedownCheck(behind(0.6, -71), grunt()).why).toBe('front');
+  });
+
+  it('the spring reaches the bite spot from anywhere the check is open', () => {
+    // The farthest open spot: 0.8 m out, at the arc's edge on either side, on a rotated rat.
+    for (const yaw of [0, 0.7, 2.5]) for (const deg of [0, 69, -69]) {
+      const g = grunt({ yaw });
+      const a = (deg * Math.PI) / 180 + yaw;
+      const feet: Vec3Tuple = [Math.sin(a + Math.PI) * 0.79, 0, Math.cos(a + Math.PI) * 0.79];
+      expect(takedownCheck(feet, g).ok).toBe(true);
+      const { spot } = biteSpot(feet, g, 1);
+      expect(Math.hypot(spot[0] - feet[0], spot[2] - feet[2])).toBeLessThanOrEqual(TAKEDOWN.speed * TAKEDOWN.step);
+    }
   });
 
   it('is never open from the front or the side, whatever the range', () => {

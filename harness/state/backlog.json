@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-19T13:16:52.003Z",
+  "updated": "2026-11-19T13:56:10.496Z",
   "phases": [
     {
       "id": "P0",
@@ -23558,6 +23558,23 @@
       "summary": "Opening cut: CH1_intro 12 shots about 80 s to 7 shots 40.4 s (44.0 with card), M01_intro 23 to 12.4 s; New Game to control about 60 s from first frame (62 s from Enter alone). Every kept line plays whole (voice shorter than each shot), no new voices; cut list in docs/MISSION_INTROS.md; story check: nothing later refers to cut shots. Verifier PASS on d82d6b89: opening_time, ch1_intro, mission_intro, mission_intro_touch, cut_framing_ch1 ok, --mission M01 ok, 5 shots read at desktop and phone, lightcheck ok, tests ok; p7_258_cuts load flake passed alone (noted).",
       "verified": "Verifier PASS snapshot d82d6b89",
       "commit": "d82d6b89"
+    },
+    {
+      "id": "P7-363",
+      "phase": "P7",
+      "title": "Flake: 'subtitle box covers the rat' fails at random (touch_mech_fight shield, stealth_lab_alert)",
+      "desc": "2026-11-19, two scenarios, no code change between pass and fail: stealth_lab_alert hud_eyes_suspicious (rat 523,486,759,635 vs box 250,620,1030,704 at 1280x720) failed in quick, passed alone; touch_mech_fight p7_342_shield_844x390 (rat 395,247-267 vs box 192,328,563,382) failed in quick, one --only and 3 of 3 flakecheck runs, passed in 3 other --only runs, also with the P7-348 change stashed. Likely the rat's screen rect or the subtitle placement depends on timing (camera still settling, caption shown before the reframe, P7-335 phone layout, a stale save or profile). Find why it varies; make the check measure at a settled frame or make the layout dodge reliably; flakecheck 10 runs each green.",
+      "accept": [
+        "touch_mech_fight and stealth_lab_alert pass 10 of 10 each (flakecheck); the check still fails on a real overlap (negative control); quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-19T13:56:10.496Z"
     }
   ]
 }

@@ -15,9 +15,11 @@ import type { Vec3Tuple } from '../core/events';
  * The act is `attack` (no new button), costs no stamina, and is a `noise` m scuffle times the floor's loudness.
  */
 export const TAKEDOWN = {
-  /** Feet to the rat's centre (m) for the bite, and for the prompt. */
-  range: 0.5,
-  prompt: 0.8,
+  /**
+   * Feet to the rat's centre (m): the prompt shows and the press springs from the same `range` (P7-348: it used to be 0.8
+   * for the prompt and 0.5 for the bite, so a press under the prompt threw a plain bite). The spring covers it (`speed` x `step`).
+   */
+  range: 0.8,
   /** Half angle (rad) round the rat's back (70 degrees). */
   arc: (70 * Math.PI) / 180,
   /** Seconds down, the stir tell's last seconds, the dazed search after it, the dazed sway at the wake. */
@@ -33,7 +35,7 @@ export const TAKEDOWN = {
    */
   time: 0.62,
   step: 0.2,
-  speed: 3.5,
+  speed: 4.5,
   hitAt: 0.22,
   release: 0.46,
   tol: 0.09,
@@ -71,7 +73,7 @@ export interface TakedownCheck {
 
 const wrapPi = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** Is a takedown on `s` open for Haru's feet `feet` (within `range` m: the bite's 0.5, or the prompt's 0.8)? */
+/** Is a takedown on `s` open for Haru's feet `feet` (within `range` m)? The one check the prompt and the press both read. */
 export function takedownCheck(feet: Vec3Tuple, s: TakedownSubject, range: number = TAKEDOWN.range): TakedownCheck {
   const dx = feet[0] - s.pos[0];
   const dz = feet[2] - s.pos[2];

@@ -404,7 +404,7 @@ const CASES = {
     // Sneak on (the toggle: it shows lit), then creep up behind him on the stick.
     await tapBtn('sneak');
     await until('the Sneak toggle on', () => btn('sneak') && btn('sneak').on === true, 2);
-    // The prompt shows from 0.8 m; the bite springs from 0.5 m (TAKEDOWN.range): creep in to 0.42 m first.
+    // The prompt and the spring share TAKEDOWN.range (0.8 m, P7-348): creep in to 0.42 m first.
     const grunt = [p0[0] + 0.55, p0[1], p0[2] + 0.06];
     await touchGoto([p0[0] + 0.2, p0[1], p0[2] + 0.06], { tol: 0.05, k: 0.4, until: () => flat(pos(), grunt) <= 0.42 });
     await until('the Takedown prompt', () => player().focus === 'takedown:stand', 4);

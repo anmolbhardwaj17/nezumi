@@ -1629,8 +1629,9 @@ export class PlayerSystem {
     this.lockId = lock?.id ?? null;
     this.lockYaw = lock?.yaw ?? null;
     const threat = this.ctx?.fightThreat?.() ?? null;
-    // P5-011 sneak takedown: sneaking behind an unaware or suspicious rat within 0.5 m, attack springs at its nape (the prompt
-    // shows from 0.8 m). Not while a takedown already runs.
+    // P5-011 sneak takedown: sneaking behind an unaware or suspicious rat within `TAKEDOWN.range`, attack springs at its nape.
+    // P7-348: the prompt reads the very same pick (`tdOpen`), so it never shows where a press would throw a plain bite.
+    // Not while a takedown already runs.
     const subjects: TakedownSubject[] = [];
     if (this.sneaking && this.mode === 'ground' && c.act !== 'takedown') for (const t of targets) {
       const s = t.takedown?.();
@@ -1642,8 +1643,7 @@ export class PlayerSystem {
     const campRats = lock || tdOpen ? [] : targets.filter((t) => t.engaged?.() !== true && t.takedown?.() != null).map((t) => t.body());
     const biteLock = lock ?? (campRats.length > 0 ? lockTarget(feet, this.facing, campRats, null) : null);
     const tdAim = tdOpen ? { id: tdOpen.id, ...biteSpot(feet, tdOpen, this.tuning.scale) } : null;
-    const tdPrompt = can && this.carried === null ? pickTakedown(feet, subjects, TAKEDOWN.prompt) : null;
-    this.takedownPrompt = tdPrompt ? { id: tdPrompt.id, pos: napePoint(tdPrompt) } : null;
+    this.takedownPrompt = tdOpen ? { id: tdOpen.id, pos: napePoint(tdOpen) } : null;
     const r = stepCombat(
       c,
       {
