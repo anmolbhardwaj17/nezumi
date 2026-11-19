@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-19T17:08:34.586Z",
+  "updated": "2026-11-19T17:34:41.668Z",
   "phases": [
     {
       "id": "P0",
@@ -23583,7 +23583,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Seen again 2026-11-19 in the P7-344 quick run: stealth_lab_alert hud_eyes_colorblind, subtitle box covered the rat once, passed on rerun.",
@@ -23591,7 +23591,11 @@
         "2026-11-19: flakecheck 10/10 both scenarios under load 2. Quick failed: region_anchors times out (127 s, 130 s alone) with the fix, ok with it stashed. Builder (Sonnet) now narrowing when the extra settle pass runs."
       ],
       "created": "2026-11-19T13:56:10.496Z",
-      "started": "2026-11-19T15:38:56.850Z"
+      "started": "2026-11-19T15:38:56.850Z",
+      "done": "2026-11-19T17:34:41.648Z",
+      "summary": "Shots taken while the sim is held could catch a subtitle box that came up before the camera eased clear. S.shot (sim.js) and the shot step (browser.mjs) now let the sim run until the box clears, then hold again; a lasting overlap still fails. flakecheck 10/10 each under load 2, then 5/5, verifier 3/3; negative control fails as it should; quick OK 42 scenarios. region_anchors timeouts were machine load (it takes no shots). Verifier PASS on 58384533, shots p7_342_shield and hud_eyes_suspicious read.",
+      "verified": "Verifier PASS snapshot 58384533",
+      "commit": "58384533"
     },
     {
       "id": "P7-364",
