@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-19T22:34:04.014Z",
+  "updated": "2026-11-19T22:39:43.312Z",
   "phases": [
     {
       "id": "P0",
@@ -23485,7 +23485,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Anmol 2026-11-19 order: after P7-363, then P7-358 and P7-359. Keep new intros short (about 10 to 15 s), since Anmol found the opening too long. Start with one chapter to measure cost.",
@@ -23495,7 +23495,11 @@
         "Chapter 4 Verifier PASS on ad961bf1: intro_framing_ch4 and _phone ok, 0 bad samples, M33 mission ok, quick fresh ok. Lengths 14.9 to 16.6 s."
       ],
       "created": "2026-11-18T23:51:52.847Z",
-      "started": "2026-11-19T17:34:52.344Z"
+      "started": "2026-11-19T17:34:52.344Z",
+      "done": "2026-11-19T22:39:43.292Z",
+      "summary": "All 23 remaining intros staged (staged: full), so all 30 play. Lengths: ch2 16.5-18.3 s, ch3 15.6-18.4 s, ch4 14.9-16.6 s, ch5 13.7-17.7 s (M50 finale 17.7). New cast props capsule, capsule_gold, seat, feather, pull_tab; staged cat market look; cast rat walk to a point. Checks: intro_framing_ch2..ch5 desktop and phone scenarios with negative controls, story starts per chapter, quick OK each run. Verifier PASS each chapter with sheets read; missions M11, M30, M33, M50 replayed ok. Polish filed at p5: P7-365, P7-366, P7-368 and the ch5 one.",
+      "verified": "Verifier PASS per chapter: ch2 3e7c5b48, ch3 30d4d0d5, ch4 ad961bf1, ch5 39d4f3a7",
+      "commit": "7d980b9f"
     },
     {
       "id": "P7-359",
@@ -23692,6 +23696,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-19T21:04:20.507Z"
+    },
+    {
+      "id": "P7-369",
+      "phase": "P7",
+      "title": "Chapter 5 intro polish: M43 s1b flat dark, M41 s3 thin white vertical line and no Kujo vans, Tetsu's haori in the M44 cage vs notes (check), M49 Shiro pink and standing, M44 s3 Haru tail off the table, M50 s1 sweeper silhouette",
+      "desc": "",
+      "accept": [
+        "each named shot reads clean in a cut_framing shot at desktop and phone; haori matches the story notes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-19T22:39:43.244Z"
     }
   ]
 }
