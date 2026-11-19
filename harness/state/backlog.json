@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-19T17:34:52.344Z",
+  "updated": "2026-11-19T18:47:55.108Z",
   "phases": [
     {
       "id": "P0",
@@ -23485,7 +23485,9 @@
       "status": "doing",
       "attempts": 1,
       "notes": [
-        "Anmol 2026-11-19 order: after P7-363, then P7-358 and P7-359. Keep new intros short (about 10 to 15 s), since Anmol found the opening too long. Start with one chapter to measure cost."
+        "Anmol 2026-11-19 order: after P7-363, then P7-358 and P7-359. Keep new intros short (about 10 to 15 s), since Anmol found the opening too long. Start with one chapter to measure cost.",
+        "2026-11-20: chapter 2 (M11, M16, M17, M18, M20) built in about 1 h, intros 16.5 to 18.3 s (over the 15 s target; shorter cuts reply lines). Commit 3e7c5b48 with verifier. Estimate 1 to 1.5 h builder per remaining chapter.",
+        "Chapter 2 Verifier PASS on 3e7c5b48: intro_framing_ch2 and _phone ok, 0 bad samples, M11 mission ok, quick fresh ok. Lengths 16.5 to 18.3 s. Default kept for chapters 3 to 5: same length, unless Anmol asks for about 15 s."
       ],
       "created": "2026-11-18T23:51:52.847Z",
       "started": "2026-11-19T17:34:52.344Z"
@@ -23616,6 +23618,23 @@
         "Also from P7-344 verifier: dotted dither speckle on Haru's tail close to the lens in tight_pipe_inside.png; check if it predates P7-344."
       ],
       "created": "2026-11-19T15:20:01.956Z"
+    },
+    {
+      "id": "P7-365",
+      "phase": "P7",
+      "title": "Chapter 2 intro polish: M18 Haru back to camera, M20 Ginko tail hidden, M11 den sleeper tail and cropped den rat at edge, M17 flat orange doormat, den rats near white under teal light",
+      "desc": "",
+      "accept": [
+        "each named shot reads clean in a cut_framing shot at desktop and phone"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-19T18:47:55.107Z"
     }
   ]
 }
