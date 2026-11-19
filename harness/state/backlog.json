@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-19T12:38:27.788Z",
+  "updated": "2026-11-19T13:16:45.177Z",
   "phases": [
     {
       "id": "P0",
@@ -23490,7 +23490,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P7-362 verifier: M01_intro s3 pan, Haru leaves frame about 2 s before Tetsu's 'wake him' ends; hold on Haru for the first 3 s or slow the pan (stills p362_m01_s3_a/b/c.png). Cut CH1 voice lines stay unused in CH1.json."
+      ],
       "created": "2026-11-18T23:51:52.892Z"
     },
     {
@@ -23546,11 +23548,15 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-19T11:46:04.177Z",
-      "started": "2026-11-19T12:10:12.484Z"
+      "started": "2026-11-19T12:10:12.484Z",
+      "done": "2026-11-19T13:16:45.105Z",
+      "summary": "Opening cut: CH1_intro 12 shots about 80 s to 7 shots 40.4 s (44.0 with card), M01_intro 23 to 12.4 s; New Game to control about 60 s from first frame (62 s from Enter alone). Every kept line plays whole (voice shorter than each shot), no new voices; cut list in docs/MISSION_INTROS.md; story check: nothing later refers to cut shots. Verifier PASS on d82d6b89: opening_time, ch1_intro, mission_intro, mission_intro_touch, cut_framing_ch1 ok, --mission M01 ok, 5 shots read at desktop and phone, lightcheck ok, tests ok; p7_258_cuts load flake passed alone (noted).",
+      "verified": "Verifier PASS snapshot d82d6b89",
+      "commit": "d82d6b89"
     }
   ]
 }
