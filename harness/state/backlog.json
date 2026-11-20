@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T03:05:51.297Z",
+  "updated": "2026-11-20T03:21:45.933Z",
   "phases": [
     {
       "id": "P0",
@@ -19704,12 +19704,16 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-10T20:46:17.903Z",
       "order": 60,
-      "started": "2026-11-20T03:05:51.296Z"
+      "started": "2026-11-20T03:05:51.296Z",
+      "done": "2026-11-20T03:21:45.915Z",
+      "summary": "npm run deploy (harness/bin/deploy.mjs): build:ship then wrangler pages deploy dist-ship --project-name nezumi (wrangler 4.165.0 pinned, CI=1, no shell, refuses a folder without sw.js so dist/ can never ship). --dry-run: 3825 files, 277.4 MB, url nezumi.pages.dev, exit 0, no network. Not logged in: one plain line, exit 0, one deduped Needs-you notice (N5: run npx wrangler login once), never prompts or logs in. 8 unit tests. DEPLOY.md plain English, 0 em dashes. Verifier PASS on d783c116. No real deploy run.",
+      "verified": "Verifier PASS snapshot d783c116",
+      "commit": "d783c116"
     },
     {
       "id": "P7-200",
