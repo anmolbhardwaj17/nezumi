@@ -136,7 +136,7 @@ export class SurfaceKit {
     // P7-253: near detail on grainy floors and walls (materials.json `detail`), Medium and High.
     if (o.texture && spec?.detail && detailOn()) {
       const d = spec.detail === true ? {} : spec.detail;
-      useDetail(mat, d.source === 'grain' && d.k === undefined ? { ...d, k: grainRepeats(tileMeters(o.texture), o.width ?? 1024) } : d);
+      useDetail(mat, (d.source === 'grain' || d.source === 'wood') && d.k === undefined ? { ...d, k: grainRepeats(tileMeters(o.texture), o.width ?? 1024) } : d);
     }
     this.materials.push(mat);
     return mat;

@@ -1,8 +1,18 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { MorningDebris } from '../../systems/morning';
+import { woodGrainTexture } from '../../render/detailTex';
+import { softenMap } from '../../render/mapSoften';
+import { texAnisotropy } from '../../render/textureQuality';
 
-const COLOR: Record<MorningDebris['kind'], number> = { tile: 0x3e4246, plank: 0x6e5c45, twig: 0x3a2c1e, cloth: 0x2f6fa0, sign: 0xd8c483 };
+const COLOR: Record<MorningDebris['kind'], number> = { tile: 0x3e4246, plank: 0x7a674d, twig: 0x3a2c1e, cloth: 0x2f6fa0, sign: 0xd8c483 };
+/**
+ * P7-264: a plank's sawn and split edges show paler raw wood, so the board keeps a light outline on the dark wet mat
+ * (P7-291 verifier: the planks read as dark slabs from a distance).
+ */
+const PLANK_EDGE = 0xb09670;
+/** P7-264: a roof tile shard's broken edges show the paler fired clay core (the shards read as dark slabs on the mat). */
+const TILE_EDGE = 0x8a8682;
 /** Every piece is flat (under 4 cm over the floor): the rat steps over it, so none needs a collider. */
 const HEIGHT = 0.035;
 
@@ -39,17 +49,26 @@ function shape(d: MorningDebris): THREE.BufferGeometry {
   }
 }
 
-/** The storm's flat debris as one merged, vertex coloured mesh (one draw), laid on the floor heights `groundAt` gives. */
+/** P7-264: the planks' fibre: the shared wood grain repeats per metre of board (U runs along the board) and its strength. */
+export const PLANK_GRAIN = { repeat: 4, strength: 0.7 } as const;
+
+/**
+ * The storm's flat debris as one merged, vertex coloured mesh laid on the floor heights `groundAt` gives: two groups,
+ * the rest (one plain material) and the planks (P7-264: the shared wood grain as a grey map, no texture MB), two draws.
+ */
 export function buildMorningDebris(list: readonly MorningDebris[], groundAt: (x: number, z: number, from: number) => number | null): THREE.Mesh | null {
   if (list.length === 0) return null;
   const parts: THREE.BufferGeometry[] = [];
+  const planks: THREE.BufferGeometry[] = [];
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
   const color = new THREE.Color();
+  const edge = new THREE.Color(PLANK_EDGE);
+  const tileEdge = new THREE.Color(TILE_EDGE);
   for (const d of list) {
+    // The UVs stay (metres over the shape: U along a plank's length), every piece keeps them so the merge lines up.
     const g = shape(d).toNonIndexed();
-    g.deleteAttribute('uv');
     const y = groundAt(d.x, d.z, (d.y ?? 0) + 0.5) ?? d.y ?? 0;
     const h = Math.min(HEIGHT, (g.boundingBox?.max.y ?? 0.012) || 0.012);
     q.setFromAxisAngle(up, d.yaw);
@@ -58,20 +77,38 @@ export function buildMorningDebris(list: readonly MorningDebris[], groundAt: (x:
     const n = g.getAttribute('position').count;
     const c = new Float32Array(n * 3);
     const pos = g.getAttribute('position');
+    const nrm = g.getAttribute('normal');
     for (let i = 0; i < n; i++) {
       // Weathering: boards darken toward the split end and the grain varies a little along the length.
       const k = d.kind === 'plank' ? 0.8 + 0.3 * (1 - (pos.getX(i) / ((d.size ?? 0.25) / 2) + 1) / 2) + 0.07 * Math.sin(pos.getX(i) * 31) : 1;
-      c.set([color.r * k, color.g * k, color.b * k], i * 3);
+      const side = Math.abs(nrm.getY(i)) < 0.5;
+      const base = side && d.kind === 'plank' ? edge : side && d.kind === 'tile' ? tileEdge : color;
+      c.set([base.r * k, base.g * k, base.b * k], i * 3);
     }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3));
     g.applyMatrix4(m);
-    parts.push(g);
+    (d.kind === 'plank' ? planks : parts).push(g);
   }
-  const geo = mergeGeometries(parts, false);
-  for (const g of parts) g.dispose();
+  const count = (list: THREE.BufferGeometry[]): number => list.reduce((a, g) => a + g.getAttribute('position').count, 0);
+  const nRest = count(parts);
+  const nPlanks = count(planks);
+  const all = [...parts, ...planks];
+  const geo = mergeGeometries(all, false);
+  for (const g of all) g.dispose();
   if (!geo) return null;
+  geo.clearGroups();
+  if (nRest > 0) geo.addGroup(0, nRest, 0);
+  if (nPlanks > 0) geo.addGroup(nRest, nPlanks, 1);
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
-  const mesh = new THREE.Mesh(geo, mat);
+  const wood = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
+  const grain = woodGrainTexture().clone();
+  grain.name = 'morning_plank_grain';
+  grain.repeat.set(PLANK_GRAIN.repeat, PLANK_GRAIN.repeat);
+  grain.anisotropy = texAnisotropy();
+  wood.map = grain;
+  softenMap(wood, { mean: 0.5, strength: PLANK_GRAIN.strength, min: 0.5, max: 1.5, mono: true });
+  wood.addEventListener('dispose', () => grain.dispose());
+  const mesh = new THREE.Mesh(geo, [mat, wood]);
   mesh.name = 'morning_debris';
   mesh.castShadow = false;
   mesh.receiveShadow = true;

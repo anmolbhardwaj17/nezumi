@@ -41,7 +41,7 @@ export interface TextureMaterial {
    * stochastic textures (concrete, asphalt, gravel) sample their own map (`true`); patterned ones (tiles, brick, slabs)
    * take the shared grain (`{source: 'grain'}`, k from the tile size); `{k, strength, near, far}` override.
    */
-  detail?: boolean | { source?: 'self' | 'grain'; k?: number; strength?: number; near?: number; far?: number };
+  detail?: boolean | { source?: 'self' | 'grain' | 'wood'; k?: number; strength?: number; near?: number; far?: number };
   note: string;
 }
 

@@ -140,6 +140,8 @@ export const PACHINKO_LOOK = {
   /** P7-265: the office's carpet tiles and the corridor's linoleum take the shared grain (`grainMap`), no texture memory. */
   officeGrain: { tile: 0.5, strength: 0.6 },
   linoGrain: { tile: 0.6, strength: 0.25 },
+  /** P7-264: the hall ceiling's plain grey takes the shared grain too (it read as a flat fill from the rat's eye). */
+  ceilingGrain: { tile: 0.8, strength: 0.25 },
   /** The corridor's lower wall (a scuffed green grey wainscot under a rail). */
   wainscot: 0x6e8074,
   lino: 0x6a665e,
@@ -318,7 +320,7 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
   const carpet = kit.surface({ texture: 'tex_carpet_pachinko', tint: LK.carpet, wet: false });
   const glitter = kit.surface({ texture: 'tex_wall_pachinko_glitter', tint: LK.wall, wet: false });
   const cabinet = kit.surface({ texture: 'tex_pachinko_cabinet', tint: LK.cabinet, wet: false });
-  const ceilingMat = kit.surface({ color: LK.ceiling, roughness: 0.92, wet: false });
+  const ceilingMat = grainMap(kit.surface({ color: LK.ceiling, roughness: 0.92, wet: false }), LK.ceilingGrain);
   // P7-265: back of house paint over the wet concrete map (the hall's textures are not plaster), softened to a pale cream.
   const cream = softenMap(kit.surface({ texture: 'tex_concrete_wet', tint: LK.cream, roughness: 0.88, wet: false }), LK.creamSoften);
   const creamDetail = cream.userData['detail'] as { detailStrength: { value: number } } | undefined;

@@ -440,7 +440,7 @@
       "note": "wall tiles 10 x 10 cm"
     },
     "tex_wood_old": {
-      "tile": 1,
+      "tile": 1, "detail": { "source": "wood", "strength": 0.6 },
       "roughness": 0.8,
       "metalness": 0,
       "roughnessRange": [

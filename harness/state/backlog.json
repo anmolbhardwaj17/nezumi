@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T03:21:45.933Z",
+  "updated": "2026-11-20T03:22:02.530Z",
   "phases": [
     {
       "id": "P0",
@@ -21280,13 +21280,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P7-265: pachinko hall ceiling (#606064) and den_damp (#14171c) are still flat; grainMap fixes both at 0 MB.",
         "From P7-291 verifier: morning debris planks on the shotengai mat (morning_sg_debris.png) read as dark slabs at distance; add wood grain or a lighter edge (src/world/morning/morningDebris.ts)."
       ],
-      "created": "2026-11-14T04:28:46.238Z"
+      "created": "2026-11-14T04:28:46.238Z",
+      "started": "2026-11-20T03:22:02.530Z"
     },
     {
       "id": "P7-265",

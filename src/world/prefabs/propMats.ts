@@ -38,6 +38,12 @@ export interface PropMatDef {
    */
   procedural?: 'paintedMetal' | 'clayBrick' | 'shreddedPaper';
   /**
+   * Procedural entries only (P7-264): near detail (Medium and High): the shared grain (`useDetail` grain, 0 MB) over the
+   * 256 px map near the camera, where one texel of a small `tile` still spans several pixels at the rat's eye. `k` grain
+   * repeats per map repeat (default `grainRepeats` of the tile).
+   */
+  detail?: { strength: number; k?: number };
+  /**
    * P7-241: printed on a shared canvas atlas (`labelAtlas.ts`), tinted by vertex colour. Parts keep the UVs their helper
    * gave them (`labelWrap`, `labelDisc`, `labelBox`, `labelQuad`), never box projected.
    */
@@ -72,7 +78,8 @@ export const PROP_MATS = {
    * attempt 3: the brushed steel grain read as wooden slats under warm light, so it has its own procedural paint: a cool
    * flat grey with a soft mottle and a fine orange peel (`paintedMetalTextures`), a little sheen, low metalness.
    */
-  enamel: { procedural: 'paintedMetal', metalness: 0.2, roughness: 0.45, tile: 0.18, normalScale: 0.04 },
+  /** P7-264: a fine grain (2.6 cm tile, faint) near the camera: an orange peel under the paint, never a plaster mottle. */
+  enamel: { procedural: 'paintedMetal', metalness: 0.2, roughness: 0.45, tile: 0.18, normalScale: 0.04, detail: { strength: 0.15, k: 7 } },
   /** Fired clay of a single loose or broken brick (P2-086): grain, specks, pits, no mortar lines; the vertex colour is the brick's red. */
   clay: { procedural: 'clayBrick', metalness: 0, roughness: 0.88, tile: 0.14, normalScale: 0.5 },
   /** A pile of shredded receipts (P2-114, the den nests): thin curled strips with shadowed gaps, tinted by vertex colour. */

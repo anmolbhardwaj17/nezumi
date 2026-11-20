@@ -196,7 +196,7 @@ export class MorningRun {
     this.dressing?.group.removeFromParent();
     for (const m of this.owned) {
       m.geometry.dispose();
-      (m.material as THREE.Material).dispose();
+      for (const mat of Array.isArray(m.material) ? m.material : [m.material]) mat.dispose();
     }
     this.group.removeFromParent();
     this.host.bus.emit('morning:state', { region: this.region, on: false, humans: [] });

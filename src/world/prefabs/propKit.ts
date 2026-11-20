@@ -7,6 +7,8 @@ import { castsShadow, propMatDef, type PropMatId } from './propMats';
 import { clayBrickTextures, dustAlphaTexture, paintedMetalTextures, shreddedPaperTextures } from './overlayTex';
 import { getTexture, releaseTexture } from '../../assets/registry';
 import { softenMap } from '../../render/mapSoften';
+import { grainRepeats, useDetail } from '../../render/detailTex';
+import { detailOn } from '../../render/textureQuality';
 import { acquireLabelAtlas, canVariantAt, canVariantGeometry, releaseLabelAtlas, useCanVariety } from './labelAtlas';
 
 /** A prefab turned into geometry: one merged geometry per surface, origin on the floor. */
@@ -155,6 +157,8 @@ export class PropKit {
       std.normalMap = tex.normal;
       std.normalScale.set(d.normalScale ?? 0.5, d.normalScale ?? 0.5);
       std.vertexColors = true;
+      // P7-264: the 256 px paint over 18 cm read soft at the rat's eye: the shared grain at low strength near the camera.
+      if (d.detail && detailOn()) useDetail(std, { source: 'grain', k: d.detail.k ?? grainRepeats(d.tile ?? 0.18, tex.map.image.width), strength: d.detail.strength });
       mat = std;
     } else if (d.atlas === 'label') {
       // P7-241: the shared label atlas (one texture for every kit), tinted by vertex colour like any plain surface.

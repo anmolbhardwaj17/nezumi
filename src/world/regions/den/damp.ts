@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { hashNoise } from '../../prefabs/parts';
+import { grainTexture } from '../../../render/detailTex';
+import { softenMap } from '../../../render/mapSoften';
+import { texAnisotropy } from '../../../render/textureQuality';
 
 /**
  * Damp patches on the den floor (P2-128): soft dark wet stains on the concrete where water seeps in (wall bases, the
@@ -79,6 +82,9 @@ export function dampTexture(size = 128): THREE.DataTexture {
 /** P7-333: damp concrete, a soft sheen (the candles still glint on it), not a glossy film. */
 export const DAMP_ROUGHNESS = 0.5;
 
+/** P7-264: grain repeats across one patch (a patch is 0.25 to 0.9 m) and how much of it shows in the alpha. */
+export const DAMP_GRAIN = { repeat: 3, strength: 0.6 } as const;
+
 /** Builds the patches as one instanced mesh on the floor (y 1.2 mm, under the decals at 1.5 mm). */
 export function buildDampPatches(patches: readonly DampPatch[]): { mesh: THREE.InstancedMesh; dispose(): void } {
   const tex = dampTexture();
@@ -90,6 +96,14 @@ export function buildDampPatches(patches: readonly DampPatch[]): { mesh: THREE.I
   mat.polygonOffsetFactor = -1;
   mat.polygonOffsetUnits = -1;
   mat.name = 'den_damp';
+  // P7-264: the film read as a flat dark fill close up: the shared grain (no texture MB) mottles its alpha, so the wet
+  // concrete shows wetter and drier specks inside a patch (`softenMap` alpha; the colour is near black, so only alpha shows).
+  const grain = grainTexture().clone();
+  grain.name = 'den_damp_grain';
+  grain.anisotropy = texAnisotropy();
+  grain.repeat.set(DAMP_GRAIN.repeat, DAMP_GRAIN.repeat);
+  mat.map = grain;
+  softenMap(mat, { mean: 0.5, strength: DAMP_GRAIN.strength, min: 0.45, max: 1.35, mono: true, alpha: true });
   const geo = new THREE.PlaneGeometry(2, 2);
   geo.rotateX(-Math.PI / 2);
   const mesh = new THREE.InstancedMesh(geo, mat, Math.max(1, patches.length));
@@ -112,6 +126,7 @@ export function buildDampPatches(patches: readonly DampPatch[]): { mesh: THREE.I
       geo.dispose();
       mat.dispose();
       tex.dispose();
+      grain.dispose();
     },
   };
 }

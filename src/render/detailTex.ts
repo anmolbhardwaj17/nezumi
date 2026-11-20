@@ -17,9 +17,10 @@ export interface DetailSpec {
   /**
    * `self`: the surface's own map again (stochastic textures: concrete, asphalt, gravel). `grain`: the shared grain
    * texture (`grainTexture`, 64 KB, one for the whole game) for textures with a pattern (tiles, brick, slabs, carpet),
-   * where the own map would print the pattern small.
+   * where the own map would print the pattern small. `wood` (P7-264): the shared wood grain (`woodGrainTexture`, 64 KB):
+   * fine fibres stretched along the map's U axis (the boards of `tex_wood_old` run along U), sampled like the grain.
    */
-  source: 'self' | 'grain';
+  source: 'self' | 'grain' | 'wood';
   /** `self`: detail frequency over the base map (4 to 6). `grain`: repeats of the grain per map repeat (set from tiles). */
   k: number;
   /** Mix strength at the camera (0..1). */
@@ -44,13 +45,41 @@ export function grainRepeats(tile: number, mapPx = 1024): number {
 }
 export const DETAIL_PROGRAM_KEY = 'p7253detail1';
 
+const hash = (x: number, y: number, o: number): number => {
+  let h = (x * 374761393 + y * 668265263 + o * 2246822519) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+
+/** Smooth value noise over a `cx` by `cy` cell lattice that wraps (pure): `gx` in [0, cx), `gy` in [0, cy) wrap too. */
+function lattice(gx: number, gy: number, cx: number, cy: number, seed: number): number {
+  const x0 = Math.floor(gx);
+  const y0 = Math.floor(gy);
+  const tx = gx - x0;
+  const ty = gy - y0;
+  const sx = tx * tx * (3 - 2 * tx);
+  const sy = ty * ty * (3 - 2 * ty);
+  const v = (i: number, j: number): number => hash((((x0 + i) % cx) + cx) % cx, (((y0 + j) % cy) + cy) % cy, seed);
+  const a = v(0, 0) + (v(1, 0) - v(0, 0)) * sx;
+  const b = v(0, 1) + (v(1, 1) - v(0, 1)) * sx;
+  return a + (b - a) * sy;
+}
+
+/** Rescales a field to mean 0.5, standard deviation 0.17 (the 1% tails near 0.1 and 0.9), as bytes. */
+function toBytes(f: Float32Array): Uint8Array {
+  let mean = 0;
+  for (const v of f) mean += v;
+  mean /= f.length;
+  let varc = 0;
+  for (const v of f) varc += (v - mean) * (v - mean);
+  const sd = Math.sqrt(varc / f.length) || 1;
+  const out = new Uint8Array(f.length);
+  for (let i = 0; i < f.length; i++) out[i] = Math.round(Math.min(1, Math.max(0, 0.5 + ((f[i]! - mean) / sd) * 0.17)) * 255);
+  return out;
+}
+
 /** Tileable value noise, `size` px square, a few octaves, mean 0.5 (pure; the grain texture's pixels). */
 export function grainPixels(size = 256): Uint8Array {
-  const hash = (x: number, y: number, o: number): number => {
-    let h = (x * 374761393 + y * 668265263 + o * 2246822519) | 0;
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-  };
   const octaves: Array<[number, number]> = [
     [8, 0.34],
     [16, 0.3],
@@ -58,37 +87,61 @@ export function grainPixels(size = 256): Uint8Array {
     [64, 0.14],
   ];
   const f = new Float32Array(size * size);
-  for (const [cells, w] of octaves) {
-    const step = size / cells;
+  for (const [cells, w] of octaves)
     for (let y = 0; y < size; y++)
-      for (let x = 0; x < size; x++) {
-        const gx = x / step;
-        const gy = y / step;
-        const x0 = Math.floor(gx);
-        const y0 = Math.floor(gy);
-        const tx = gx - x0;
-        const ty = gy - y0;
-        const sx = tx * tx * (3 - 2 * tx);
-        const sy = ty * ty * (3 - 2 * ty);
-        const v = (i: number, j: number): number => hash(((x0 + i) % cells + cells) % cells, ((y0 + j) % cells + cells) % cells, cells);
-        const a = v(0, 0) + (v(1, 0) - v(0, 0)) * sx;
-        const b = v(0, 1) + (v(1, 1) - v(0, 1)) * sx;
-        f[y * size + x] = f[y * size + x]! + (a + (b - a) * sy) * w;
-      }
-  }
-  let mean = 0;
-  for (const v of f) mean += v;
-  mean /= f.length;
-  let varc = 0;
-  for (const v of f) varc += (v - mean) * (v - mean);
-  const sd = Math.sqrt(varc / f.length) || 1;
-  const out = new Uint8Array(size * size);
-  // Mean 0.5, standard deviation 0.17 (so the 1% tails sit near 0.1 and 0.9).
-  for (let i = 0; i < f.length; i++) out[i] = Math.round(Math.min(1, Math.max(0, 0.5 + ((f[i]! - mean) / sd) * 0.17)) * 255);
-  return out;
+      for (let x = 0; x < size; x++) f[y * size + x] = f[y * size + x]! + lattice((x * cells) / size, (y * cells) / size, cells, cells, cells) * w;
+  return toBytes(f);
+}
+
+/**
+ * P7-264: tileable wood fibre, `size` px square, mean 0.5 (pure; the wood grain texture's pixels). Value noise stretched
+ * about 12 to 25 times along x (U, the board's length) over y: long thin fibres of light and dark, gently wandering (a
+ * slow warp across y), with a few short dark pores. Multiplied over `tex_wood_old` near the camera it gives the boards
+ * fine grain where one map texel spans several pixels.
+ */
+export function woodGrainPixels(size = 256): Uint8Array {
+  // [cells along x, cells along y, weight]: few cells along the fibre, many across it.
+  const octaves: Array<[number, number, number]> = [
+    [2, 24, 0.3],
+    [3, 48, 0.3],
+    [4, 96, 0.24],
+    [6, 128, 0.16],
+  ];
+  const f = new Float32Array(size * size);
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      // The fibres wander a little (up to about 2.5 % of the tile across them) and wrap.
+      const v = y / size + 0.025 * (lattice(u * 2, (y / size) * 3, 2, 3, 7) - 0.5) * 2;
+      let s = 0;
+      for (const [cx, cy, w] of octaves) s += lattice(u * cx, v * cy, cx, cy, 100 + cy) * w;
+      // Pores: short dark dashes along the fibre, from the top of a fine stretched field.
+      const pore = Math.max(0, (lattice(u * 12, v * 160, 12, 160, 31) - 0.8) / 0.2);
+      f[y * size + x] = s - 0.25 * pore;
+    }
+  return toBytes(f);
 }
 
 let grain: THREE.DataTexture | null = null;
+let wood: THREE.DataTexture | null = null;
+
+function r8Texture(px: Uint8Array, size: number, name: string): THREE.DataTexture {
+  const t = new THREE.DataTexture(px, size, size, THREE.RedFormat, THREE.UnsignedByteType);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 4;
+  t.colorSpace = THREE.NoColorSpace;
+  t.name = name;
+  t.needsUpdate = true;
+  return t;
+}
+
+/** P7-264: the shared wood grain (R8, 256 px, mipmapped, repeat): built once, kept for the session (85 KB with mips). */
+export function woodGrainTexture(): THREE.DataTexture {
+  return (wood ??= r8Texture(woodGrainPixels(256), 256, 'p7264_wood_grain'));
+}
 
 /** The shared grain (R8, 256 px, mipmapped, repeat): built once, kept for the session (85 KB with mips). */
 export function grainTexture(): THREE.DataTexture {
@@ -127,7 +180,7 @@ const FRAG = /* glsl */ `
 /** The fragment patch on its own (tests). */
 export function patchDetailFragment(src: string, source: DetailSpec['source'] = 'self'): string {
   if (!src.includes('#include <map_fragment>')) return src;
-  const decl = source === 'grain' ? '#define DETAIL_GRAIN\nuniform sampler2D detailMap;\n' : '';
+  const decl = source !== 'self' ? '#define DETAIL_GRAIN\nuniform sampler2D detailMap;\n' : '';
   return src
     .replace('#include <common>', `#include <common>\n${decl}uniform float detailK;\nuniform float detailStrength;\nuniform float detailNear;\nuniform float detailFar;`)
     .replace('#include <map_fragment>', `#include <map_fragment>\n${FRAG}`);
@@ -139,9 +192,11 @@ export const hasDetail = (m: THREE.Material): boolean => m.userData['detail'] !=
 /** Patches a map'd standard material with the near detail (chains any earlier onBeforeCompile). Idempotent. */
 export function useDetail(m: THREE.MeshStandardMaterial, spec: Partial<DetailSpec> = {}): void {
   if (hasDetail(m)) return;
-  const s: DetailSpec = spec.source === 'grain' ? { ...DETAIL_DEFAULT, ...GRAIN_DEFAULT, ...spec } : { ...DETAIL_DEFAULT, ...spec };
+  const s: DetailSpec = spec.source === 'grain' || spec.source === 'wood' ? { ...DETAIL_DEFAULT, ...GRAIN_DEFAULT, ...spec } : { ...DETAIL_DEFAULT, ...spec };
   const u: Record<string, { value: unknown }> = { detailK: { value: s.k }, detailStrength: { value: s.strength }, detailNear: { value: s.near }, detailFar: { value: s.far } };
+  // The wood grain shares the grain's program (only its sampler's texture differs).
   if (s.source === 'grain') u['detailMap'] = { value: grainTexture() };
+  else if (s.source === 'wood') u['detailMap'] = { value: woodGrainTexture() };
   const source = s.source;
   m.userData['detail'] = u;
   const prev = m.onBeforeCompile;
@@ -152,7 +207,7 @@ export function useDetail(m: THREE.MeshStandardMaterial, spec: Partial<DetailSpe
     shader.fragmentShader = patchDetailFragment(shader.fragmentShader, source);
   };
   m.customProgramCacheKey = function () {
-    return `${prevKey.call(this)}|${DETAIL_PROGRAM_KEY}${source === 'grain' ? 'g' : 's'}`;
+    return `${prevKey.call(this)}|${DETAIL_PROGRAM_KEY}${source === 'self' ? 's' : 'g'}`;
   };
   m.needsUpdate = true;
 }
