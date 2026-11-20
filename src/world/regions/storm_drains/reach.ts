@@ -518,7 +518,9 @@ export async function buildReach(ctx: BuildContext, root: THREE.Group, propKit: 
   put('yakitori_skewer', -2.0, F, -9.0, 0.7);
   put('can_crushed', -2.7, FLOOR, -10.2, 0.4);
   put('lighter', -1.65, F, -11.1, 1.1, { tint: 0xd04030 });
-  put('umbrella_open', -3.25, FLOOR + 0.02, -12.4, 0.8, { rot: [0.0, 0, 1.25], scale: 0.5, tint: 0x5b5a2e });
+  // P7-329: moved 1.5 m south from the dark corner at z -12.4 into the camp's fill pool, its navy canopy under a
+  // faded khaki tint (the olive 0x5b5a2e made it a black shape on the dark brick).
+  put('umbrella_open', -3.25, FLOOR + 0.02, -10.9, 0.8, { rot: [0.0, 0, 1.25], scale: 0.5, tint: 0xb0aa8c });
   put('cardboard_flat', -2.9, F, -7.6, 0.2, { scale: 0.6, tint: 0x8a7a62 });
   put('matchbox', -2.45, F, -9.6, 0.9);
   put('paper_ball', -1.9, F, -6.0, 0.4);

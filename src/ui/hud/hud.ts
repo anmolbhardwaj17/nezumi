@@ -1453,7 +1453,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     frame++;
     toast.hidden = !toastShows(toastClock, performance.now(), src.simTime ? src.simTime() : null, toastHold);
     // The floor noise ring lives in the world: it goes with the HUD (menus, results, debug.hud(false) for sequences).
-    if (!active || root.closest('#hud-root.hud-hidden')) {
+    const hudHidden = !!root.closest('#hud-root.hud-hidden');
+    if (!active || hudHidden) {
       src.noiseRing?.(null);
       src.goalRing?.(null);
       src.targetRing?.(null);
@@ -1633,8 +1634,10 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     const showNoise = noiseLevel > 0.12;
     const pulseOn = pulse.age < 0.45;
     noiseShown = { ring: showNoise, level: noiseLevel, pulse: pulseOn ? pulse.r : null };
+    // P7-329: a hidden HUD (debug.hud(false) for stills) keeps the ring off: the update runs on while hidden and used to
+    // lay the cyan ring back under the rat's feet after any step's noise (the thin teal ring in HUD-off look shots).
     src.noiseRing?.(
-      showNoise || pulseOn
+      (showNoise || pulseOn) && !hudHidden
         ? { pos: feet, level: noiseLevel, opacity: showNoise ? Math.min(1, 0.3 + noiseLevel * 0.35) : 0, pulse: pulseOn ? { meters: pulse.r, k: pulse.age / 0.45 } : null }
         : null,
     );

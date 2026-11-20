@@ -148,13 +148,14 @@ function crateStack(b: PartBuilder): void {
   const cw = (CRATES.x1 - CRATES.x0) / 2;
   const d = CRATES.z1 - CRATES.z0;
   const h = CRATES.h;
-  const cols = [[0xd09a1c, 0xb82a1c], [0xb82a1c, 0xd09a1c]] as const;
+  // P7-329: a worn ochre and a brick red (were 0xd09a1c and 0xb82a1c): still yellow and red, muted to the dim alley.
+  const cols = [[0xb08c40, 0x9c3c30], [0x9c3c30, 0xb08c40]] as const;
   // Which of the 5 x 4 cells hold a bottle, per crate (a few gaps so the windows do not show a solid wall of glass).
   const full = [[0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 13, 14, 15, 16, 18, 19], [0, 1, 3, 4, 5, 6, 7, 9, 10, 12, 13, 14, 15, 17, 18, 19]] as const;
   for (let c = 0; c < 2; c++) {
     const x = -cw / 2 + c * cw;
     for (let r = 0; r < CRATES.rows; r++) {
-      const col = cols[c]?.[r] ?? 0xd09a1c;
+      const col = cols[c]?.[r] ?? 0xb08c40;
       const top = r === CRATES.rows - 1;
       b.group({ at: [x, r * h, 0], rot: [0, HALF_PI + (c - 0.5) * 0.02 * (r + 1), 0] }, () => {
         beerCrate(b, { w: d - 0.012, d: cw - 0.014, h, color: col, bottles: full[(c + r) % 2] ?? [], plainBottles: !top });
@@ -424,7 +425,7 @@ function crateSide(b: PartBuilder): void {
   const { w, h, d } = CRATE_SIDE;
   // P7-245 (P7-234 audit row 14): the moulded beer crate (`beerCrate`), empty, tipped onto its side: its depth stands up
   // (0.3 m), its height lies toward the open face (+z), only short stubs of the divider grid at the back.
-  b.group({ at: [0, h / 2, -d / 2], rot: [HALF_PI, 0, 0] }, () => beerCrate(b, { w, d: h, h: d, color: 0xe3b916, bottles: [], dividers: 0.2 }));
+  b.group({ at: [0, h / 2, -d / 2], rot: [HALF_PI, 0, 0] }, () => beerCrate(b, { w, d: h, h: d, color: 0xb89a48, bottles: [], dividers: 0.2 }));
   // A worn sticker on the outside of the bottom (now the back).
   b.box('paper', 0xe8e0d0, [0.07, 0.05, 0.002], { at: [0.1, h * 0.55, -d / 2 - 0.001] });
 }

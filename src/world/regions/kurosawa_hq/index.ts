@@ -461,9 +461,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     // hatch toward the ladder and a vent cap. Weathered grey green paint (the neon's red only lights it).
     // P7-300: `C.tank` is a cool weathered grey, its red channel the weakest: under the neon it goes a dull red, not a painted one.
     const ch = T.h / 3;
-    const rivet = new THREE.CylinderGeometry(0.0038, 0.0066, 0.006, 6, 1).rotateX(HALF_PI);
+    // P7-329: the seams and rivets read at the follow camera's 5 m: bigger, darker rivet heads (dots on the lit plate), darker
+    // straps, a stronger plate to plate tone step, and a dark lap line where each course tucks into the one under it.
+    const rivet = new THREE.CylinderGeometry(0.005, 0.009, 0.007, 6, 1).rotateX(HALF_PI);
     const rivetAt = (rr: number, th: number, y: number): void => {
-      pb.add('metal', 0x5a605c, rivet.clone(), { at: [T.x + Math.sin(th) * (rr + 0.002), y, T.z + Math.cos(th) * (rr + 0.002)], rot: [0, th, 0] });
+      pb.add('metal', 0x353b3e, rivet.clone(), { at: [T.x + Math.sin(th) * (rr + 0.002), y, T.z + Math.cos(th) * (rr + 0.002)], rot: [0, th, 0] });
     };
     const courseR = (k: number): number => T.r + (2 - k) * 0.005;
     // Each plate is 5 flat facets: where a facet's face is at angle `th` (a facet's middle sits 3.5 mm inside the radius).
@@ -479,10 +481,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       const off = k % 2 ? Math.PI / 8 : 0;
       for (let p = 0; p < 8; p++) {
         const th = off + (p * Math.PI) / 4;
-        const tone = new THREE.Color(C.tank).multiplyScalar(0.88 + 0.24 * hashUnit(k * 8 + p, 31)).getHex();
+        const tone = new THREE.Color(C.tank).multiplyScalar(0.8 + 0.38 * hashUnit(k * 8 + p, 31)).getHex();
         pb.add('paintOld', tone, new THREE.CylinderGeometry(rr, rr, ch + 0.006, 5, 1, true, th, Math.PI / 4), { at: [T.x, T.y0 + ch * (k + 0.5), T.z] });
         // The strap over the seam where this plate starts, five rivets down it.
-        pb.box('paintOld', 0x56626a, [0.026, ch - 0.01, 0.004], { at: [T.x + Math.sin(th) * (rr + 0.002), T.y0 + ch * (k + 0.5), T.z + Math.cos(th) * (rr + 0.002)], rot: [0, th, 0] });
+        pb.box('paintOld', 0x3a454c, [0.034, ch - 0.01, 0.005], { at: [T.x + Math.sin(th) * (rr + 0.0025), T.y0 + ch * (k + 0.5), T.z + Math.cos(th) * (rr + 0.0025)], rot: [0, th, 0] });
         for (let i = 0; i < 5; i++) rivetAt(rr + 0.004, th, T.y0 + ch * k + 0.06 + (i * (ch - 0.12)) / 4);
       }
       // The rivet row along the lap at this course's top (the next course tucks inside it).
@@ -491,8 +493,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
           const th = (k % 2 ? Math.PI / 8 : 0) + ((i + 0.5) * FACET) / 2;
           const f = facet(k, th);
           const at: V3 = [T.x + Math.sin(th) * f.r + Math.sin(f.yaw) * 0.002, T.y0 + ch * (k + 1) - 0.022, T.z + Math.cos(th) * f.r + Math.cos(f.yaw) * 0.002];
-          pb.add('metal', 0x5a605c, rivet.clone(), { at, rot: [0, f.yaw, 0] });
+          pb.add('metal', 0x353b3e, rivet.clone(), { at, rot: [0, f.yaw, 0] });
         }
+        // The lap's shadow line on the next course, just over this course's top edge (a ring on that course's own facets).
+        const offN = (k + 1) % 2 ? Math.PI / 8 : 0;
+        pb.add('paintOld', 0x262e32, new THREE.CylinderGeometry(courseR(k + 1) + 0.0015, courseR(k + 1) + 0.0015, 0.016, 40, 1, true, offN, Math.PI * 2), { at: [T.x, T.y0 + ch * (k + 1) + 0.009, T.z] });
       }
     }
     rivet.dispose();

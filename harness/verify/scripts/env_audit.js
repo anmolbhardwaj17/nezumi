@@ -55,6 +55,8 @@ const ALLEY = [
   { id: 'kitchen_back_door', feet: [5.0, 0.18, -1.2], yaw: P - 0.15, pitch: 0.2 },
   { id: 'denki_vent', feet: [7.42, 0.64, 1.36], yaw: 0.1, pitch: 0.22 },
   { id: 'stairs', feet: [10.12, 0.54, 1.12], yaw: P / 2 + 0.25, pitch: 0.2 },
+  // P7-329: the moulded beer crate stack (ba_crates) face on from the alley floor.
+  { id: 'crates', feet: [6.5, 0, 0.15], yaw: 0.25, pitch: 0.12 },
 ];
 const PACHINKO = [
   { id: 'entrance', feet: [3.8, 0, 0.75], yaw: 0.45, pitch: 0.12 },
@@ -100,6 +102,10 @@ const DRAINS = [
   { id: 'alcove', feet: [-1.55, 0.14, -15.3], yaw: P, pitch: 0.2 },
   { id: 'pipe_straight', feet: [-1.7, 0.5, -20.2], yaw: P, pitch: 0.1 },
   { id: 'ledger_corner', feet: [-0.3, 0.5, -21.3], yaw: P, pitch: 0.15 },
+  // P7-329: the fort's watch post (three crates and the deck) from lane E, the yard's crate stacks beside it; the reach camp's
+  // umbrella by the bank wall.
+  { id: 'watch_post', feet: [-1.25, 0.5, -17.75], yaw: 1.6, pitch: 0.04 },
+  { id: 'camp_umbrella', feet: [-2.4, 0.14, -9.9], yaw: P + 0.7, pitch: 0.18 },
 ];
 const KUJO = [
   { id: 'office', feet: [13.6, 0, 7.2], yaw: -P / 2 - 0.5, pitch: 0.1 },
@@ -124,6 +130,8 @@ const KUROSAWA = [
   { id: 'roof_tank', feet: [13.7, 0, 4.0], yaw: P, pitch: 0.2 },
   { id: 'b_north', feet: [7.3, 0, 9.1], yaw: 1.4, pitch: 0.12 },
   { id: 'roof_edge', feet: [18.9, 0, 2.2], yaw: P / 2, pitch: 0.12 },
+  // P7-329: the whole water tank (legs, gallery, drum, cone) from mid roof, the follow camera tipped up.
+  { id: 'tank_whole', feet: [9.4, 0, 3.2], yaw: P / 2, pitch: -0.1 },
 ];
 // The rooftops: the M22 route's key places (rooftops_dress.js) plus two high looks over roof A and roof C.
 const ROOF = [

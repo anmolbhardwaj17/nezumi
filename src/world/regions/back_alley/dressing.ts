@@ -209,7 +209,8 @@ export function dressAlley(o: AlleyDressOut): void {
   // ---- By the kitchen door.
   o.at('ba_door_mat', D.mat.x, S.top, D.mat.z, 0.03);
   o.at('ba_meter_board', D.meterN.x, D.meterN.y, BA.zN, 0);
-  for (const c of D.crates) o.at('crate_beer', c.x, c.y, c.z, c.yaw);
+  // P7-329: the prefab's red (0xb23a24) muted at placement (a cool tint lifts green and blue over red; the prefab is shared).
+  for (const c of D.crates) o.at('crate_beer', c.x, c.y, c.z, c.yaw, { tint: 0xc8d8d8 });
   o.at('drum_steel', D.drum.x, 0, D.drum.z, 0.4, { tint: 0x9a8a7a });
   o.ground('decal_grime_smudge', D.drum.x + 0.05, D.drum.z + 0.2, 1.9, 0.9);
   o.wallDecal('decal_soot_smear', KITCHEN_DOOR.x0 - 0.3, 0.55, -1, 0.65, 0.1);
@@ -230,7 +231,8 @@ export function dressAlley(o: AlleyDressOut): void {
   // P7-317: the bare soot wall round the vent (the follow camera sees it from either side of the ledge). East of the vent,
   // under the fuse box: a torn flyer at the rat's eye, a damp bloom and rust run under the box. West of it (over AC4's east
   // side): a second flyer, a grey conduit up from an outlet box, a damp bloom and soot high up, rust under a conduit clip.
-  o.wallDecal('decal_torn_flyer', D.flyerE.x, D.flyerE.y, 1, 0.62, -0.12);
+  // P7-329: the big flyer toned down (it read as a pale sheet floating off the soot wall, no edge shadow) and a little smaller.
+  o.wallDecal('decal_torn_flyer', D.flyerE.x, D.flyerE.y, 1, 0.56, -0.12, { tint: 0x9c968a });
   stain(D.flyerE.x - 0.06, D.flyerE.y - 0.22, 1, 0.4, 0.05);
   o.wallDecal('decal_rust_streak', D.flyerE.x - 0.16, D.flyerE.y + 0.14, 1, 0.38);
   o.wallDecal('decal_torn_flyer', D.flyerW.x, D.flyerW.y, 1, 0.5, 0.07);

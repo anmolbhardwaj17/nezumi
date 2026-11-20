@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T07:20:33.328Z",
+  "updated": "2026-11-20T07:20:47.594Z",
   "phases": [
     {
       "id": "P0",
@@ -22842,8 +22842,8 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Kurosawa polish from P7-287 verifier: kurosawa_wall_tetsu_parapet close-up is dim (mean 0.076); new roof edge litter and puddles show only in close-ups, an edge light or a parapet pose would bring them out.",
         "Polish from P7-328 verifier: pk_route_b_2 dim margin thin (0.099 vs 0.09); kujo west pallet lamp lens has a hot white core; kujo gas corridor red wall glow is a flat soft patch.",
@@ -22853,7 +22853,8 @@
         "From P7-331 builder: harbor_dock_medium_dpr2 perf view is ugly (rat tail coiled against its back, camera inside the crane base dither fade); predates P7-331.",
         "Polish from P7-299 verifier: sento firewood log ends low poly at rat eye; boiler body mostly hidden behind firewood in game view; bandai lower front is a plain paneled cabinet at rat eye; thin bright edge on the kento roof in propaudit framing only."
       ],
-      "created": "2026-11-17T03:06:55.500Z"
+      "created": "2026-11-17T03:06:55.500Z",
+      "started": "2026-11-20T07:20:47.594Z"
     },
     {
       "id": "P7-330",

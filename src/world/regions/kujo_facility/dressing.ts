@@ -71,7 +71,8 @@ function bulkhead(b: PartBuilder, L: Bulkhead): void {
   b.group({ at: L.at, rot: [0, L.face > 0 ? 0 : Math.PI, 0] }, () => {
     b.box('paint', 0x4a5258, [0.02, 0.2, 0.16], { at: [0.01, 0, 0] });
     b.cyl('metal', 0x5c666c, 0.062, 0.066, 0.06, { at: [0.05, 0, 0], rot: [0, 0, -HALF_PI] }, 16);
-    b.sphere('glow', 0xe8f2ff, 0.054, { at: [0.08, 0, 0], scale: [0.55, 1, 1] }, 14);
+    // P7-329: the lens a cool grey under the glow's 2.6 (0xe8f2ff burned a hot white core): about 1.1 to 1.4 linear, lit, not blown.
+    b.sphere('glow', 0xaab8c4, 0.054, { at: [0.08, 0, 0], scale: [0.55, 1, 1] }, 14);
     b.torus('metal', 0x4a5258, 0.058, 0.005, { at: [0.082, 0, 0], rot: [0, HALF_PI, 0] }, 4, 16);
     for (const a of [0, Math.PI / 3, (2 * Math.PI) / 3]) b.box('metal', 0x4a5258, [0.006, 0.118, 0.006], { at: [0.112, 0, 0], rot: [a, 0, 0] });
     b.cyl('metal', 0x7a848a, 0.011, 0.011, 0.5, { at: [0.016, 0.35, 0] }, 8);

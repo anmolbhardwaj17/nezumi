@@ -446,7 +446,11 @@ export async function buildFort(ctx: BuildContext, root: THREE.Group, propKit: P
     list.push(g);
     crateGeos.set(tint, list);
   };
-  const tints = [0xd8b060, 0xc05040, 0x6a90b8];
+  // P7-329: tex_plastic_crate is a red map (mean 118, 49, 38), so a tint only scales its channels: these lift green and blue
+  // over red to mute it to a rust ochre (about 94, 48, 34), a dull brick red (78, 43, 40) and a dark mauve grey (47, 34, 38). The
+  // old 0xd8b060, 0xc05040 and 0x6a90b8 came out near pure orange, pure red and purple.
+  const CRATE_OCHRE = 0xcefbea, CRATE_RED = 0xa9dfff, CRATE_GREY = 0x6fc0ff;
+  const tints = [CRATE_OCHRE, CRATE_RED, CRATE_GREY];
   STEPS.forEach((s, si) => {
     for (let i = 0; i < s.crates; i++) crate(s.x, DECK + i * STEP_CRATE.h, s.z, tints[(si + i) % 3] as number, (i % 2 ? 0.02 : -0.015));
     colliders.push({ shape: 'box', pos: [s.x, DECK + (s.crates * STEP_CRATE.h) / 2, s.z], half: [STEP_CRATE.w / 2, (s.crates * STEP_CRATE.h) / 2, STEP_CRATE.d / 2], tag: 'fort_step', surface: 'wood' });
@@ -466,11 +470,11 @@ export async function buildFort(ctx: BuildContext, root: THREE.Group, propKit: P
   // ---- Cover in the middle strip: crate stacks and bottle stacks (beer bottles standing on a crate).
   for (const c of COVER) {
     if (c.kind === 'crates') {
-      crate(c.x, DECK, c.z, 0xc05040, 0.03);
-      crate(c.x + 0.01, DECK + STEP_CRATE.h, c.z - 0.01, 0xd8b060, -0.05);
+      crate(c.x, DECK, c.z, CRATE_RED, 0.03);
+      crate(c.x + 0.01, DECK + STEP_CRATE.h, c.z - 0.01, CRATE_OCHRE, -0.05);
       colliders.push({ shape: 'box', pos: [c.x, DECK + STEP_CRATE.h, c.z], half: [STEP_CRATE.w / 2, STEP_CRATE.h, STEP_CRATE.d / 2], tag: 'fort_cover', surface: 'wood' });
     } else {
-      crate(c.x, DECK, c.z, 0x6a90b8, -0.02);
+      crate(c.x, DECK, c.z, CRATE_GREY, -0.02);
       for (let i = 0; i < 6; i++) props.push({ id: 'bottle_beer', pos: [c.x - 0.12 + (i % 3) * 0.12, DECK + STEP_CRATE.h, c.z - 0.06 + Math.floor(i / 3) * 0.12], yaw: i * 0.9 });
       colliders.push({ shape: 'box', pos: [c.x, DECK + 0.25, c.z], half: [STEP_CRATE.w / 2, 0.25, STEP_CRATE.d / 2], tag: 'fort_cover', surface: 'wood' });
     }
@@ -481,7 +485,8 @@ export async function buildFort(ctx: BuildContext, root: THREE.Group, propKit: P
   colliders.push({ shape: 'box', pos: [WATCH.x, DECK + (WATCH.crates * STEP_CRATE.h) / 2, WATCH.z], half: [STEP_CRATE.w / 2, (WATCH.crates * STEP_CRATE.h) / 2, STEP_CRATE.d / 2], tag: 'fort_watch', surface: 'wood' });
   const wpb = new PartBuilder();
   // Old crates gone dull in the drain's damp (the yard's other crates are as muted).
-  const watchTints = [0x34566e, 0x9c8238, 0x8a3e30] as const;
+  // P7-329: muted again (were 0x34566e, 0x9c8238, 0x8a3e30): a slate blue, an ochre, a brick red under the sewer's teal.
+  const watchTints = [0x3a5062, 0x8c7a4a, 0x7a4238] as const;
   for (let i = 0; i < WATCH.crates; i++) {
     wpb.group({ at: [WATCH.x + 0.004 * (i % 2), i * STEP_CRATE.h, WATCH.z], rot: [0, i % 2 ? 0.04 : -0.03, 0] }, () =>
       beerCrate(wpb, { w: STEP_CRATE.w, d: STEP_CRATE.d, h: STEP_CRATE.h - 0.004, color: watchTints[i % 3] as number, bottles: [] }),
