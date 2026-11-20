@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T00:12:13.928Z",
+  "updated": "2026-11-20T01:30:29.345Z",
   "phases": [
     {
       "id": "P0",
@@ -18739,7 +18739,7 @@
       "agent": "builder",
       "priority": 3,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Polish from P6-039 verifier: at the M50 ladder top the camera looks steeply down and a flat white or grey panel fills the right of the frame (m50_framing_ladder_02, _03). m50_beat2_kobu two-shot loose, Kobu small at right. M50 start arcade dark at the screen edges.",
@@ -18747,7 +18747,11 @@
       ],
       "created": "2026-11-10T01:24:58.845Z",
       "order": 30,
-      "started": "2026-11-20T00:12:13.928Z"
+      "started": "2026-11-20T00:12:13.928Z",
+      "done": "2026-11-20T01:30:29.324Z",
+      "summary": "Cause: stand ashtray sg_ashtray (27.65,-3.25) collider was one solid 18 cm cylinder 0 to 0.62 m around a 5 cm stem. Fix: ashtrayColliders() one shape per drawn part (foot, stem, drum); camera unchanged; shotengai probes rebaked; debug cameraArmHit query. New camera_parlour_front probe (3 lanes, both ways, morning and night, route E walk/slow/run): min arm 0.697 m by the ashtray (was 0.30), 0.404 m lowest anywhere. Verifier PASS on 98ebd053: camera_parlour_front, shotengai_route_e ok, M50 and M41 ok, tests 5851 ok, quick fresh ok, 3 shots read.",
+      "verified": "Verifier PASS snapshot 98ebd053",
+      "commit": "98ebd053"
     },
     {
       "id": "P7-168",
@@ -23743,6 +23747,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-20T00:11:57.129Z"
+    },
+    {
+      "id": "P7-371",
+      "phase": "P7",
+      "title": "Shotengai parlour front: drop one of the two stand ashtrays (east.ts 27.65,-3.25 and dressing.ts 27.22,-3.58); optionally restore M50's route E start",
+      "desc": "",
+      "accept": [
+        "one ashtray left; camera_parlour_front and M50 ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-20T01:30:29.272Z"
     }
   ]
 }
