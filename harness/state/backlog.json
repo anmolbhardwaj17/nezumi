@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T07:20:47.594Z",
+  "updated": "2026-11-20T08:07:54.756Z",
   "phases": [
     {
       "id": "P0",
@@ -22842,7 +22842,7 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Kurosawa polish from P7-287 verifier: kurosawa_wall_tetsu_parapet close-up is dim (mean 0.076); new roof edge litter and puddles show only in close-ups, an edge light or a parapet pose would bring them out.",
@@ -22854,7 +22854,11 @@
         "Polish from P7-299 verifier: sento firewood log ends low poly at rat eye; boiler body mostly hidden behind firewood in game view; bandai lower front is a plain paneled cabinet at rat eye; thin bright edge on the kento roof in propaudit framing only."
       ],
       "created": "2026-11-17T03:06:55.500Z",
-      "started": "2026-11-20T07:20:47.594Z"
+      "started": "2026-11-20T07:20:47.594Z",
+      "done": "2026-11-20T08:07:54.740Z",
+      "summary": "Alley and fort crates tinted at placement (muted, still coloured; prefab unchanged); Kurosawa tank darker wider straps, lap lines, bigger rivets (not in bake); new env_audit poses alley crates, drains watch_post and camp_umbrella, kurosawa tank_whole; drains umbrella moved into fill light; teal ring was the HUD noise ring redrawn while HUD hidden, now held off only when hidden; kujo lens no hot core; denki flyer toned. Rebaked back_alley (night, dusk, past day/night) and storm_drains night. medium_dpr2 back_alley, storm_drains, kurosawa ok; M31, M33 ok; quick ok. Verifier PASS on 46346104; leftovers P7-376 (p5).",
+      "verified": "Verifier PASS snapshot 46346104",
+      "commit": "46346104"
     },
     {
       "id": "P7-330",
@@ -23885,6 +23889,25 @@
       "summary": "Not variance, not a bug: rain_on_deck 0.495 to 0.297 and rain_on_metal 0.106 to 0.064 across 67bb4b33, exactly the intended P7-355 RAIN_TRIM 0.6. gadoshita_look floors re-derived by the same trim (deck 0.3 to 0.18, gap 0.06 to 0.036), comment cites P7-355; a missing bed still fails. flakecheck 3/3 (builder and verifier), quick OK. Other rain floors (kujo_look, rooftops_look, koban_look) pass, unchanged.",
       "verified": "Verifier PASS snapshot 8779d062",
       "commit": "8779d062"
+    },
+    {
+      "id": "P7-376",
+      "phase": "P7",
+      "title": "Leftovers from P7-329: drains reach umbrella reads as a blue fin edge-on (turn it, rebake storm_drains); kujo gas corridor red wall glow flat patch; roof puddles a touch more shine; koban bucket tan (confirm which); pk_route_b_2 dim margin thin",
+      "desc": "",
+      "accept": [
+        "each named view reads clean by eye; affected regions rebaked"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "From P7-329 verifier: alley crate muting subtle (lean harder if wanted); tank seams fine lines at play distance; umbrella still a dim blue shape; right-edge fort crate most saturated in ea_drains_watch_post."
+      ],
+      "created": "2026-11-20T08:00:15.054Z"
     }
   ]
 }
