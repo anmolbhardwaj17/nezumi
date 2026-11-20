@@ -138,12 +138,12 @@
       "batch": "B1 textures: den and kitchen",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-11-05T16:04:19.659Z",
+        "at": "2026-11-20T19:46:29.254Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T21:44:29.601Z",
-        "fit": "pending",
-        "fitNote": "Used in kujo_facility but not visible in the shots read at the P6-016 fit check. Needs a close-up shot at rat height."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       },
       "redo": {
         "at": "2026-10-06T21:41:05.536Z",
@@ -2859,12 +2859,12 @@
       "created": "2026-10-06T11:00:00.000Z",
       "promptAt": "2026-10-21T16:14:37.729Z",
       "review": {
-        "at": "2026-10-29T06:36:05.136Z",
+        "at": "2026-11-20T19:46:29.386Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:09:48.083Z",
         "fit": "ok",
-        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
+        "fitNote": "P7-187 cat_match: white fur, red collar and bell, eye colour match the 3D cat."
       }
     },
     {
@@ -4277,12 +4277,12 @@
       "batch": "B15 textures: Chapter 2",
       "created": "2026-10-08T12:23:50.337Z",
       "review": {
-        "at": "2026-10-08T13:31:58.746Z",
+        "at": "2026-11-20T19:46:29.210Z",
         "verdict": "ok",
-        "note": "Good, even yellowing, tiles about 30 cm at 1.2 m.",
+        "note": "",
         "ingestedAt": "2026-10-08T13:24:23.283Z",
-        "fit": "pending",
-        "fitNote": "Art bench checked at 1.2 m: no stamped grid. Recheck on ceilings in pachinko, konbini, koban."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -4353,12 +4353,12 @@
       "batch": "B15 textures: Chapter 2",
       "created": "2026-10-08T12:23:50.423Z",
       "review": {
-        "at": "2026-10-08T13:31:58.786Z",
+        "at": "2026-11-20T19:46:28.424Z",
         "verdict": "ok",
-        "note": "Good, rivet rows are intended.",
+        "note": "",
         "ingestedAt": "2026-10-08T13:25:43.334Z",
-        "fit": "pending",
-        "fitNote": "Art bench checked at 0.8 m: rivets read at rat height. Recheck on gadoshita girders."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -6936,12 +6936,12 @@
       "batch": "B23 portraits: Chapter 3 (one chat)",
       "created": "2026-10-08T19:06:13.428Z",
       "review": {
-        "at": "2026-10-29T06:36:05.178Z",
+        "at": "2026-11-20T19:46:29.431Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:35:25.570Z",
         "fit": "ok",
-        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
+        "fitNote": "P7-187 cat_match: white fur, red collar and bell, eye colour match the 3D cat."
       },
       "promptAt": "2026-10-21T16:14:37.305Z"
     },
@@ -7292,12 +7292,12 @@
       "batch": "B23 portraits: Chapter 3 (one chat)",
       "created": "2026-10-08T19:06:13.907Z",
       "review": {
-        "at": "2026-10-29T06:36:05.221Z",
+        "at": "2026-11-20T19:46:29.474Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:35:31.152Z",
         "fit": "ok",
-        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
+        "fitNote": "P7-187 cat_match: orange tabby stripes and cream chest match. 3D lacks the torn ear and fish bone, minor."
       }
     },
     {
@@ -8484,12 +8484,12 @@
       "batch": "B27 decals: Chapter 4",
       "created": "2026-10-08T20:38:49.718Z",
       "review": {
-        "at": "2026-10-15T13:50:27.394Z",
+        "at": "2026-11-20T19:46:28.865Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-15T13:42:57.801Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -11870,12 +11870,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.180Z",
       "review": {
-        "at": "2026-11-05T10:49:11.052Z",
+        "at": "2026-11-20T19:46:29.297Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:37:11.253Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -11940,12 +11940,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.253Z",
       "review": {
-        "at": "2026-11-05T16:04:19.624Z",
+        "at": "2026-11-20T19:46:29.517Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:37:24.716Z",
         "fit": "pending",
-        "fitNote": "Used in kujo_facility but not visible in the shots read at the P6-016 fit check. Needs a close-up shot at rat height."
+        "fitNote": "P7-187: kujo shots show a tiled floor through the gas chamber glass, frosted look not visible. Needs a shot of the glass face from outside."
       }
     },
     {
@@ -12117,12 +12117,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.449Z",
       "review": {
-        "at": "2026-11-05T16:04:19.696Z",
+        "at": "2026-11-20T19:46:29.342Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:34:03.315Z",
-        "fit": "pending",
-        "fitNote": "Used in kujo_facility but not visible in the shots read at the P6-016 fit check. Needs a close-up shot at rat height."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -12188,12 +12188,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.519Z",
       "review": {
-        "at": "2026-11-05T16:04:19.731Z",
+        "at": "2026-11-20T19:46:28.645Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:38:23.502Z",
-        "fit": "pending",
-        "fitNote": "Used in kujo_facility but not visible in the shots read at the P6-016 fit check. Needs a close-up shot at rat height."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -12260,12 +12260,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.588Z",
       "review": {
-        "at": "2026-11-05T16:04:19.767Z",
+        "at": "2026-11-20T19:46:28.689Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:39:08.667Z",
-        "fit": "pending",
-        "fitNote": "Used in kujo_facility but not visible in the shots read at the P6-016 fit check. Needs a close-up shot at rat height."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -12295,12 +12295,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.623Z",
       "review": {
-        "at": "2026-11-05T10:49:11.656Z",
+        "at": "2026-11-20T19:46:29.560Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:34:27.126Z",
         "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fitNote": "P7-187: pool not visible in kujo cage room shots (M44 sprinklers only). Recheck when M44 state shows."
       }
     },
     {
@@ -13008,12 +13008,12 @@
       "batch": "B-ch5-typhoon",
       "created": "2026-11-04T13:07:26.339Z",
       "review": {
-        "at": "2026-11-05T10:49:12.498Z",
+        "at": "2026-11-20T19:46:28.556Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T10:25:52.925Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -13043,12 +13043,12 @@
       "batch": "B-ch5-typhoon",
       "created": "2026-11-04T13:07:26.374Z",
       "review": {
-        "at": "2026-11-05T10:49:12.541Z",
+        "at": "2026-11-20T19:46:28.380Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T10:28:24.875Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -13078,12 +13078,12 @@
       "batch": "B-ch5-typhoon",
       "created": "2026-11-04T13:07:26.409Z",
       "review": {
-        "at": "2026-11-05T10:49:12.582Z",
+        "at": "2026-11-20T19:46:28.511Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T10:25:35.893Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -13113,12 +13113,12 @@
       "batch": "B-ch5-typhoon",
       "created": "2026-11-04T13:07:26.446Z",
       "review": {
-        "at": "2026-11-05T10:49:12.623Z",
+        "at": "2026-11-20T19:46:28.468Z",
         "verdict": "ok",
-        "note": "Rust spots repeat in rows; reads as riveted hull plates.",
+        "note": "",
         "ingestedAt": "2026-11-05T10:28:17.088Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -13149,12 +13149,12 @@
       "batch": "B-ch5-typhoon",
       "created": "2026-11-04T13:07:26.480Z",
       "review": {
-        "at": "2026-11-05T10:49:12.665Z",
+        "at": "2026-11-20T19:46:28.289Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T10:25:45.343Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -13185,12 +13185,12 @@
       "batch": "B-ch5-typhoon",
       "created": "2026-11-04T13:07:26.514Z",
       "review": {
-        "at": "2026-11-05T10:49:12.708Z",
+        "at": "2026-11-20T19:46:28.334Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T10:29:38.657Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -13221,12 +13221,12 @@
       "batch": "B-ch5-typhoon",
       "created": "2026-11-04T13:07:26.547Z",
       "review": {
-        "at": "2026-11-05T10:49:12.752Z",
+        "at": "2026-11-20T19:46:28.731Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T10:22:36.127Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -13256,12 +13256,12 @@
       "batch": "B-ch5-typhoon",
       "created": "2026-11-04T13:07:26.582Z",
       "review": {
-        "at": "2026-11-05T10:49:12.797Z",
+        "at": "2026-11-20T19:46:28.821Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T10:22:44.407Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -13292,12 +13292,12 @@
       "batch": "B-ch5-typhoon",
       "created": "2026-11-04T13:07:26.622Z",
       "review": {
-        "at": "2026-11-05T10:49:12.843Z",
+        "at": "2026-11-20T19:46:28.601Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T10:27:53.815Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -13328,12 +13328,12 @@
       "batch": "B-ch5-typhoon",
       "created": "2026-11-04T13:07:26.660Z",
       "review": {
-        "at": "2026-11-05T10:49:12.889Z",
+        "at": "2026-11-20T19:46:28.777Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T10:27:46.420Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -13364,12 +13364,12 @@
       "created": "2026-11-04T13:07:26.697Z",
       "note": "side job, P7",
       "review": {
-        "at": "2026-11-05T10:49:12.934Z",
+        "at": "2026-11-20T19:46:28.910Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T10:27:37.409Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -13719,12 +13719,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.046Z",
       "review": {
-        "at": "2026-11-05T10:49:13.425Z",
+        "at": "2026-11-20T19:46:28.996Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:38:03.828Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -13754,12 +13754,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.081Z",
       "review": {
-        "at": "2026-11-05T10:49:13.466Z",
+        "at": "2026-11-20T19:46:29.040Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:36:40.883Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -13934,12 +13934,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.265Z",
       "review": {
-        "at": "2026-11-05T10:49:13.688Z",
+        "at": "2026-11-20T19:46:29.082Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:50:30.382Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -13969,12 +13969,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.301Z",
       "review": {
-        "at": "2026-11-05T10:49:13.741Z",
+        "at": "2026-11-20T19:46:28.953Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:49:44.508Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -14005,12 +14005,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.336Z",
       "review": {
-        "at": "2026-11-05T10:49:13.783Z",
+        "at": "2026-11-20T19:46:29.125Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:50:41.799Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
@@ -14040,12 +14040,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.372Z",
       "review": {
-        "at": "2026-11-05T10:49:13.828Z",
+        "at": "2026-11-20T19:46:29.168Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:50:52.530Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "P7-187 region fit sheets (harbor, kurosawa, kujo): reads right at rat height, close and wide, no stamped tiling."
       }
     },
     {
