@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T08:59:39.662Z",
+  "updated": "2026-11-20T09:16:15.925Z",
   "phases": [
     {
       "id": "P0",
@@ -18585,12 +18585,16 @@
       "agent": "builder",
       "priority": 4,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-08T11:15:46.734Z",
       "order": 30,
-      "started": "2026-11-20T08:26:34.538Z"
+      "started": "2026-11-20T08:26:34.538Z",
+      "done": "2026-11-20T09:16:15.909Z",
+      "summary": "recordGait ran per slice (gait stats multiplied) and every slice posed at the frame end (foot planner saw a burst then a stop). New PlayerSystem.syncFrame: gait probe once per frame, slices move part way along the frame, >0.25 m slice = teleport. follow2d fixed maxSub gone, any distance in one call (unchanged at <=4.8 cm). poseSlices keeps 4 cm but never below one sim step (gallop needs it). Sprint pose 0.70 to 0.39 ms at 60 Hz, 1.68 to 1.36 ms at scale 4. Tests: player.poseSlices, spine (0.2 m in one call). Verifier PASS on df4554e7: 19 tests, rat_gait, move_feel, move_seq_sprint, move_seq_w_jump_fall, m44/m46_framing ok, M22 and M41 ok, quick fresh ok. Follow-up P7-377 (planner internal steps).",
+      "verified": "Verifier PASS snapshot df4554e7",
+      "commit": "df4554e7"
     },
     {
       "id": "P6-076",
@@ -23927,6 +23931,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-20T08:59:39.661Z"
+    },
+    {
+      "id": "P7-378",
+      "phase": "P7",
+      "title": "Scenario framing: move_seq_w_jump_fall follow shots 1 to 3 leave the rat small and half behind the wall; seq_sprint_close_side_2 cuts the rat at the right edge (test camera only)",
+      "desc": "",
+      "accept": [
+        "the named seq shots frame the rat whole; scenarios ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-20T09:16:15.865Z"
     }
   ]
 }
