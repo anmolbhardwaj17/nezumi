@@ -43,7 +43,7 @@ const ALERT: RGB = [1.0, 0.24, 0.18];
  * P7-294: a watcher's look wedge (`ConeView.setGlow`): a soft amber (his own glance) or red (stirred), at this share of the
  * normal alpha, so the floor under his gaze warms instead of turning into a flat pale sheet.
  */
-export const SCAN_GLOW = { count: [0.36, 0.72, 0.34] as RGB, glance: [0.95, 0.6, 0.22] as RGB, stirred: [1.0, 0.26, 0.18] as RGB, alpha: 0.38 } as const;
+export const SCAN_GLOW = { count: [0.36, 0.72, 0.34] as RGB, glance: [0.95, 0.6, 0.22] as RGB, stirred: [1.0, 0.26, 0.18] as RGB, alpha: 0.6 } as const;
 export type GlowTone = 'count' | 'glance' | 'stirred';
 
 /** Tint per brain state: calm and pale, wary amber while he suspects, red while he chases. */

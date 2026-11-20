@@ -16,7 +16,7 @@ export const WASH = {
   half: 0.3,
   segments: [28, 10] as const,
   /** Peak gain of the glow (additive, linear) at strength 1. */
-  gain: 0.11,
+  gain: 0.24,
   /** Tints: amber (his glance), red (stirred). */
   amber: 0xffb648,
   red: 0xff4a36,
