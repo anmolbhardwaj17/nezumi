@@ -175,8 +175,11 @@ export const DEN_LOOK = {
   moon: 0xb4c8d6,
   /** P7-324: the soft route runner's two cloths (tints on the pale laundry cloth map: a faded indigo). */
   runner: [0x60667e, 0x5a6076] as const,
+  /** P7-326: the hatch towel's faded ochre (pale beige read white under the hatch lamp). */
+  towel: 0x8c7c64,
   denki: 0xffdcb4,
-  floor: 0xd0d6de,
+  /** P7-326: the west slab's grey a little greener (was 0xd0d6de): in the brick's red bounce the cool blue grey read mauve. */
+  floor: 0xc8dacf,
   floorEast: 0xf2ccb4,
   /** Brick relief (materials.json has 0.3): the darker brick lost its mortar lines in the grazing candle light at 0.3. */
   brickNormal: 0.6,
@@ -778,7 +781,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       }
     }
     const tw = R.towel;
-    rb.box('cloth', 0x9c917c, [tw.x1 - tw.x0, TOWEL_TOP, tw.z1 - tw.z0], { at: [(tw.x0 + tw.x1) / 2, TOWEL_TOP / 2, (tw.z0 + tw.z1) / 2] });
+    // P7-326: woven cloth (the runner's laundry cloth map, a faded ochre, matt), with its folded edge rolled along the room
+    // side. It was a flat pale vertex coloured box that read as a white board, a sheen on the wet floor, under the hatch lamp.
+    const towelMat = kit.surface({ texture: 'tex_laundry_cloth', tint: DEN_LOOK.towel, wet: false });
+    mesh(tiledBox(tw.x1 - tw.x0, TOWEL_TOP, tw.z1 - tw.z0, 0.4), towelMat, [(tw.x0 + tw.x1) / 2, TOWEL_TOP / 2, (tw.z0 + tw.z1) / 2]);
+    rb.cyl('cloth', 0x7c705c, TOWEL_TOP * 0.62, TOWEL_TOP * 0.62, tw.z1 - tw.z0 - 0.004, { at: [tw.x0 + 0.003, TOWEL_TOP * 0.55, (tw.z0 + tw.z1) / 2], rot: [HALF_PI, 0, 0] }, 8);
     rb.box('cloth', 0x6e3a30, [tw.x1 - tw.x0 + 0.002, 0.0085, 0.025], { at: [(tw.x0 + tw.x1) / 2, 0.004, tw.z0 + 0.06] });
     colliders.push(boxFromBounds([tw.x0, 0, tw.z0], [tw.x1, TOWEL_TOP, tw.z1], { tag: 'soft_towel', surface: 'cloth' }));
     if (!past) {

@@ -53,6 +53,8 @@ export const CUT_EXPOSURE_MAX = 1.2;
 export const CUT_GAIN_MAX = 1.2;
 /** Largest factor on the follow fill when a cutscene shot aims it at its subject as a key light. */
 export const CUT_KEY_MAX = 3;
+/** P7-269: how far a shot's key may swing off the camera side (`ShotDef.key.side`, radians). */
+export const CUT_KEY_SIDE_MAX = 1.6;
 
 export interface LightingPreset {
   skyTop: number;

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T04:38:31.257Z",
+  "updated": "2026-11-20T04:38:54.597Z",
   "phases": [
     {
       "id": "P0",
@@ -21403,10 +21403,11 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T04:28:46.488Z"
+      "created": "2026-11-14T04:28:46.488Z",
+      "started": "2026-11-20T04:38:54.546Z"
     },
     {
       "id": "P7-270",
@@ -22761,12 +22762,13 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P7-324 verifier: den west room floor in den_night_spawn leans slightly purple-pink (unchanged from before); check while working in the west corner."
       ],
-      "created": "2026-11-17T02:29:25.310Z"
+      "created": "2026-11-17T02:29:25.310Z",
+      "started": "2026-11-20T04:38:54.597Z"
     },
     {
       "id": "P7-327",

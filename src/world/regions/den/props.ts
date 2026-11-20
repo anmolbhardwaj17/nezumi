@@ -850,7 +850,7 @@ const RAIL = { y: 0.54, z: -0.05 } as const;
  * that deepen toward a flared hem, the folds' hollows shaded (flat cloth reads as a card at rat scale). `bands` are
  * stripes across it (an obi, a hem band) that follow the folds; `sleeves` hang two from the shoulders.
  */
-function garment(b: PartBuilder, x: number, w: number, h: number, color: number, seed: number, opts: { bands?: Array<[number, number, number]>; sleeves?: boolean } = {}): void {
+function garment(b: PartBuilder, x: number, w: number, h: number, color: number, seed: number, opts: { bands?: Array<[number, number, number]>; sleeves?: boolean; trim?: boolean } = {}): void {
   const shoulder = RAIL.y - 0.02;
   const slope = 0.012;
   const pitch = w / (2.5 + (seed % 2));
@@ -863,7 +863,7 @@ function garment(b: PartBuilder, x: number, w: number, h: number, color: number,
     const z = side * 0.0045 * (1 - edge ** 4) * (1 - 0.4 * down) + 0.0055 * (0.25 + 0.75 * down) * fold(u);
     return [x + u * flare, y, RAIL.z + z];
   };
-  const layer = (side: number, u0: number, u1: number, d0: number, d1: number, col: number, lift = 0): void => {
+  const layer = (side: number, u0: number, u1: number, d0: number, d1: number, col: number, lift = 0, mat: 'cloth' | 'trim' = 'cloth'): void => {
     const g = new THREE.PlaneGeometry(1, 1, 10, 8);
     const pos = g.getAttribute('position') as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) {
@@ -876,8 +876,9 @@ function garment(b: PartBuilder, x: number, w: number, h: number, color: number,
     const geo = side > 0 ? g : flipped(g);
     if (geo !== g) g.dispose(); // flipped makes a copy: the plane is a temporary (region_leak counts every geometry)
     const from = b.parts.length;
-    b.add('cloth', col, geo);
-    b.shade(from, (px, py) => (0.45 + 0.7 * (0.5 + 0.5 * fold((px - x) / 1.07))) * (0.8 + 0.25 * Math.min(1, (shoulder - py) / h)));
+    b.add(mat, col, geo);
+    // P7-326: a shallower fold shade (0.45 floor to 0.6): in the den's dim west corner the deep folds read as black.
+    b.shade(from, (px, py) => (0.6 + 0.55 * (0.5 + 0.5 * fold((px - x) / 1.07))) * (0.82 + 0.23 * Math.min(1, (shoulder - py) / h)));
   };
   for (const side of [1, -1]) {
     layer(side, -w / 2, w / 2, 0, 1, color);
@@ -891,9 +892,9 @@ function garment(b: PartBuilder, x: number, w: number, h: number, color: number,
     g.computeVertexNormals();
     const inner = side > 0 ? flipped(g) : g;
     if (inner !== g) g.dispose();
-    b.add('cloth', new THREE.Color(color).multiplyScalar(0.55).getHex(), inner);
+    b.add('cloth', new THREE.Color(color).multiplyScalar(0.65).getHex(), inner);
   }
-  for (const [d0, d1, col] of opts.bands ?? []) for (const side of [1, -1]) layer(side, -w / 2 - 0.0005, w / 2 + 0.0005, d0, d1, col, 0.0007);
+  for (const [d0, d1, col] of opts.bands ?? []) for (const side of [1, -1]) layer(side, -w / 2 - 0.0005, w / 2 + 0.0005, d0, d1, col, 0.0007, opts.trim ? 'trim' : 'cloth');
   if (opts.sleeves) {
     for (const s of [-1, 1]) {
       const top = at(s * w / 2, 0.02, 1);
@@ -955,11 +956,13 @@ function wardrobe(b: PartBuilder): void {
   for (const x of [-0.23, 0.23]) b.sphere('wood', 0xb89a70, 0.012, { at: [x, RAIL.y + 0.012, RAIL.z] }, 8);
   // P7-303 (was flat cards): a red bandana and a maroon scarf over the rail, an indigo haori with sleeves, a black coat
   // with a gold obi, a moss green shirt with a pale hem band, each on its own hanger.
-  railScarf(b, -0.198, 0.03, 0.13, 0.09, 0xc8342a, 0xe8d0b0, 1);
-  garment(b, -0.115, 0.068, 0.17, 0x4f6390, 2, { sleeves: true, bands: [[0.9, 0.96, 0x2e3a58]] });
-  railScarf(b, -0.03, 0.032, 0.17, 0.12, 0x8a3a36, 0x5a2420, 4);
-  garment(b, 0.048, 0.088, 0.2, 0x2e2a28, 5, { bands: [[0.3, 0.38, GOLD]] });
-  garment(b, 0.157, 0.062, 0.15, 0x667a50, 6, { bands: [[0.86, 0.92, 0xd8ccae]] });
+  // P7-326: paler cloth (the west corner is the den's dimmest: the old dyes read as dark blots at normal distance), and the
+  // coat's gold obi and the shirt's pale hem are woven trim that keeps its colour (`trim`, unlit under 1).
+  railScarf(b, -0.198, 0.03, 0.13, 0.09, 0xdc4a3a, 0xeed8ba, 1);
+  garment(b, -0.115, 0.068, 0.17, 0x6e86bc, 2, { sleeves: true, bands: [[0.9, 0.96, 0x44527a]] });
+  railScarf(b, -0.03, 0.032, 0.17, 0.12, 0xb24e46, 0x6a2c26, 4);
+  garment(b, 0.048, 0.088, 0.2, 0x403f46, 5, { bands: [[0.3, 0.38, GOLD]], trim: true });
+  garment(b, 0.157, 0.062, 0.15, 0x86a068, 6, { bands: [[0.86, 0.92, 0xd8ccae]], trim: true });
   // Fedora on a base peg, sunglasses on the plank.
   b.cyl('cloth', 0x2a2a30, 0.03, 0.032, 0.036, { at: [0.15, 0.058, 0.07] }, 12);
   b.cyl('cloth', 0x2a2a30, 0.056, 0.056, 0.004, { at: [0.15, 0.042, 0.07] }, 14);

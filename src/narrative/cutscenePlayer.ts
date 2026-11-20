@@ -108,7 +108,7 @@ export interface CutsceneHost {
    */
   prewarmView?(pose: CamPose): number;
   /** P2B-023: a shot's key light (`ShotDef.key`), null when the shot has none and at the end. */
-  setKey?(key: { at: [number, number, number]; scale?: number } | null): void;
+  setKey?(key: { at: [number, number, number]; scale?: number; side?: number } | null): void;
   /**
    * P3-036: the region's own staging (`ActorAction.stage`, `BuiltRegion.cutsceneStage`); null resets it (the end). `instant`:
    * the end state at once (a start mid cutscene applies earlier shots' actions).

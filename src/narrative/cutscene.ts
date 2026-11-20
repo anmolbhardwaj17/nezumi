@@ -1,5 +1,5 @@
 import { gradeLiftProblems, type GradeLift } from '../render/grade';
-import { CUT_EXPOSURE_MAX, CUT_GAIN_MAX, CUT_KEY_MAX } from '../render/look';
+import { CUT_EXPOSURE_MAX, CUT_GAIN_MAX, CUT_KEY_MAX, CUT_KEY_SIDE_MAX } from '../render/look';
 import { LINE_GAP_SEC, lineSeconds, type DialogueLine } from './dialogue';
 
 /**
@@ -329,9 +329,11 @@ export interface ShotDef {
    * P2B-023: the shot's key light. The follow fill (a readability light: the light gem never sees it) leaves the rat and
    * lights the subject at `at` (world m) from the camera side, times `scale` (at most `CUT_KEY_MAX`). With the exposure
    * and grade lifts (at most `CUT_EXPOSURE_MAX` and `CUT_GAIN_MAX`) a shot stays within about 20 percent of the gameplay
-   * look in the same place.
+   * look in the same place. P7-269: `side` (radians, at most `CUT_KEY_SIDE_MAX` either way) swings the key round the
+   * subject from the camera side (positive: toward the camera's right), so white fur keeps its shading instead of reading
+   * flat under a frontal key.
    */
-  key?: { at: [number, number, number]; scale?: number };
+  key?: { at: [number, number, number]; scale?: number; side?: number };
   /**
    * P2-121: the shot hands over to play (the intro's last shot, on the follow camera's framing): after its last line the
    * subtitle tilt eases out, so its last frame is the camera play starts with.
@@ -515,6 +517,7 @@ export function validateCutscene(def: CutsceneDef): string[] {
     if (s.key !== undefined) {
       if (!Array.isArray(s.key.at) || s.key.at.length !== 3 || !s.key.at.every((n) => Number.isFinite(n))) out.push(`${s.id}: key needs a point at [x, y, z]`);
       if (s.key.scale !== undefined && !(s.key.scale > 0 && s.key.scale <= CUT_KEY_MAX)) out.push(`${s.id}: key scale ${s.key.scale} is outside 0 to ${CUT_KEY_MAX}`);
+      if (s.key.side !== undefined && !(Number.isFinite(s.key.side) && Math.abs(s.key.side) <= CUT_KEY_SIDE_MAX)) out.push(`${s.id}: key side ${s.key.side} is outside -${CUT_KEY_SIDE_MAX} to ${CUT_KEY_SIDE_MAX}`);
     }
     // P5-034: a camera point or aim is [x, y, z] (CH4_end once named an anchor in `at`: the camera went to NaN, a black shot).
     const point = (v: unknown): boolean => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n));

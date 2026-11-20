@@ -866,7 +866,24 @@ export function roundTunnel(b: PartBuilder, r: number, cy: number, depth: number
       // Rust run streaking down from the brace (soft edged film).
       b.add('dust', 0x5a3018, new THREE.PlaneGeometry(R * 0.9, R * 0.8), { at: [cx + 0.01, -R * 0.45, -(t / 2 + 0.0008)], rot: [0, Math.PI, 0] });
     });
-    for (const dy of [0.1, -0.1]) b.cyl('steel', 0x8c9098, 0.01, 0.01, 0.03, { at: [fr - 0.003, cy + dy, 0.016] }, 8);
+    // P7-326: the hinges were 1 cm grey knuckles that did not read at play distance. Now each is a pale steel knuckle
+    // (1.3 cm, 4.4 cm tall) with domed pin caps, a leaf strap bolted across the frame ring, and an arm out to the door.
+    const hx = fr - 0.003;
+    for (const dy of [0.1, -0.1]) {
+      b.cyl('steel', 0xd6dae0, 0.013, 0.013, 0.044, { at: [hx, cy + dy, 0.016] }, 12);
+      for (const e of [-1, 1]) b.cyl('steel', 0xe2e6ea, e > 0 ? 0.007 : 0.0105, e > 0 ? 0.0105 : 0.007, 0.004, { at: [hx, cy + dy + e * 0.024, 0.016] }, 10);
+      b.box('steel', 0xc4c8ce, [0.06, 0.026, 0.005], { at: [hx - 0.034, cy + dy, 0.0165] });
+      for (const bx of [hx - 0.022, hx - 0.05]) b.cyl('rust', 0xd8c0aa, 0.0038, 0.0038, 0.003, { at: [bx, cy + dy, 0.0195], rot: [Math.PI / 2, 0, 0] }, 6);
+    }
+    b.group({ at: [hx, cy, 0.014], rot: [0, 2.3, 0] }, () => {
+      for (const dy of [0.1, -0.1]) {
+        // The arm runs from the knuckle onto the door plate (the plate is round: at the knuckle's height it has no edge).
+        const ex = -0.075;
+        const ey = dy * 0.72;
+        const len = Math.hypot(ex, ey - dy);
+        b.box('steel', 0xc4c8ce, [len, 0.022, 0.012], { at: [ex / 2, (dy + ey) / 2, 0], rot: [0, 0, Math.atan2(ey - dy, ex) - Math.PI] });
+      }
+    });
     // Grit and mortar dust spilled down from the lip onto the floor.
     dustPatch(b, 0, 0.04, r * 1.1, 0.045, seed + 11, 0x8a8070);
     for (let k = 0; k < 14; k++) crumb(b, 'concrete', [0x8c857a, 0x9a5a44, 0xb4ab9c][k % 3] as number, (rnd(k + 150, seed) - 0.5) * r * 1.6, 0.008 + 0.07 * Math.pow(rnd(k + 160, seed), 1.5), 0.0018 + 0.003 * rnd(k + 170, seed), seed * 3 + k);

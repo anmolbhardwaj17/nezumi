@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import intro from '../data/cutscenes/CH1_intro.json';
 import ending from '../data/cutscenes/CH1_end.json';
 import wrapper from '../data/cutscenes/M09_wrapper.json';
-import { CUT_EXPOSURE_MAX, CUT_GAIN_MAX, CUT_KEY_MAX } from '../render/look';
+import { CUT_EXPOSURE_MAX, CUT_GAIN_MAX, CUT_KEY_MAX, CUT_KEY_SIDE_MAX } from '../render/look';
 import ch1 from '../data/dialogue/CH1.json';
 import m10 from '../data/dialogue/M10.json';
 import { RAT_VARIANTS } from '../actors/rat/params';
@@ -161,6 +161,12 @@ describe('Chapter 1 cutscene files (P2-121, P2-035)', () => {
     for (const d of [i, e, parseCutscene(wrapper) as CutsceneDef]) expect(validateCutscene(d)).toEqual([]);
     const bad = { id: 'x', shots: [{ id: 'a', camera: { from: { at: [0, 0, 0], look: { at: [1, 0, 0] } } }, grade: { gain: [1.3, 1.3, 1.3] }, rain: 2, key: { at: [0, 1], scale: 9 } }] } as unknown as CutsceneDef;
     expect(validateCutscene(bad)).toEqual([`a: grade gain over ${CUT_GAIN_MAX}`, 'a: rain 2 is outside 0 to 1', 'a: key needs a point at [x, y, z]', `a: key scale 9 is outside 0 to ${CUT_KEY_MAX}`]);
+  });
+
+  it('P7-269: a shot key may swing off the camera axis, within CUT_KEY_SIDE_MAX', () => {
+    const shot = (side: number) => ({ id: 'x', shots: [{ id: 'a', camera: { from: { at: [0, 0, 0], look: { at: [1, 0, 0] } } }, key: { at: [0, 0, 0], scale: 0.6, side } }] }) as unknown as CutsceneDef;
+    expect(validateCutscene(shot(-0.9))).toEqual([]);
+    expect(validateCutscene(shot(2))).toEqual([`a: key side 2 is outside -${CUT_KEY_SIDE_MAX} to ${CUT_KEY_SIDE_MAX}`]);
   });
 
   it('a card reads its chapter and kind from its heading; a card may follow a card', () => {

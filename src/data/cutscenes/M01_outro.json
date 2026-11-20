@@ -1,7 +1,7 @@
 {
   "id": "M01_outro",
   "mission": "M01",
-  "note": "P7-189 outro, staged in P7-190: the mission's last objective (in place of the end talk), then the fade to the results. Reuses existing line ids, no new story. Cameras checked in engine (scenario outro_ch12: every rat whole or out of frame, no probe fallback). Ginko waits by the hatch after the stairs test (M01_end). Last shot: Haru turns to the hatch and the rain beyond.",
+  "note": "P7-189 outro, staged in P7-190: the mission's last objective (in place of the end talk), then the fade to the results. Reuses existing line ids, no new story. Cameras checked in engine (scenario outro_ch12: every rat whole or out of frame, no probe fallback). Ginko waits by the hatch after the stairs test (M01_end). Last shot: Haru turns to the hatch and the rain beyond. P7-269: the two shots on white fur take a softer key swung off the camera axis (`key.side`), so the fur keeps its shading.",
   "region": "den",
   "variant": {
     "time": "night",
@@ -107,7 +107,8 @@
           0.08,
           -0.75
         ],
-        "scale": 1
+        "scale": 0.5,
+        "side": 0.7
       }
     },
     {
@@ -166,7 +167,8 @@
           0.08,
           -0.8
         ],
-        "scale": 1
+        "scale": 0.6,
+        "side": -0.9
       }
     },
     {

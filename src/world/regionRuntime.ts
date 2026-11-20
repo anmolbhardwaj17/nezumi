@@ -3754,13 +3754,27 @@ export class RegionRuntime {
   }
 
   /** P2B-023: the cutscene shot's key light (`ShotDef.key`): the follow fill aimed at `at`, scaled by `scale`; null: on the rat. */
-  private cutsceneKey: { at: Vec3Tuple; scale: number } | null = null;
+  private cutsceneKey: { at: Vec3Tuple; scale: number; side: number } | null = null;
   /** P2B-023 debug (`region('cutsceneLook', {off})`): the shot's lifts parked while they are off. */
-  private cutsceneLookParked: { exposure: number; lift: GradeLift | null; key: { at: Vec3Tuple; scale: number } | null } | null = null;
+  private cutsceneLookParked: { exposure: number; lift: GradeLift | null; key: { at: Vec3Tuple; scale: number; side: number } | null } | null = null;
 
-  setCutsceneKey(k: { at: Vec3Tuple; scale?: number } | null): void {
-    this.cutsceneKey = k ? { at: [k.at[0], k.at[1], k.at[2]], scale: k.scale ?? 1 } : null;
+  setCutsceneKey(k: { at: Vec3Tuple; scale?: number; side?: number } | null): void {
+    this.cutsceneKey = k ? { at: [k.at[0], k.at[1], k.at[2]], scale: k.scale ?? 1, side: k.side ?? 0 } : null;
     this.render.setKeyScale(this.cutsceneKey ? this.cutsceneKey.scale : 1);
+  }
+
+  /** P7-269 debug (`region('cutsceneKey', {scale?, side?, at?})`): change the shot key on screen for a quick A/B. */
+  private debugCutsceneKey(a: Record<string, unknown>): Record<string, unknown> {
+    const k = this.cutsceneKey;
+    if (k) {
+      const at = a['at'];
+      this.setCutsceneKey({
+        at: Array.isArray(at) && at.length === 3 ? [Number(at[0]), Number(at[1]), Number(at[2])] : k.at,
+        scale: typeof a['scale'] === 'number' ? a['scale'] : k.scale,
+        side: typeof a['side'] === 'number' ? a['side'] : k.side,
+      });
+    }
+    return { key: this.cutsceneKey };
   }
 
   /**
@@ -4058,6 +4072,14 @@ export class RegionRuntime {
       if (key) this.focusScratch.set(key.at[0], key.at[1] - KEY_RISE, key.at[2]);
       else this.focusScratch.set(feet.x, feet.y, feet.z);
       this.toCamScratch.set(world.camera.position.x - this.focusScratch.x, 0, world.camera.position.z - this.focusScratch.z);
+      if (key && key.side !== 0) {
+        // P7-269: the key swung off the camera axis (positive: toward the camera's right, seen from the camera).
+        const c = Math.cos(key.side);
+        const sn = Math.sin(key.side);
+        const x = this.toCamScratch.x;
+        const z = this.toCamScratch.z;
+        this.toCamScratch.set(x * c + z * sn, 0, -x * sn + z * c);
+      }
       this.render.setFocus(this.focusScratch, this.toCamScratch, world.manualCamera ? 0 : p.rig.last.tunnel);
     }
     this.updateProbes(world, simTime);
@@ -7291,6 +7313,7 @@ export class RegionRuntime {
     }
     // Debug (P2B-023): the cutscene shot's render lifts and key light (`{off}` A/B on one frame).
     if (cmd === 'cutsceneLook') return this.debugCutsceneLook(a['off']);
+    if (cmd === 'cutsceneKey') return this.debugCutsceneKey(a);
     // Debug (P2B-005): the screen space AO: `{on}` pins it on or off (null: the look decides again); returns what is built.
     // Debug (P2B-019 look passes): the region's render only look numbers (`{look: {envScale, hemiGround, fogColor, fogScale,
     // bloomScale, fillScale, vignette}, aoScale, exposureBoost}` laid over the build's), then what is in force.

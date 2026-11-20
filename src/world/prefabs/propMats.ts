@@ -117,6 +117,8 @@ export const PROP_MATS = {
   /** P7-241: printed packaging (can wraps, jar labels, the cigarette pack, stickers, the fire extinguisher): one shared 256 x 320 atlas. */
   label: { atlas: 'label', roughness: 0.5, metalness: 0.15, wet: GLOSS_WET },
   glow: { glow: 2.6 },
+  /** P7-326: woven trim (an obi, a hem band) that keeps its colour in a dim corner: unlit, under 1 so it never blooms. */
+  trim: { glow: 0.5 },
   /** Light leaking round the far end of a tunnel: additive, under the bloom threshold. */
   haze: { overlay: 'haze' },
   /** Dust and grime films with soft edges (floors under furniture, tunnel floors, streaks under a vent). */

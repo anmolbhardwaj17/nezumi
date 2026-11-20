@@ -1,7 +1,7 @@
 {
   "id": "M02_outro",
   "mission": "M02",
-  "note": "P7-189 outro, staged in P7-190: the mission's last objective (in place of the end talk), then the fade to the results. Reuses existing line ids, no new story. Cameras checked in engine (scenario outro_ch12: every rat whole or out of frame, no probe fallback). Obaa Miso by her pantry takes the chashu and the cheese rind (M02_end). Last shot: she goes to the stove and Haru follows.",
+  "note": "P7-189 outro, staged in P7-190: the mission's last objective (in place of the end talk), then the fade to the results. Reuses existing line ids, no new story. Cameras checked in engine (scenario outro_ch12: every rat whole or out of frame, no probe fallback). Obaa Miso by her pantry takes the chashu and the cheese rind (M02_end). Last shot: she goes to the stove and Haru follows. P7-269: the two shots on white fur take a softer key swung off the camera axis (`key.side`), so the fur keeps its shading.",
   "region": "den",
   "variant": {
     "time": "night",
@@ -107,7 +107,8 @@
           0.08,
           -0.91
         ],
-        "scale": 1
+        "scale": 0.6,
+        "side": -0.9
       }
     },
     {
@@ -167,7 +168,8 @@
           0.08,
           -1.1
         ],
-        "scale": 1
+        "scale": 0.6,
+        "side": -0.9
       }
     },
     {

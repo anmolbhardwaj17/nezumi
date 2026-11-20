@@ -3070,3 +3070,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-20 08:52 [P7-264] start (attempt 1): Close-up detail for wood boards and procedural enamel
 - 2026-11-20 09:44 [P7-373] added: Den shrine tex_red_lacquer blurry at rat's eye (tpp 0.15): glossy, needs a technique other than grain (e.g. clearcoat or a fine crackle normal)
 - 2026-11-20 10:08 [P7-264] done: New wood detail source (R8 256 px fibre along U, 85 KB, shared) on tex_wood_old at 0.6; enamel takes the shared grain at 0.15, k 7; extras: pachinko ceiling grainMap, den_damp alpha grain, morning debris planks wood grain and pale edges (dispose handles material arrays). surfacecheck den_m01, kitchen, rooftops_rain: wood blurry 63.5 to 1.0%, enamel 28.9 to 0%; GPU ms unchanged. Verifier PASS on 48442f4e: own quick OK, preset_grade, morning_views ok, M50 ok, tests 5873 ok, 6 close-ups read. (verified: Verifier PASS snapshot 48442f4e)
+- 2026-11-20 10:08 [P7-269] start (attempt 1): Den outro key light on white fur
+- 2026-11-20 10:08 [P7-326] start (attempt 1): Den wardrobe garments dim in the west corner; hatch hinges not visible
