@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "build:ship": "tsc --noEmit && vite build --mode ship",
     "preview:ship": "vite preview --mode ship --port 4173",
+    "deploy": "node harness/bin/deploy.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "verify": "node harness/bin/verify.mjs",
@@ -24,7 +25,8 @@
     "three-mesh-bvh": "0.9.15",
     "typescript": "^7.0.2",
     "vite": "^8.3.3",
-    "vitest": "^5.0.3"
+    "vitest": "^5.0.3",
+    "wrangler": "4.165.0"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
