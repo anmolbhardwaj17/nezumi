@@ -167,8 +167,10 @@ try {
   await S.until('the lane in rain', () => D.state().region === 'gadoshita' && grounded(), 20);
   D.region('aiCones', { on: false });
   heard.rain = await heardAt('rain', [9.0, 0, 2.2], P / 2);
-  if (!((heard.rain['sfx_amb_rain_on_deck'] ?? 0) > 0.3)) bad.push(`rain on the deck in rain ${heard.rain['sfx_amb_rain_on_deck'] ?? 0}`);
-  if (!((heard.rain['sfx_amb_rain_on_metal'] ?? 0) > 0.06)) bad.push(`rain through the gap in rain ${heard.rain['sfx_amb_rain_on_metal'] ?? 0}`);
+  // P7-355 trimmed every rain layer to 0.6 of its gain (RAIN_TRIM): measured here before it 0.495 deck and 0.106 gap, after 0.297 and 0.064.
+  // The floors are the old 0.3 and 0.06 times that trim.
+  if (!((heard.rain['sfx_amb_rain_on_deck'] ?? 0) > 0.18)) bad.push(`rain on the deck in rain ${heard.rain['sfx_amb_rain_on_deck'] ?? 0}`);
+  if (!((heard.rain['sfx_amb_rain_on_metal'] ?? 0) > 0.036)) bad.push(`rain through the gap in rain ${heard.rain['sfx_amb_rain_on_metal'] ?? 0}`);
   if (bad.length) return fail(`sound: ${bad.join('; ')}`);
   D.region('visualClock', { at: 14.2 });
   try {
