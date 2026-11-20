@@ -59,6 +59,8 @@ interface Zone {
   hem?: number;
   /** Tufts on faces turned down (under the jaw, the bib) take this much of an up normal, so they stay pale, not grey. */
   up?: number;
+  /** P7-166: no lock grows here (the muzzle and chin); the coat only takes the `up` lift. */
+  bare?: boolean;
 }
 
 const LOAF_HEAD = LOAF_RIG.head.pivot;
@@ -88,23 +90,37 @@ function rng(seed: number): () => number {
   };
 }
 
-function headZone(rig: CatRigDef, p: RV): Zone | null {
+function headZone(rig: CatRigDef, p: RV, n: RV, fluff: number): Zone | null {
   const hs = rig.head.scale;
   const hp = rig.head.pivot;
   const q: V = [LOAF_HEAD[0] + (p[0] - hp[0]) / hs, LOAF_HEAD[1] + (p[1] - hp[1]) / hs, LOAF_HEAD[2] + (p[2] - hp[2]) / hs];
+  // P7-166: the jaw and chin turned down: lifted like the tufts under them, or they read as a grey beard under the whiskers.
+  const jaw = smooth(0.168, 0.138, q[1]) * smooth(0.15, -0.45, n[1]);
   // The muzzle, pads, nose and chin stay clean: the whiskers grow there.
-  if (Math.hypot(q[0] - MUZZLE[0], q[1] - MUZZLE[1], q[2] - MUZZLE[2]) < 0.033) return null;
+  if (Math.hypot(q[0] - MUZZLE[0], q[1] - MUZZLE[1], q[2] - MUZZLE[2]) < 0.033) return jaw > 0.01 ? { len: 0, wid: 0, lift: 0, droop: 0, flow: [0, 0, 1], weight: 1, up: 0.9 * jaw, bare: true } : null;
   const ax = Math.abs(q[0]);
   const sx = q[0] < 0 ? -1 : 1;
   const cheek = smooth(0.03, 0.05, ax) * smooth(0.18, 0.155, q[1]) * smooth(0.15, 0.185, q[2]);
   const crown = smooth(0.195, 0.222, q[1]);
+  // P7-166: the top of the head (forehead back over the crown) wears short soft fur, not a bald dome. `tl` groups it into
+  // tufts of a few locks, so the outline along the top breaks up while the forehead in front stays a fine streaked coat.
+  const top = smooth(0.186, 0.214, q[1]);
+  const tl = tuft(q, 0.011, 23);
   const back = smooth(0.185, 0.155, q[2]);
   const under = smooth(0.145, 0.128, q[1]);
   const f = norm(sub(q, NOSE));
-  const flow: V = norm([f[0] + sx * cheek * 0.7, f[1] * (1 - cheek) + 0.12 * crown - 1.15 * cheek - 0.5 * under, f[2] - 0.35 * cheek - 0.5 * back]);
-  // Thin and flat on the face: inside the outline a lock must read as a streak in the coat. Tufts only at the cheek points, the back of the head and under the jaw (the ruff starts there).
-  const len = (0.0075 + 0.003 * crown + 0.014 * back + 0.008 * under + 0.015 * cheek) * hs;
-  return { len, wid: Math.max(0.0015, Math.min(0.004, len * 0.2)), lift: 0.05 + 0.32 * cheek + 0.2 * back + 0.2 * under, droop: 0.04 + 0.14 * cheek, flow, weight: 1.6 + 5 * cheek + 2 * back + 2.4 * under, up: 0.9 * Math.max(cheek, under) };
+  const flow: V = norm([f[0] + sx * cheek * 0.7 + 0.3 * top * (q[0] / 0.07), f[1] * (1 - cheek) + 0.12 * crown - 1.15 * cheek - 0.5 * under, f[2] - 0.35 * cheek - 0.5 * back - 0.45 * top]);
+  // Thin and flat on the face: inside the outline a lock must read as a streak in the coat. Tufts at the cheek points, over the crown, the back of the head and under the jaw (the ruff starts there).
+  const len = (0.0075 + 0.014 * back + 0.008 * under + 0.015 * cheek * fluff + top * (0.005 + 0.011 * tl) * fluff) * hs;
+  return {
+    len,
+    wid: Math.max(0.0015, Math.min(0.004, len * 0.2)),
+    lift: 0.05 + 0.32 * cheek + 0.2 * back + 0.2 * under + top * (0.12 + 0.3 * tl),
+    droop: 0.04 + 0.14 * cheek + 0.04 * top,
+    flow,
+    weight: 1.6 + 5 * cheek + 2 * back + 2.4 * under + 3.2 * top * fluff,
+    up: 0.9 * Math.max(cheek, under, jaw),
+  };
 }
 
 function bodyZone(rig: CatRigDef, p: RV, n: RV): Zone {
@@ -233,6 +249,18 @@ function overEye(frame: FurFrame, p: RV): boolean {
   return false;
 }
 
+/** 1 on the socket round a lens (within 1.25 lens radii), 0 from 2.1 radii out: how much of the dent's shade to lift. */
+function socketShade(frame: FurFrame, p: RV): number {
+  let best = 0;
+  for (const e of frame.eyes) {
+    const d = sub(p, e.center);
+    const a = dot(d, e.axes[0]) / e.r[0];
+    const b = dot(d, e.axes[1]) / e.r[1];
+    best = Math.max(best, smooth(2.1, 1.25, Math.hypot(a, b)));
+  }
+  return best;
+}
+
 /** Grows the coat into `out` from the first `frame.count` vertices of `src`; returns the number of locks. */
 export function addCatFur(out: FurPiece, src: FurPiece, L: CatLookDef, frame: FurFrame): number {
   const def = L.fur;
@@ -240,14 +268,21 @@ export function addCatFur(out: FurPiece, src: FurPiece, L: CatLookDef, frame: Fu
   const rig = L.rig;
   const R = rng(0x5e11 + L.id.length * 131);
   const picks: Array<{ v: number; z: Zone; score: number }> = [];
+  // P7-166: the coat under the locks takes their lifted normal too, or it shows between them as grey blotches.
+  const lifts: Array<[number, number]> = [];
   for (let v = 0; v < frame.count; v++) {
     const p: V = [src.pos[v * 3] as number, src.pos[v * 3 + 1] as number, src.pos[v * 3 + 2] as number];
     const n: V = [src.nor[v * 3] as number, src.nor[v * 3 + 1] as number, src.nor[v * 3 + 2] as number];
     const shares = [src.tabby[v * 5] as number, src.tabby[v * 5 + 1] as number, src.tabby[v * 5 + 2] as number, src.tabby[v * 5 + 3] as number];
     let part = 0;
     for (let k = 1; k < 4; k++) if ((shares[k] as number) > (shares[part] as number)) part = k;
-    const z = part === 0 ? bodyZone(rig, p, n) : part === 1 ? tailZone(p, n, frame.tail) : part === 2 ? legZone(rig, p, n) : headZone(rig, p);
+    const z = part === 0 ? bodyZone(rig, p, n) : part === 1 ? tailZone(p, n, frame.tail) : part === 2 ? legZone(rig, p, n) : headZone(rig, p, n, def.crown ?? 1);
+    // P7-166: the socket wall over and round each eye faces down into the dent: lifted too, or it reads as a grey ring.
+    const sock = part === 3 ? socketShade(frame, p) * smooth(0.5, -0.2, n[1]) : 0;
+    const up = Math.max(z?.up ?? 0, 0.75 * sock);
+    if (up > 0) lifts.push([v, up]);
     if (!z) continue;
+    if (z.bare) continue;
     picks.push({ v, z, score: Math.pow(R(), 1 / z.weight) });
   }
   picks.sort((a, b) => b.score - a.score || a.v - b.v);
@@ -264,6 +299,14 @@ export function addCatFur(out: FurPiece, src: FurPiece, L: CatLookDef, frame: Fu
       made++;
       tris += (out.idx.length - before) / 3;
     }
+  }
+  // After the locks grew (they lie along the plain normal): the same lift as a lock's `m` in `growLock`.
+  for (const [v, up] of lifts) {
+    const n = norm([src.nor[v * 3] as number, src.nor[v * 3 + 1] as number, src.nor[v * 3 + 2] as number]);
+    const m = norm([n[0], n[1] + up * Math.max(0, 1 - n[1]) * 0.7, n[2]]);
+    src.nor[v * 3] = m[0];
+    src.nor[v * 3 + 1] = m[1];
+    src.nor[v * 3 + 2] = m[2];
   }
   return made;
 }

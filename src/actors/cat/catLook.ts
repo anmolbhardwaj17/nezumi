@@ -79,8 +79,11 @@ export interface CatLookDef {
   eyeRough?: number;
   /** P6-064: the ruff on the front of the neck (0 or absent none): Shiro's and the market cat's full chest fur. */
   bib?: number;
-  /** P6-077: the coat of real fur locks (`catFur.ts`): factors on the zones' lock length and width. Absent on the loaf tabby. */
-  fur?: { len: number; width: number };
+  /**
+   * P6-077: the coat of real fur locks (`catFur.ts`): factors on the zones' lock length and width. Absent on the loaf tabby.
+   * P7-166: `crown` scales the fur on the top of the head and the cheeks (1 when absent): the kitten's fluffy head.
+   */
+  fur?: { len: number; width: number; crown?: number };
   /** P6-077: the dark liner's width round the eye opening, a factor (1 when absent). */
   liner?: number;
 }
@@ -201,7 +204,7 @@ export const CAT_LOOKS: Record<CatLook, CatLookDef> = {
     irisIn: 0.12,
     eyeRough: 0.28,
     liner: 1.6,
-    fur: { len: 0.82, width: 0.9 },
+    fur: { len: 0.82, width: 0.9, crown: 1.45 },
   },
   // P4-054: the fish market's cat (portrait_market_cat): a heavy orange tabby tom, cream muzzle and chest, amber eyes
   // under a heavy grumpy lid, his right ear torn, a full tail. P5-022: the hired market cat wears the strap of a fishmonger's

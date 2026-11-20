@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T15:19:59.033Z",
+  "updated": "2026-11-20T15:45:28.219Z",
   "phases": [
     {
       "id": "P0",
@@ -18672,8 +18672,8 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P6-066 verify: market cat tail whips nearly vertical mid leap with a hook kink; stalk elbow shows a small knob at the shoulder; idle, sit and walk frames never read; m30_cut_s4_shiro.png still washed out.",
         "From the final cat sheets 2026-11-09 (83f81632): the kitten is the worst case for the head. It reads as a bald egg with bulging eyes next to portrait_kit_shiro, worst from ratcam and face. Needs real head and cheek fluff. Shiro's face and ears are also plainer than the art. Also from the verifier: raised paw in the swipe tell is a stub with no toes or claws, the slam reads as a trot rather than a heavy slam, hind legs short on splay in the claw hang, m30_cut_s4_shiro washed out (19% near white).",
@@ -18682,7 +18682,8 @@
         "Ref sheet diffs (art vs game, 2026-11-10). KITTEN: art has a rounded head with a soft fluff ruff around cheeks and ears, small almond eyes (not bulging), small nose, forehead fur with faint tabby marks; game has a bald dome, huge round eyes with black pupils and a grey brow band, a flat mouth line. Fix: shrink eyes about 40%, fur on the crown that blends into cheek tufts, ears larger with inner pink. Kitten body in art has a thin fluffy tail puff and fluffy legs. SHIRO MODEL: art is lean with a visible spine line, defined shoulder and haunch, long legs with big toed paws, tall slim ears with a small notch, narrow face with a long nose and almond blue eyes with a dark liner, bobbed tail is a round pom; game has a thin dome head with stub ears, matte and washed out white, paws as small blobs. SHIRO STRIDE: art walk shows long reaching legs, hind leg stretched far back, shoulder blades rolling and a spine that arches then extends; gallop shows full extension (front legs forward, hind legs back, back flat) and a full gather (back arched, all feet under the belly); game stride reads as a trot with short steps and a stiff straight back. MARKET CAT: art is a big orange tiger striped tom with a thick bushy mane and chest ruff, long thick ringed tail carried low, torn right ear, amber eyes, heavy shoulders, large toed paws; game market cat is slimmer, tail whips too high, no chest ruff. Use the sheets as the targets for proportions and silhouette."
       ],
       "created": "2026-11-08T18:29:00.991Z",
-      "order": 50
+      "order": 50,
+      "started": "2026-11-20T15:20:17.739Z"
     },
     {
       "id": "P6-078",
@@ -24077,6 +24078,40 @@
       "summary": "Harbor only (src/data/ambience.json): typhoon wind bed 0.62 to 0.5 and waves spot 0.6 to 0.48 (about -1.9 dB each); BUS_TRIM, RAIN_TRIM and step gains untouched. audio_mix 7th view harbor storm deck, rule mean of three walks >= 6 dB and none under 5: before mean 6.2 worst 5.3, after mean 7.1 to 7.2 worst 6.0 to 6.3. All 7 views master RMS -17 to -22.3, peak <= -2.2. Harbor day rain still audible (-33.1..-32.1, moved 0.5 dB). audio_regions, harbor_look, harbor_views_storm ok; M46 ok; quick ok. Verifier PASS on d7eed984.",
       "verified": "Verifier PASS snapshot d7eed984",
       "commit": "d7eed984"
+    },
+    {
+      "id": "P7-384",
+      "phase": "P7",
+      "title": "Cat animation polish: market tail near vertical with hook kink mid leap, shoulder knob in stalk, swipe-tell paw stub (toes, claws), slam reads as trot, hind legs short in claw hang, m30_cut_s4_shiro washed out; grey upper fore leg in sit (Shiro, market); faint grey ring round kitten eyes",
+      "desc": "",
+      "accept": [
+        "cat_match and the named frames read clean by eye; under 40k triangles, 3 draws; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-20T15:45:28.168Z"
+    },
+    {
+      "id": "P7-385",
+      "phase": "P7",
+      "title": "Cat side profile: thin ears, slim legs with blob paws, flat face profile (triangle budget is full; ear.thick shape change)",
+      "desc": "",
+      "accept": [
+        "side views read like the portraits; under 40k triangles"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-20T15:45:28.219Z"
     }
   ]
 }
