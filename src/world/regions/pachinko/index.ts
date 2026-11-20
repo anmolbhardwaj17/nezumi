@@ -141,7 +141,8 @@ export const PACHINKO_LOOK = {
   officeGrain: { tile: 0.5, strength: 0.6 },
   linoGrain: { tile: 0.6, strength: 0.25 },
   /** P7-264: the hall ceiling's plain grey takes the shared grain too (it read as a flat fill from the rat's eye). */
-  ceilingGrain: { tile: 0.8, strength: 0.25 },
+  // P7-327: finer and fainter (at tile 0.8 it read as cloudy blotches looking straight up).
+  ceilingGrain: { tile: 0.3, strength: 0.18 },
   /** The corridor's lower wall (a scuffed green grey wainscot under a rail). */
   wainscot: 0x6e8074,
   lino: 0x6a665e,

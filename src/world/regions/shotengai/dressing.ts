@@ -87,7 +87,13 @@ export const SG_DRESS = {
     { x: 31.15, z: 3.62, yaw: Math.PI - 0.03 },
   ],
   /** P7-277b: stacked crates at a shop foot (street_east's near right; the pachinko's west window). */
-  crateStacks: [{ x: 27.25, z: 3.66, yaw: Math.PI + 0.06 }],
+  // P7-327: and one at the north pier x 36's east side (street_east's far left read empty by day).
+  crateStacks: [
+    { x: 27.25, z: 3.66, yaw: Math.PI + 0.06 },
+    { x: 36.45, z: -3.64, yaw: 0.05 },
+  ],
+  /** P7-327: a mop bucket under the south pier x 28's hose reel (street_east's near right). */
+  buckets: [{ x: 28.42, z: 3.66, yaw: 2.3 }],
   /** P7-277b: brooms on piers (x of the pier, row): seen by noren and street_west (x 8 north), street_east (x 32 north). */
   brooms: [
     { x: 8, row: -1 },
@@ -100,7 +106,8 @@ export const SG_DRESS = {
   ],
   /** P7-277b: the pachinko front's standing ashtray (east window; the west window's front is M11 and M50's cheese spot), the doors kept free. */
   /** P7-277b: the sleeper's bag by the pharmacy's boxes (street_west's near right), off M09's line along the north row. */
-  belongings: { x: 8.52, z: -3.72, yaw: 0.08 },
+  // (P7-327: 8 cm west of where it was, so street_west sees it whole, not on its right edge.)
+  belongings: { x: 8.44, z: -3.72, yaw: 0.08 },
   ashtray: { x: 27.22, z: -3.58, yaw: 0.3 },
   plants: [
     { x: 7.42, z: -3.64, yaw: 0.6 },
@@ -665,6 +672,7 @@ export function dressFootprints(): Array<{ id: string; min: [number, number]; ma
     rect('umbrella_stand', D.umbrellaStand.x, D.umbrellaStand.z, 0.24, 0.24),
     rect('trash_bin', D.bin.x, D.bin.z, 0.28, 0.27),
     ...D.crateStacks.map((c) => rect('crate_stack', c.x, c.z, CRATE_STACK.w / 2 + 0.02, CRATE_STACK.d / 2 + 0.02)),
+    ...D.buckets.map((c) => rect('bucket', c.x, c.z, 0.18, 0.18)),
     ...D.brooms.map((p) => rect('broom', p.x, p.row * (PIER_FACE - PIER_BROOM.d / 2), PIER_BROOM.w / 2, PIER_BROOM.d / 2)),
     rect('ashtray', D.ashtray.x, D.ashtray.z, ASHTRAY.r + 0.02, ASHTRAY.r + 0.02),
     rect('belongings', D.belongings.x + 0.025, D.belongings.z + 0.014, 0.19, 0.135),
@@ -712,6 +720,7 @@ export function dressShotengai(o: ShotengaiDressOut, spans: readonly ShutterSpan
   // P7-277b: rat height pieces where the audit cameras look (vending_row, bicycle_rack, street_west, pachinko_entrance,
   // street_east, roof_walkway).
   for (const c of D.crateStacks) o.at(dressId('sg_crate_stack', c.x), c.x, 0, c.z, c.yaw);
+  for (const c of D.buckets) o.at('bucket', c.x, 0, c.z, c.yaw);
   for (const p of D.brooms) o.at(dressId('sg_pier_broom', p.x), p.x, 0, p.row * (PIER_FACE - 0.001), p.row < 0 ? 0 : Math.PI);
   for (const p of D.hoseReels) o.at(dressId('sg_hose_reel', p.x), p.x, 0, p.row * (PIER_FACE - 0.001), p.row < 0 ? 0 : Math.PI);
   o.at('sg_ashtray', D.ashtray.x, 0, D.ashtray.z, D.ashtray.yaw);

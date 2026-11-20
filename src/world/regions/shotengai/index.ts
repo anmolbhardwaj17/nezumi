@@ -6,6 +6,8 @@ import type { RegionLook, ResolvedLook } from '../../../render/look';
 import type { BakeLookTweak } from '../../../render/bake';
 import { createPuddleSet, skipInReflections, type PuddleSpot } from '../../../render/puddle';
 import { addBakeFill } from '../../../render/bakeData';
+import { woodGrainTexture } from '../../../render/detailTex';
+import { softenMap } from '../../../render/mapSoften';
 import type { ReflectionCardSpec } from '../../../render/reflectionCards';
 import type { LightVolume } from '../../../render/volumes';
 import type { GlareSource } from '../../../render/glare';
@@ -117,6 +119,9 @@ type Row = -1 | 1;
  * layer per time and weather (`applyRegionLook`), `bake` the baked light look per time (rebake after changing it: the
  * bake fills are compensated with its gain and curve), and the material numbers below, picked per time at build.
  */
+/** P7-327: the entrance mats' coir (base colour, metres per fibre repeat along the mat, the fibre's strength). */
+export const MAT_COIR = { color: 0x3e3028, tile: 0.35, strength: 0.95 } as const;
+
 export const SHOTENGAI_LOOK = {
   aoScale: 1.4,
   look: {
@@ -343,7 +348,18 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // walls reuse the sooty concrete, the mats are plain cloth and the drainpipe plain painted steel.
   const brick = kit.surface({ texture: 'tex_concrete_soot', tint: dayLift(0x7a6a62, 2.4) });
   const cardboard = kit.surface({ texture: 'tex_cardboard', tint: 0xc8b490 });
-  const matCloth = kit.surface({ color: 0x5a3e34, roughness: 1, wet: false });
+  // P7-327: the entrance mats (ramen, izakaya, pachinko, koban) read as flat bright red rectangles: dark brown coir, its
+  // fibre the shared wood grain (R8, 85 KB, no texture MB) run along the mat in rows.
+  const matCloth = kit.surface({ color: MAT_COIR.color, roughness: 1, wet: false });
+  {
+    const fibre = woodGrainTexture().clone();
+    fibre.name = 'sg_mat_coir';
+    fibre.anisotropy = texAnisotropy();
+    matCloth.map = fibre;
+    matCloth.userData['tileMeters'] = MAT_COIR.tile;
+    softenMap(matCloth, { mean: 0.5, strength: MAT_COIR.strength, min: 0.5, max: 1.5, mono: true });
+    textures.push(fibre);
+  }
   const housing = kit.surface({ color: 0x4a5058, roughness: 0.55, metalness: 0.4 });
   const rail = kit.surface({ color: 0x6a7078, roughness: 0.45, metalness: 0.5 });
   const steelDark = kit.surface({ color: 0x3a3e44, roughness: 0.5, metalness: 0.5, wet: false });
@@ -760,7 +776,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     const d = p.max[1] - p.min[1];
     const mat = p.surface === 'cloth' ? matCloth : cardboard;
     colliders.push(boxFromBounds([p.min[0], 0, p.min[1]], [p.max[0], 0.012, p.max[1]], { tag: p.id, surface: p.surface }));
-    const m = mesh(tiledBox(w, 0.012, d, tileForMaterial(mat)), mat, [(p.min[0] + p.max[0]) / 2, 0.006, (p.min[1] + p.max[1]) / 2]);
+    const m = mesh(tiledBox(w, 0.012, d, p.surface === 'cloth' ? MAT_COIR.tile : tileForMaterial(mat)), mat, [(p.min[0] + p.max[0]) / 2, 0.006, (p.min[1] + p.max[1]) / 2]);
     m.rotation.y = 0;
     if (p.surface === 'cardboard') {
       // Flattened boxes overlap: a second sheet turned a little, a taped seam.
@@ -856,6 +872,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at('open_gutter_pit', DRAIN_B.x, 0, DRAIN_B.z);
   // Small things the arcade's shop owners leave out: crates and a bucket by the shops, bags at the alley, a cone of flyers.
   at('crate_beer', 3.6, 0, -3.62, 0.2);
+  // P7-327: a second crate on it (the north pier x 4's foot read bare and small from street_west by day).
+  at('crate_beer', 3.61, 0.25, -3.63, 0.26);
   at('bucket', 12.4, 0, -3.62, 0.5);
   at('cardboard_box', 0.85, 0, -3.55, 0.3);
   at('trash_bag', ALLEY.x0 + 0.3, 0, SG.front + ALLEY.depth - 0.35, 0.4);
@@ -1267,6 +1285,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     addBakeFill(halves.west, [RAMEN_DOOR_X + 0.15, 1.5, -(SG.front + RAMEN.alcove * 0.55)], { color: 0xffc080, intensity: 1.4, distance: 1.3, decay: 1.6 }, 'fill_ramen_alcove');
     // P7-301: the lattice windows' glow up on the awning's lining (from rat eye the awning is its underside).
     addBakeFill(halves.west, [(AWNING_RAMEN.x0 + AWNING_RAMEN.x1) / 2, 1.85, (AWNING_RAMEN.z0 + AWNING_RAMEN.z1) / 2], { color: 0xffb878, intensity: 0.9, distance: 1.3, decay: 1.6 }, 'fill_ramen_awning');
+    // P7-327: the lattice windows' and the door panes' glow down on the koshi wainscot and the plinth (the front read dim at
+    // rat eye), and the alley's lamp on its own walls and floor by the mouth (sg_route_b_alley sat at the light check's edge).
+    addBakeFill(halves.west, [RAMEN_DOOR_X, 0.55, -(SG.front - 0.45)], { color: 0xffc488, intensity: 0.8, distance: 1.6, decay: 1.6 }, 'fill_ramen_koshi');
+    addBakeFill(halves.west, [(ALLEY.x0 + ALLEY.x1) / 2, 1.3, SG.front + 1.3], { color: 0xffb478, intensity: 1.6, distance: 2.6, decay: 1.5 }, 'fill_alley_mouth');
   }
 
   // P2-020: pooled carrier lights for the bicycle patrol's headlight (spawned by M04, M05, M09 or a scenario) and, P2-033,

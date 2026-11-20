@@ -548,7 +548,25 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       canopy.deleteAttribute('normal');
       canopy.scale(hw, H.y1 - H.y0 - H.skirt, hd);
       pb.add('enamel', 0xb4b8bc, canopy, { at: [hx, H.y0 + H.skirt + (H.y1 - H.y0 - H.skirt) / 2, hz] });
-      pbox('paint', 0x1e1a18, [H.x0 + 0.01, H.y0 + H.skirt - 0.004, H.z0 + 0.01], [H.x1 - 0.01, H.y0 + H.skirt, H.z1 - 0.01]);
+      // P7-327: the underside at rat eye: greasy steel (it was a near black plane) with three baffle filters in a frame.
+      pbox('enamel', 0x4a4440, [H.x0 + 0.01, H.y0 + H.skirt - 0.004, H.z0 + 0.01], [H.x1 - 0.01, H.y0 + H.skirt, H.z1 - 0.01]);
+      {
+        const fz0 = H.z0 + 0.08;
+        const fz1 = H.z1 - 0.06;
+        const fy = H.y0 + H.skirt - 0.004;
+        const pw = (hw - 0.2) / 3;
+        for (let p = 0; p < 3; p++) {
+          const x0 = H.x0 + 0.1 + p * pw;
+          // The filter's frame, then its baffles (thin vanes across it, a dark gap between each).
+          pbox('enamel', 0x6a6660, [x0 + 0.01, fy - 0.012, fz0], [x0 + pw - 0.01, fy, fz0 + 0.018]);
+          pbox('enamel', 0x6a6660, [x0 + 0.01, fy - 0.012, fz1 - 0.018], [x0 + pw - 0.01, fy, fz1]);
+          for (const xe of [x0 + 0.01, x0 + pw - 0.028]) pbox('enamel', 0x6a6660, [xe, fy - 0.012, fz0], [xe + 0.018, fy, fz1]);
+          for (let k = 0; k < 7; k++) {
+            const x = x0 + 0.04 + (k * (pw - 0.08)) / 6;
+            pbox('enamel', k % 2 ? 0x7a746c : 0x847e74, [x - 0.008, fy - 0.01, fz0 + 0.018], [x + 0.008, fy - 0.002, fz1 - 0.018]);
+          }
+        }
+      }
       pbox('glow', 0xffe2b8, [H.x0 + 0.08, H.y0 + 0.004, H.z0 + 0.02], [H.x1 - 0.08, H.y0 + 0.018, H.z0 + 0.045]);
       pbox('steel', 0x6a6e72, [H.x0 + 0.06, H.y0 + 0.018, H.z0 + 0.015], [H.x1 - 0.06, H.y0 + 0.024, H.z0 + 0.05]);
       pcyl('enamel', 0xa8acb0, [hx + 0.25, H.y1 - 0.02, hz + 0.06], [hx + 0.25, H.flue, hz + 0.06], 0.055, 10);
@@ -789,7 +807,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const place: Placement[] = [];
   for (const [i, x] of STOOLS_X.entries()) place.push({ id: 'stool_round', pos: [x, 0, STOOLS_Z + ((i * 3) % 4) * 0.01], yaw: i * 1.1 });
   for (const [x, z, yaw] of [[4.9, 0.4, 0.1], [7.9, 0.5, -0.2], [8.2, 1.0, 0.6], [2.2, 5.5, 0.3], [19.4, 0.4, 0.2], [16.6, 4.3, 1.2]] as const) place.push({ id: 'crate_beer', pos: [x, 0, z], yaw });
-  for (const [x, z, yaw] of [[21.0, 5.55, 0.4], [21.5, 5.6, 1.6], [20.6, 0.4, 0.8]] as const) place.push({ id: 'trash_bag', pos: [x, 0, z], yaw });
+  // P7-327: the lane's own creased bags (dressing.ts `GD_BAGS`).
+  for (const [x, z, yaw, id] of [[21.0, 5.55, 0.4, 'gd_trash_bag_c'], [21.5, 5.6, 1.6, 'gd_trash_bag_b'], [20.6, 0.42, 0.8, 'gd_trash_bag_a']] as const) place.push({ id, pos: [x, 0, z], yaw });
   place.push({ id: 'trash_bin', pos: [3.2, 0, 0.35], yaw: 0.2 });
   place.push({ id: 'bucket', pos: [10.6, 0, 5.6], yaw: 0.4 });
   place.push({ id: 'crate_wood', pos: [17.0, 0, 5.75], yaw: 0.1 });

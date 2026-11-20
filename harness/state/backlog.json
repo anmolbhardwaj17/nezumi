@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T06:10:30.427Z",
+  "updated": "2026-11-20T07:00:42.881Z",
   "phases": [
     {
       "id": "P0",
@@ -22795,13 +22795,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Moved from P7-317: shotengai polish from P7-277 verifier: day street_west and street_east dressing small and distant, one more item per pier; NPC broom handle reads as a large pale yellow bar at the frame edge in day pachinko_entrance and street_west; blue bag at the street_west right edge slightly clipped; green bin at the left edge of koban_corner.",
         "From P7-264 verifier: morning debris plank flat tan with little visible grain at play distance (p7264_morning_debris_sheet); pachinko ceiling grain slightly cloudy looking straight up."
       ],
-      "created": "2026-11-17T03:06:55.410Z"
+      "created": "2026-11-17T03:06:55.410Z",
+      "started": "2026-11-20T06:10:48.523Z"
     },
     {
       "id": "P7-328",
@@ -23857,6 +23858,23 @@
         "From P7-318 verifier: lab floor_4 scan wedge still subtle on pale tile (a little more alpha on pale floors); M11 floor_3 wedge far end hard-ish edge at the left wall."
       ],
       "created": "2026-11-20T05:45:16.424Z"
+    },
+    {
+      "id": "P7-375",
+      "phase": "P7",
+      "title": "gadoshita_look fails: rain on the deck heard 0.297 < 0.3 (also on HEAD 06768774 before P7-327)",
+      "desc": "",
+      "accept": [
+        "find whether it is borderline variance or a real drop (P7-355 rain trim?); fix the bed gain or set the threshold from measured runs; gadoshita_look passes 3 of 3; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-20T07:00:42.880Z"
     }
   ]
 }

@@ -5,7 +5,7 @@ import { woodGrainTexture } from '../../render/detailTex';
 import { softenMap } from '../../render/mapSoften';
 import { texAnisotropy } from '../../render/textureQuality';
 
-const COLOR: Record<MorningDebris['kind'], number> = { tile: 0x3e4246, plank: 0x7a674d, twig: 0x3a2c1e, cloth: 0x2f6fa0, sign: 0xd8c483 };
+const COLOR: Record<MorningDebris['kind'], number> = { tile: 0x3e4246, plank: 0x6e5c46, twig: 0x3a2c1e, cloth: 0x2f6fa0, sign: 0xd8c483 };
 /**
  * P7-264: a plank's sawn and split edges show paler raw wood, so the board keeps a light outline on the dark wet mat
  * (P7-291 verifier: the planks read as dark slabs from a distance).
@@ -49,8 +49,12 @@ function shape(d: MorningDebris): THREE.BufferGeometry {
   }
 }
 
-/** P7-264: the planks' fibre: the shared wood grain repeats per metre of board (U runs along the board) and its strength. */
-export const PLANK_GRAIN = { repeat: 4, strength: 0.7 } as const;
+/**
+ * P7-264: the planks' fibre: the shared wood grain repeats per metre of board (U along the board, V across it) and its
+ * strength. P7-327: fewer, broader streaks across the 10 cm board at full strength (at 4 by 4 and 0.7 the fibre blurred
+ * into a flat tan at play distance).
+ */
+export const PLANK_GRAIN = { repeat: [3, 1.4], strength: 1.0 } as const;
 
 /**
  * The storm's flat debris as one merged, vertex coloured mesh laid on the floor heights `groundAt` gives: two groups,
@@ -103,7 +107,7 @@ export function buildMorningDebris(list: readonly MorningDebris[], groundAt: (x:
   const wood = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
   const grain = woodGrainTexture().clone();
   grain.name = 'morning_plank_grain';
-  grain.repeat.set(PLANK_GRAIN.repeat, PLANK_GRAIN.repeat);
+  grain.repeat.set(PLANK_GRAIN.repeat[0], PLANK_GRAIN.repeat[1]);
   grain.anisotropy = texAnisotropy();
   wood.map = grain;
   softenMap(wood, { mean: 0.5, strength: PLANK_GRAIN.strength, min: 0.5, max: 1.5, mono: true });

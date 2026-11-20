@@ -12,11 +12,12 @@ import { SHOTENGAI_PREFABS } from './shotengai/props';
 import { DEN_PREFABS } from './den/props';
 import { KITCHEN_PREFABS } from './ramen_kitchen/props';
 import { BACK_ALLEY_PREFABS } from './back_alley/props';
+import { GD_DRESS_PREFABS } from './gadoshita/dressing';
 import type { BuildContext, BuiltRegion, RegionModule, RegionPhysicsApi } from '../region';
 
 /**
  * prop_studio (P7-234 prop audit, debug region, never used by missions): every prefab of every registry (the shared
- * library and the den, kitchen, arcade and alley sets) shown one at a time on a neutral grey studio floor under a soft
+ * library and the den, kitchen, arcade, alley and gadoshita dressing sets) shown one at a time on a neutral grey studio floor under a soft
  * white sky light, with the rat beside it for scale. Debug commands (`debug.region(cmd, args)`):
  *   studioList                 every prefab id with its family, source, used by regions and measured size
  *   studioShow {id, view}      shows one prefab; `view: 'rat'` (camera at the rat's eye, 7 cm up, close) or 'game'
@@ -34,6 +35,7 @@ const SOURCES: Array<[string, readonly PrefabDef[]]> = [
   ['ramen_kitchen', KITCHEN_PREFABS],
   ['shotengai', SHOTENGAI_PREFABS],
   ['back_alley', BACK_ALLEY_PREFABS],
+  ['gadoshita', GD_DRESS_PREFABS],
 ];
 const FOV = 62;
 
