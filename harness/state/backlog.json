@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T15:45:28.219Z",
+  "updated": "2026-11-20T15:50:24.699Z",
   "phases": [
     {
       "id": "P0",
@@ -18672,7 +18672,7 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P6-066 verify: market cat tail whips nearly vertical mid leap with a hook kink; stalk elbow shows a small knob at the shoulder; idle, sit and walk frames never read; m30_cut_s4_shiro.png still washed out.",
@@ -18683,7 +18683,11 @@
       ],
       "created": "2026-11-08T18:29:00.991Z",
       "order": 50,
-      "started": "2026-11-20T15:20:17.739Z"
+      "started": "2026-11-20T15:20:17.739Z",
+      "done": "2026-11-20T15:50:24.678Z",
+      "summary": "Crown grows short tufted fur with a broken outline (fur.crown, kitten 1.45); the body under jaw, chin, bib, ruff, socket and muzzle locks gets the same lifted normal, so grey patches on face and chest are gone. Budget unchanged: Shiro 39792, kitten 39798, market 39792 triangles, 3 draws each. cat_match, cat_anatomy ok, M30 ok, quick ok. Verifier PASS on 1b4152ec with before/after crops read. Left (P7-384): grey fore leg in sit, hind leg in ratcam, faint kitten eye ring. Sheets copied to ~/Downloads/nezumi_cat_P7-166_*.png.",
+      "verified": "Verifier PASS snapshot 1b4152ec",
+      "commit": "1b4152ec"
     },
     {
       "id": "P6-078",
@@ -24093,7 +24097,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P7-166 verifier: market grey upper hind leg in cat_match_market_ratcam; market left ear tip ragged, right ear dark."
+      ],
       "created": "2026-11-20T15:45:28.168Z"
     },
     {
