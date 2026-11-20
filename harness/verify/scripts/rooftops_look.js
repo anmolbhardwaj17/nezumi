@@ -323,9 +323,11 @@ try {
       heard.rainCanopy = await heardAt('rain_canopy', [4.4, 0, 11.0], P / 2);
       heard.rainTank = await heardAt('rain_tank', [13.7, B, 5.3], 0.1);
       heard.rainCanyon = await heardAt('rain_coping', [29.0, 0.95, 13.9], P / 2);
-      if (!(h('rainOpen', 'sfx_amb_rooftop_rain') >= 0.3)) bad.push(`the rain on the open roof ${h('rainOpen', 'sfx_amb_rooftop_rain')} (want 0.3 or more)`);
-      if (!(h('rainCanopy', 'sfx_amb_rain_on_tin') >= 0.2)) bad.push(`the rain on the canopy's sheet under it ${h('rainCanopy', 'sfx_amb_rain_on_tin')} (want 0.2 or more)`);
-      if (!(h('rainTank', 'sfx_amb_rain_on_metal') >= 0.2)) bad.push(`the rain on the roof B tank by it ${h('rainTank', 'sfx_amb_rain_on_metal')} (want 0.2 or more)`);
+      // P7-355 trimmed every rain layer to 0.6 of its gain (RAIN_TRIM): measured here before it 0.642 open, 0.311 canopy, 0.41 tank, after 0.385 (est), 0.187 and 0.246 (ratio 0.60).
+      // The floors are the old 0.3, 0.2 and 0.2 times that trim.
+      if (!(h('rainOpen', 'sfx_amb_rooftop_rain') >= 0.18)) bad.push(`the rain on the open roof ${h('rainOpen', 'sfx_amb_rooftop_rain')} (want 0.18 or more)`);
+      if (!(h('rainCanopy', 'sfx_amb_rain_on_tin') >= 0.12)) bad.push(`the rain on the canopy's sheet under it ${h('rainCanopy', 'sfx_amb_rain_on_tin')} (want 0.12 or more)`);
+      if (!(h('rainTank', 'sfx_amb_rain_on_metal') >= 0.12)) bad.push(`the rain on the roof B tank by it ${h('rainTank', 'sfx_amb_rain_on_metal')} (want 0.12 or more)`);
       if (h('rainCanyon', 'sfx_amb_alley_street_far') > 0) bad.push(`the canyon's street heard in the rain (${h('rainCanyon', 'sfx_amb_alley_street_far')})`);
       const shots = (D.audio('state').ambience.oneShots || []).map((o) => o.id);
       if (shots.some((id) => /thunder/.test(id))) bad.push(`thunder in the rooftops' heavy rain schedule (${shots.join(', ')})`);

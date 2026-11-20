@@ -186,8 +186,10 @@ try {
   if (!(h('island', 'sfx_amb_koban_radio') >= 0.15)) bad.push(`the base radio at the desk island ${h('island', 'sfx_amb_koban_radio')} (want 0.15 or more)`);
   if (!(h('aisle', 'sfx_amb_ceiling_fan_whir') >= 0.2)) bad.push(`the ceiling fan in the file aisle ${h('aisle', 'sfx_amb_ceiling_fan_whir')} (want 0.2 or more)`);
   if (!(h('aisle', 'sfx_amb_tube_buzz_failing') >= 0.08)) bad.push(`the failing tube over the file aisle ${h('aisle', 'sfx_amb_tube_buzz_failing')} (want 0.08 or more)`);
-  if (!(h('windows', 'sfx_amb_rain_on_window') >= 0.15)) bad.push(`the rain on the glass at the windows ${h('windows', 'sfx_amb_rain_on_window')} (want 0.15 or more)`);
-  if (!(h('lobby', 'sfx_amb_rain_on_window') >= 0.15)) bad.push(`the rain on the front door's glass ${h('lobby', 'sfx_amb_rain_on_window')} (want 0.15 or more)`);
+  // P7-355 trimmed every rain layer to 0.6 of its gain (RAIN_TRIM): measured here before it 0.269 at the windows and 0.211 at the door, after 0.161 and 0.127 (ratio 0.60).
+  // The floors are the old 0.15 times that trim.
+  if (!(h('windows', 'sfx_amb_rain_on_window') >= 0.09)) bad.push(`the rain on the glass at the windows ${h('windows', 'sfx_amb_rain_on_window')} (want 0.09 or more)`);
+  if (!(h('lobby', 'sfx_amb_rain_on_window') >= 0.09)) bad.push(`the rain on the front door's glass ${h('lobby', 'sfx_amb_rain_on_window')} (want 0.09 or more)`);
   if (!(h('lobby', 'sfx_amb_alley_street_far') >= 0.1)) bad.push(`the street at the front door ${h('lobby', 'sfx_amb_alley_street_far')} (want 0.1 or more)`);
   if (h('evidence', 'sfx_amb_rain_on_window') > 0) bad.push(`the rain on glass heard deep in the evidence room (${h('evidence', 'sfx_amb_rain_on_window')})`);
   if (!(h('evidence', 'sfx_amb_evidence_tube_hum') >= 0.15)) bad.push(`the evidence room's tube hum ${h('evidence', 'sfx_amb_evidence_tube_hum')} (want 0.15 or more)`);

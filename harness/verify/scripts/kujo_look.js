@@ -257,8 +257,10 @@ try {
   if (!(h('cages', 'sfx_amb_exhaust_fan') + h('corridor', 'sfx_amb_exhaust_fan') > 0.02)) bad.push('no fan box');
   if (!(h('cages', 'sfx_amb_conveyor_loop') >= 0.02)) bad.push(`the conveyor's machinery ${h('cages', 'sfx_amb_conveyor_loop')}`);
   if (MODE === 'storm') {
-    for (const k of ['lab', 'corridor', 'cages']) if (!(h(k, 'sfx_amb_rain_on_metal') >= 0.3)) bad.push(`the rain on the roof at ${k} ${h(k, 'sfx_amb_rain_on_metal')} (want 0.3 or more)`);
-    if (!(h('cages', 'sfx_amb_rain_on_window') >= 0.1)) bad.push(`the rain on the cage room's skylight ${h('cages', 'sfx_amb_rain_on_window')}`);
+    // P7-355 trimmed every rain layer to 0.6 of its gain (RAIN_TRIM): measured here before it 0.378 lab, 0.409 corridor, 0.365 cages (roof) and 0.214 cages (skylight),
+    // after 0.227, 0.246, 0.218 and 0.128 (ratio 0.60). The floors are the old 0.3 and 0.1 times that trim (P7-379).
+    for (const k of ['lab', 'corridor', 'cages']) if (!(h(k, 'sfx_amb_rain_on_metal') >= 0.18)) bad.push(`the rain on the roof at ${k} ${h(k, 'sfx_amb_rain_on_metal')} (want 0.18 or more)`);
+    if (!(h('cages', 'sfx_amb_rain_on_window') >= 0.06)) bad.push(`the rain on the cage room's skylight ${h('cages', 'sfx_amb_rain_on_window')}`);
     const rain = D.audio('state').loops.filter((l) => l.channel === 'ambience' && l.region === REGION && !l.leaving && l.rain !== null && l.rain !== undefined);
     note(`rain loops: ${rain.map((l) => `${l.id} rain ${l.rain}`).join(', ') || 'none'}`);
     if (!rain.length) bad.push('no rain loop');
