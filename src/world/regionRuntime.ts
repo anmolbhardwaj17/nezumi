@@ -7309,6 +7309,18 @@ export class RegionRuntime {
       return this.drawnTop(Number(a['x'] ?? 0), Number(a['z'] ?? 0), Number(a['r'] ?? 0), Math.max(1, Math.min(256, Number(a['n'] ?? 32))), Number(a['from'] ?? 0.4));
     }
     if (cmd === 'cameraInfo') return this.cameraInfo();
+    if (cmd === 'cameraArmHit' && this.player && this.world && this.physics) {
+      // Debug (P7-167): what the arm meets: a sphere (`radius`, default the arm probe's 4 cm) swept from the pivot toward the
+      // camera for `len` (default the arm's wanted length). Names the collider (centre, shape, tag) or null when clear.
+      const pv = this.player.rig.pivotPoint;
+      const c = this.world.camera.position;
+      const d = { x: c.x - pv.x, y: c.y - pv.y, z: c.z - pv.z };
+      const L = Math.hypot(d.x, d.y, d.z);
+      if (L < 1e-4) return null;
+      const len = typeof a['len'] === 'number' ? a['len'] : Math.max(L, this.player.rig.last.desired);
+      const r = typeof a['radius'] === 'number' ? a['radius'] : 0.04;
+      return this.physics.castSphereInfo({ x: pv.x, y: pv.y, z: pv.z }, { x: d.x / L, y: d.y / L, z: d.z / L }, len, r);
+    }
     // P4-055 read only (autopilot whitelist, shot timing only): the hide peek camera has reached its spot.
     if (cmd === 'peekSettled') return { settled: this.player?.rig.peekSettled ?? true };
     // P4-055 debug, read only: every camera spot the hide peek judges now, best first.

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T00:11:57.194Z",
+  "updated": "2026-11-20T00:12:13.928Z",
   "phases": [
     {
       "id": "P0",
@@ -18739,14 +18739,15 @@
       "agent": "builder",
       "priority": 3,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Polish from P6-039 verifier: at the M50 ladder top the camera looks steeply down and a flat white or grey panel fills the right of the frame (m50_framing_ladder_02, _03). m50_beat2_kobu two-shot loose, Kobu small at right. M50 start arcade dark at the screen edges.",
         "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
       ],
       "created": "2026-11-10T01:24:58.845Z",
-      "order": 30
+      "order": 30,
+      "started": "2026-11-20T00:12:13.928Z"
     },
     {
       "id": "P7-168",

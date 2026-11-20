@@ -376,6 +376,37 @@ export class PhysicsWorld {
     return hit ? hit.time_of_impact : null;
   }
 
+  /**
+   * P7-167 (debug): `castSphere`, but it also says what it hit: the collider's handle, centre, shape (cuboid half extents,
+   * ball or capsule radius) and tag. For naming the thing that pulls the camera's arm in.
+   */
+  castSphereInfo(origin: Vec3, dir: Vec3, maxDist: number, radius: number): { toi: number; handle: number; at: [number, number, number]; shape: string; half?: [number, number, number]; radius?: number; tag?: string; surface?: string } | null {
+    const { R } = this;
+    const shape = new R.Ball(radius);
+    const hit = this.world.castShape(origin, { x: 0, y: 0, z: 0, w: 1 }, dir, shape, 0, maxDist, false, R.QueryFilterFlags.EXCLUDE_SENSORS, cameraQueryGroups());
+    if (!hit) return null;
+    const c = hit.collider;
+    const t = c.translation();
+    const info = this.staticInfo.get(c.handle);
+    const out: { toi: number; handle: number; at: [number, number, number]; shape: string; half?: [number, number, number]; radius?: number; tag?: string; surface?: string } = {
+      toi: hit.time_of_impact,
+      handle: c.handle,
+      at: [t.x, t.y, t.z],
+      shape: String(c.shapeType()),
+    };
+    try {
+      const he = (c as unknown as { halfExtents?: () => { x: number; y: number; z: number } | undefined }).halfExtents?.();
+      if (he) out.half = [he.x, he.y, he.z];
+      const r = (c as unknown as { radius?: () => number | undefined }).radius?.();
+      if (typeof r === 'number') out.radius = r;
+    } catch {
+      // A trimesh or heightfield has neither.
+    }
+    if (info?.tag) out.tag = info.tag;
+    if (info?.surface) out.surface = info.surface;
+    return out;
+  }
+
   /** How deep (m) `p` is inside a `world` collider, 0 when it is outside all of them (P2-150 snout probe). */
   pointDepth(p: Vec3): number {
     const proj = this.world.projectPoint(p, false, this.R.QueryFilterFlags.EXCLUDE_SENSORS, cameraQueryGroups());

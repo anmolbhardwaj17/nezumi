@@ -45,7 +45,7 @@ export const windowCheese = (): Step[] => [goto([25.1, -3.3], { tol: 0.08, timeo
 /**
  * Route E "roof walkway": the walkway ladder's rail, the landing, the walkway east to the link. From the window sill it goes round the
  * parlour's east end on the open floor (not route E's own start out of the vestibule along the shop front: at x 27.6 the camera trailing
- * the rat there closed to under 0.25 m on what stands by the canopy's end).
+ * the rat there closed to under 0.25 m on the stand ashtray by the canopy's end; P7-167 fixed its collider, the bot keeps this way).
  */
 export const walkwayRoute = (): Step[] => [goto([26.0, -2.45], { tol: 0.15, timeout: 15 }), goto([27.9, -2.45], { tol: 0.15, timeout: 15 }), ...routeE().slice(1)];
 

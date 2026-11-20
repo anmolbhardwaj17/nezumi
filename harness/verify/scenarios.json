@@ -6765,6 +6765,20 @@
    "_note": "P7-334: a place or respawn frames the same whatever came before. The rat is put at back_alley denki_vent (cameraPlace) after other spots, look input and a walk; respawned at the denki_vent anchor after the same priors, some mid run (moving, sprinting, looking); and M18 restarted from its start at denki_vent after rest and after runs with look input. FAILS when the first settle (or the view 0.8 s later) differs between priors by more than 0.02 rad in yaw or camYaw or 2 cm in camera position. Log lines quote each case."
   },
   {
+   "name": "camera_parlour_front",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/camera_parlour_front.js",
+     "timeout": 420000
+    }
+   ],
+   "_note": "P7-167: the rat walks the pachinko parlour front in the shotengai (morning and night) on the stick, east and west along three lanes (z -3.55, -3.3, -3.05) from x 24.6 to 29.3, at a walk and at a run. Every sim step the camera arm is logged; under 0.3 m cameraArmHit names what the arm meets. FAILS when the arm is under 0.25 m on any step. Shots camparlour_<leg> at x 27.6."
+  },
+  {
    "name": "camera_walls_w",
    "lockstep": true,
    "steps": [

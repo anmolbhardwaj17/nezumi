@@ -378,6 +378,21 @@ function ashtray(b: PartBuilder): void {
   for (let i = 0; i < 5; i++) b.cyl('paper', 0xe8e0d0, 0.0035, 0.0035, 0.025, { at: [Math.cos(i * 1.3) * 0.04, 0.63, Math.sin(i * 1.3) * 0.04], rot: [0.9, i, 0.4] }, 6);
 }
 
+/**
+ * P7-167: the stand ashtray's colliders follow its drawn parts: a 5 cm block at the foot with the old 9 cm footprint (a rat
+ * walks round it on the same line as before; a 1.2 cm disc of the plate's 11 cm caught its capsule and moved route E's
+ * bot), the 5 cm stem and the drum on top (0.42 to 0.62 m). One solid 18 cm cylinder from the floor up filled the air round
+ * the stem, and the camera's arm trailing a rat past the parlour's front closed in on it at rat height (0.3 m, and down to
+ * 0.14 m on M50's bot route); the thin stem is now held past and dithered like a table leg, the drum is over a rat's camera.
+ */
+export function ashtrayColliders(): ColliderSpec[] {
+  return [
+    { shape: 'cylinder', pos: [0, 0.025, 0], halfHeight: 0.025, radius: 0.09 },
+    { shape: 'cylinder', pos: [0, 0.26, 0], halfHeight: 0.17, radius: 0.025 },
+    { shape: 'cylinder', pos: [0, 0.52, 0], halfHeight: 0.1, radius: 0.09 },
+  ];
+}
+
 /** Umbrella stand: a steel bin with five closed umbrellas and a broken one, by the coffee shop's door. */
 function umbrellaStand(b: PartBuilder): void {
   const r = UMBRELLA_STAND.r;
@@ -766,7 +781,7 @@ export const SHOTENGAI_PREFABS: readonly PrefabDef[] = [
       box([0.064, 0.027, 0.033], [-TOBACCO.cup.dx, TOBACCO.cup.y - 0.019, TOBACCO.d / 2 + 0.033]),
     ],
   }),
-  def({ id: 'sg_ashtray', label: 'steel stand ashtray', family: 'furniture', size: [0.22, 0.65, 0.22], usedBy: ['shotengai'], surface: 'metal', shadow: true, build: ashtray, colliders: () => [{ shape: 'cylinder', pos: [0, 0.31, 0], halfHeight: 0.31, radius: 0.09 }] }),
+  def({ id: 'sg_ashtray', label: 'steel stand ashtray', family: 'furniture', size: [0.22, 0.65, 0.22], usedBy: ['shotengai'], surface: 'metal', shadow: true, build: ashtray, colliders: () => ashtrayColliders() }),
   def({ id: 'sg_umbrella_stand', label: 'umbrella stand with closed umbrellas', family: 'furniture', size: [0.455, 0.9, 0.448], usedBy: ['shotengai'], surface: 'metal', shadow: true, build: umbrellaStand, colliders: () => [{ shape: 'cylinder', pos: [0, UMBRELLA_STAND.h / 2, 0], halfHeight: UMBRELLA_STAND.h / 2, radius: UMBRELLA_STAND.r }] }),
   def({
     id: 'sg_bike_rack',
