@@ -384,19 +384,36 @@ function ribbonEnd(f: Sdf, F: Frame, swing: number, len: number, w0: number, w1:
   });
 }
 
+/** Index on a band line (`cols` points, a = j / cols * 360 deg) nearest azimuth `aDeg` (+ the rat's left). */
+const bandIndex = (cols: number, aDeg: number): number => ((Math.round((aDeg / 360) * cols) % cols) + cols) % cols;
+
 /**
- * Hachimaki for the `head` socket (P3-019, icon_hachimaki): a white cotton headband across the forehead over the brows,
- * down behind the eyes and under the ears at the sides, knotted on the nape with two ends hanging down; a red sun disc on
- * the front.
+ * Hachimaki for the `head` socket (P3-019, icon_hachimaki; P7-102 matched to the icon): a white cotton headband across the
+ * forehead over the brows, down behind the eyes and under the ears at the sides, a big red sun disc on the front, and the
+ * knot on the rat's left temple between the eye and the ear, its two ends flaring back under the ear (where the hero and
+ * follow cameras see it, as on the icon).
  */
+export const HACHIMAKI = {
+  /** Band half width (m) and the sun disc's radius (m) straight ahead. */
+  half: 0.0031,
+  front: 0.0049,
+  disc: 0.0042,
+  /** The knot's azimuth (deg, + the rat's left), its radii and lift, and the two ends (length, widths, swings). */
+  knotAt: 84,
+  knot: [0.0033, 0.003, 0.0022] as V3,
+  ends: { len: 0.0145, w0: 0.0026, w1: 0.0021, swing: [0.5, 1.2] as const, rise: 0.0026 },
+} as const;
+
 export function makeHachimaki(): Cosmetic {
   const geo = once('hachimaki', () => {
     const f = haruBody();
+    const COLS = 300;
     const L = bandLine(
       f,
       [
-        [0, 47],
-        [25, 45],
+        [0, 37],
+        [12, 40],
+        [25, 44],
         [45, 38],
         [65, 26],
         [85, 15],
@@ -405,22 +422,25 @@ export function makeHachimaki(): Cosmetic {
         [150, 13],
         [180, 21],
       ],
-      300,
+      COLS,
     );
-    const white = rgb(0xd6d0c2);
+    const H = HACHIMAKI;
+    const white = rgb(0xe2ddd2);
     const shade = rgb(0xb5ae9f);
-    const red = rgb(0xc8302a);
-    const HALF = 0.003;
-    const band = bandStrip(f, L, 13, () => HALF, 0.001, (s, v) => {
-      // The sun disc (2.4 mm radius, soft 0.15 mm edge) straight ahead; the edges a shade darker where the cloth rolls.
-      const d = Math.hypot(s, v * HALF);
-      const disc = 1 - smooth01(0.00225, 0.0024, d);
+    const red = rgb(0xd4261c);
+    // The band widens a little over the brow to carry the disc.
+    const halfAt = (j: number): number => H.half + (H.front - H.half) * Math.exp(-((frontArc(L, j) / 0.0075) ** 2));
+    const band = bandStrip(f, L, 15, halfAt, 0.001, (s, v, j) => {
+      // The sun disc (soft 0.15 mm edge) straight ahead; the edges a shade darker where the cloth rolls.
+      const d = Math.hypot(s, v * halfAt(j));
+      const disc = 1 - smooth01(H.disc - 0.00015, H.disc, d);
       const base = mix(white, shade, smooth01(0.7, 1, Math.abs(v)) * 0.6);
       return mix(base, red, disc);
     });
-    const K = frameAt(L, L.back);
-    const k = knot(f, K, [0.0032, 0.0029, 0.0021], 0.0012, white);
-    const ends = [-0.42, 0.42].map((sw) => ribbonEnd(f, K, sw, 0.013, 0.0022, 0.0017, 0.0006, 0.0004, (s, v) => mix(white, shade, 0.25 + 0.3 * Math.abs(v) + 0.15 * s)));
+    const K = frameAt(L, bandIndex(COLS, H.knotAt));
+    const k = knot(f, K, H.knot, 0.0012, white);
+    const e = H.ends;
+    const ends = e.swing.map((sw) => ribbonEnd(f, K, sw, e.len, e.w0, e.w1, 0.0007, 0.0004, (s2, v) => mix(white, shade, 0.2 + 0.3 * Math.abs(v) + 0.15 * s2), false, e.rise));
     return finish([band, k, ...ends], HARU_SOCKET_AT.head, f);
   });
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide });
@@ -455,26 +475,120 @@ export const BANDANA_RED = {
   /** Cloth height off the fur (m): the cap's crown, the rolled hem's radius. */
   lift: 0.0009,
   hem: 0.0011,
-  /** The nape knot (its radii and lift, m) and the two corner ends hanging from it (length, widths, swing). */
-  knot: [0.005, 0.0044, 0.0034] as V3,
-  knotOut: 0.0023,
-  end: { len: 0.018, w0: 0.004, w1: 0.0032, swing: 1.0, rise: 0.002 },
+  /** The side knot (azimuth deg, + the rat's left; radii and lift, m) and the two corner ends from it (length, widths, swings). */
+  knotAt: 98,
+  knot: [0.0047, 0.0042, 0.0032] as V3,
+  knotOut: 0.0022,
+  end: { len: 0.016, w0: 0.0042, w1: 0.0034, swing: [0.4, 1.2] as const, rise: 0.0022 },
+  /** The print's tile (m on the cloth): two white paisleys and two small flowers on the red. */
+  tile: 0.0095,
 } as const;
 
 /**
- * Red bandana for the `head` socket (P3-019, icon_bandana_red), worn as a head wrap (cut in `BANDANA_RED`): a cap over
- * the head from a rolled hem round the brows, temples and nape, the ears standing through holes, the corners knotted on
- * the nape with two pointed ends hanging down the neck. A calm white dot print. (Dobu-kai's olive `bandana` keeps the
- * plain band of `makeBandana`.)
+ * The bandana's print (P7-102, icon_bandana_red): a red cotton tile with two white paisleys (a teardrop with a curled tip,
+ * outlined, a red eye and a white dot in it) and two small four petal flowers, built once per session (128 px, repeating).
+ * The cloth's vertex colours only shade it, so the motifs stay crisp at the hero close-ups where vertex colour would blur.
  */
-export function makeBandanaTied(color = 0x951b1e): Cosmetic {
+const bandanaPrints = new Map<number, THREE.DataTexture>();
+export function bandanaPrintTexture(color = 0xc8262a): THREE.DataTexture {
+  const had = bandanaPrints.get(color);
+  if (had) return had;
+  const N = 128;
+  const data = new Uint8Array(N * N * 4);
+  const red = new THREE.Color(color);
+  const white = new THREE.Color(0xf2e8da);
+  // A paisley at `c` (tile units), turned `rot`: a union of circles along a curling spine, so a round body tapers to a tip.
+  const paisley = (x: number, y: number, cx: number, cy: number, rot: number, size: number): number => {
+    const dx = x - cx;
+    const dy = y - cy;
+    const u = (dx * Math.cos(rot) + dy * Math.sin(rot)) / size;
+    const v = (-dx * Math.sin(rot) + dy * Math.cos(rot)) / size;
+    let d = Infinity;
+    for (let k = 0; k <= 14; k++) {
+      const t = k / 14;
+      const sx = 0.42 * Math.sin(t * 2.4) * t;
+      const sy = t * 1.05;
+      const r = 0.5 * Math.pow(1 - t, 1.25) + 0.02;
+      d = Math.min(d, Math.hypot(u - sx, v - sy) - r);
+    }
+    return d * size;
+  };
+  const wrap = (a: number): number => a - Math.floor(a + 0.5);
+  for (let py = 0; py < N; py++) {
+    for (let px = 0; px < N; px++) {
+      const x = (px + 0.5) / N;
+      const y = (py + 0.5) / N;
+      let w = 0;
+      for (const [cx, cy, rot] of [
+        [0.28, 0.22, 0.5],
+        [0.76, 0.7, 0.5 + Math.PI],
+      ] as const) {
+        // Nearest copy across the tile edges, so the print repeats without seams.
+        const qx = cx + wrap(x - cx);
+        const qy = cy + wrap(y - cy);
+        const d = paisley(qx, qy, cx, cy, rot, 0.2);
+        const outline = d < 0 && d > -0.022 ? 1 : 0;
+        const eye = Math.hypot(qx - cx, qy - cy);
+        const dot = eye < 0.03 ? 1 : 0;
+        const ring = eye > 0.055 && eye < 0.075 && d < -0.03 ? 1 : 0;
+        w = Math.max(w, outline, dot, ring);
+      }
+      for (const [fx, fy] of [
+        [0.75, 0.2],
+        [0.25, 0.72],
+      ] as const) {
+        const qx = wrap(x - fx);
+        const qy = wrap(y - fy);
+        const r = Math.hypot(qx, qy);
+        const a = Math.atan2(qy, qx);
+        const petal = r < 0.055 * (0.55 + 0.45 * Math.abs(Math.cos(2 * a))) ? 1 : 0;
+        const hole = r < 0.014 ? 1 : 0;
+        w = Math.max(w, petal * (1 - hole));
+      }
+      const c = red.clone().lerp(white, w);
+      const i = (py * N + px) * 4;
+      data[i] = Math.round(c.r * 255);
+      data[i + 1] = Math.round(c.g * 255);
+      data[i + 2] = Math.round(c.b * 255);
+      data[i + 3] = 255;
+    }
+  }
+  const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true;
+  bandanaPrints.set(color, t);
+  return t;
+}
+
+/** Gives a piece print coordinates (`uvOf` in m on the cloth, divided by the tile). */
+function printUv(g: THREE.BufferGeometry, tile: number, uvOf: (p: V3) => [number, number]): THREE.BufferGeometry {
+  const pa = g.getAttribute('position');
+  const uv = new Float32Array(pa.count * 2);
+  for (let i = 0; i < pa.count; i++) {
+    const [u, v] = uvOf([pa.getX(i), pa.getY(i), pa.getZ(i)]);
+    uv[i * 2] = u / tile;
+    uv[i * 2 + 1] = v / tile;
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return g;
+}
+
+/**
+ * Red bandana for the `head` socket (P3-019, icon_bandana_red; P7-102 matched to the icon), worn as a head wrap (cut in
+ * `BANDANA_RED`): a cap over the head from a rolled hem round the brows, temples and nape, the ears standing through holes,
+ * the corners knotted on the rat's left side under the front of the ear with two pointed ends flaring back. A white paisley print
+ * (`bandanaPrintTexture`, a repeating tile in the map; the vertex colours only shade the cloth). (Dobu-kai's olive
+ * `bandana` keeps the plain band of `makeBandana`.)
+ */
+export function makeBandanaTied(color = 0xc8262a): Cosmetic {
   const geo = once(`bandanaTied:${color}`, () => {
     const f = haruBody();
     const C = BANDANA_RED;
-    const red = rgb(color);
-    // Not a pure red: under the blue night fill a fully saturated red goes black on every face turned to the sky.
-    const deep = mix(red, [0.2, 0.05, 0.05], 0.4);
-    const white = rgb(0xefe4d6);
     const D2R = Math.PI / 180;
     const R = 0.018;
     const dirOf = (aDeg: number, eDeg: number): V3 => {
@@ -510,12 +624,8 @@ export function makeBandanaTied(color = 0x951b1e): Cosmetic {
     };
     /** Angular distance (deg) of (a, e) from the nearest cut edge: the hem or an ear hole. */
     const edgeDeg = (a: number, e: number): number => Math.min(Math.max(0, hole(a, e).dist), e - capLow(a));
-    /**
-     * Cloth colour: red with a calm, low contrast darker red mottle (the print, read as a pattern only up close) and a
-     * thin white border line `STRIPE` deg above the hem (a red bandana's border), darker where the cloth turns down.
-     */
-    const STRIPE = 3.6;
-    const cloth = (su: number, sv: number, shade: number, fromHem = 90): Rgb => {
+    /** Cloth shade (a grey the print map is multiplied by): a calm mottle, darker where the cloth turns down. */
+    const cloth = (su: number, sv: number, shade: number): Rgb => {
       const cell = 0.003;
       const gx = su / cell;
       const gy = sv / cell;
@@ -525,20 +635,30 @@ export function makeBandanaTied(color = 0x951b1e): Cosmetic {
       const ty = smooth01(0, 1, gy - iy);
       const h = (x: number, y: number): number => hash2(x, y);
       const mottle = (h(ix, iy) * (1 - tx) + h(ix + 1, iy) * tx) * (1 - ty) + (h(ix, iy + 1) * (1 - tx) + h(ix + 1, iy + 1) * tx) * ty;
-      const line = 1 - smooth01(0.5, 0.9, Math.abs(fromHem - STRIPE));
-      return mix(mix(red, deep, Math.min(1, shade + 0.22 * mottle)), white, line * 0.8);
+      const k = 1 - 0.38 * Math.min(1, shade + 0.15 * mottle);
+      return [k, k, k];
+    };
+    /** Print coordinates of a point on the left side (m): round the head and up it, as the cap's (no seam on that side). */
+    const printAt = (p: V3): [number, number] => {
+      const d = sub(p, SKULL_C);
+      const e = Math.atan2(d[1], Math.hypot(d[0], d[2]));
+      let a = Math.atan2(d[0], d[2]);
+      if (a < -Math.PI / 2) a += Math.PI * 2;
+      return [a * R * Math.cos(e), e * R];
     };
     const COLS = 160;
     const ROWS = 30;
     const OFFS = [0, 1.5, 2.6, 3.0, 3.6, 4.2, 4.6];
+    // The cap's columns run from the nape round to the nape (the first and last columns are the same points, so the print
+    // has its seam there on doubled vertices, not smeared across one column).
+    const capUv: number[] = [];
     const cap = sheet(
       ROWS,
-      COLS,
+      COLS + 1,
       (i, j) => {
-        const a = (j / COLS) * 360;
-        const aS = a > 180 ? a - 360 : a;
+        const aS = -180 + (j / COLS) * 360;
         const lo = capLow(aS);
-        // The first rows sit at fixed steps over the hem (so the border line is drawn sharp), the rest spread to the crown.
+        // The first rows sit at fixed steps over the hem (the hem's roll), the rest spread to the crown.
         const e0 = i < OFFS.length ? lo + OFFS[i]! : lo + 6 + (84 - lo) * (1 - Math.pow(1 - (i - OFFS.length + 1) / (ROWS - OFFS.length), 1.4));
         const h = hole(aS, e0);
         const a1 = h.a;
@@ -552,10 +672,11 @@ export function makeBandanaTied(color = 0x951b1e): Cosmetic {
         const su = a1 * D2R * R * Math.cos(e * D2R);
         const sv = e * D2R * R;
         const shade = 0.12 + 0.3 * (1 - smooth01(0, 4, ed));
-        return { p: clearOut(f, add(p, n, lift), n, lift * 0.9), c: cloth(su, sv, shade, e - lo), cut: h.q < 1 };
+        capUv.push(su / C.tile, sv / C.tile);
+        return { p: clearOut(f, add(p, n, lift), n, lift * 0.9), c: cloth(su, sv, shade), cut: h.q < 1 };
       },
-      true,
     );
+    cap.setAttribute('uv', new THREE.Float32BufferAttribute(capUv, 2));
     // The rolled hem: a round tube round the head on the hem line (the hachimaki's line, smoothed onto the fur).
     const L = bandLine(f, C.hemLine, 240);
     const hemPts = L.p.map((q, j) => new THREE.Vector3(...add(q, L.n[j]!, 0.0003 + C.hem * 0.75)));
@@ -571,30 +692,42 @@ export function makeBandanaTied(color = 0x951b1e): Cosmetic {
         pa.setXYZ(i, qq[0], qq[1], qq[2]);
       }
     }
-    const hem = painted(tube, (_p, n) => mix(red, deep, 0.3 - 0.25 * Math.max(0, n[1])));
-    const K = frameAt(L, L.back);
-    const k = knot(f, K, C.knot, C.knotOut, mix(red, deep, 0.25));
+    const grey = (k: number): Rgb => [k, k, k];
+    const tubeUv = tube.getAttribute('uv').clone();
+    const hem = painted(tube, (_p, n) => grey(0.82 - 0.2 * Math.max(0, n[1])));
+    hem.setAttribute('uv', tubeUv);
+    const K = frameAt(L, bandIndex(240, C.knotAt));
+    const k = knot(f, K, C.knot, C.knotOut, grey(0.85));
     const e = C.end;
-    const ends = [-e.swing, e.swing].map((sw) => ribbonEnd(f, K, sw, e.len, e.w0, e.w1, 0.0012, 0.0006, (s, v) => cloth(v * e.w0 + sw * 0.01, s * e.len, 0.2 + 0.3 * s), true, e.rise));
-    return finish([cap, hem, k, ...ends], HARU_SOCKET_AT.head, f);
+    const ends = e.swing.map((sw) => ribbonEnd(f, K, sw, e.len, e.w0, e.w1, 0.0012, 0.0006, (s) => grey(0.9 - 0.25 * s), true, e.rise));
+    // The hem keeps the tube's own coordinates (along it, round it), stretched to a whole number of tiles round the head.
+    const hemUv = tubeUv;
+    const turns = Math.round(L.length / C.tile);
+    for (let i = 0; i < hemUv.count; i++) hemUv.setXY(i, hemUv.getX(i) * turns, hemUv.getY(i) * ((2 * Math.PI * C.hem) / C.tile));
+    const tied = [k, ...ends].map((g) => printUv(g, C.tile, printAt));
+    return finish([cap, hem, ...tied], HARU_SOCKET_AT.head, f);
   });
-  // A faint red floor: the faces turned to a blue night sky get no red light at all and would read as a black hole in
-  // the cloth (rat_sockets_ch2 front view); this keeps them a dark red.
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide, emissive: 0x4a120d, emissiveIntensity: 1 });
+  // The print map carries the colour; a faint emissive through the same map keeps the red (and the white print) from
+  // going black on faces turned to a blue night sky (rat_sockets_ch2 front view).
+  const print = bandanaPrintTexture(color);
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: print, emissiveMap: print, emissive: 0x5a3a36, emissiveIntensity: 0.6, roughness: 0.95, side: THREE.DoubleSide });
   return wear('bandanaRed', geo, mat);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Fedora
 
-/** Fedora sizes (m, hat frame: y up, z ahead) and how it sits on Haru's head (tipped forward, a touch to his right). */
+/**
+ * Fedora sizes (m, hat frame: y up, z ahead) and how it sits on Haru's head (tipped forward, a touch to his right). P7-102:
+ * 1.3 times the first cut with a wider brim and a taller black band, so it reads as a fedora at rat height (icon_fedora).
+ */
 export const FEDORA = {
-  crown: { rx: 0.008, rz: 0.0093, h: 0.0099, taper: 0.8 },
+  crown: { rx: 0.0104, rz: 0.0121, h: 0.0126, taper: 0.8 },
   /** The brim is egg shaped: wide in front and at the sides (ahead of the ears), narrow behind (between the ears). */
-  brim: { rxF: 0.0148, rzF: 0.0162, rxB: 0.0092, rzB: 0.0118, thick: 0.0006, curl: 0.0019, snap: 0.0011 },
-  band: 0.0027,
+  brim: { rxF: 0.0212, rzF: 0.0222, rxB: 0.011, rzB: 0.0136, thick: 0.0007, curl: 0.0022, snap: 0.0013 },
+  band: 0.0038,
   /** Seat in the head socket frame: forward of the crown top (ears are behind it), pitch forward, roll to his right. */
-  seat: { z: 0.0076, pitch: 0.13, roll: -0.06, gap: 0.0004 },
+  seat: { z: 0.0112, pitch: 0.13, roll: -0.06, gap: 0.0004 },
 } as const;
 
 function fedoraLocal(): THREE.BufferGeometry[] {
@@ -640,10 +773,11 @@ function fedoraLocal(): THREE.BufferGeometry[] {
         const e = ring(th, 1);
         const x = e[0] * rho;
         const z = e[2] * rho;
-        const crease = 0.0033 * Math.exp(-((x / 0.0026) ** 2)) * (0.55 + 0.45 * smooth01(-crown.rz, crown.rz * 0.6, z)) * (1 - rho ** 6);
-        const y = crown.h + 0.0011 * (1 - rho * rho) - crease;
+        const S = crown.h / 0.0099;
+        const crease = 0.0033 * S * Math.exp(-((x / (0.0026 * S)) ** 2)) * (0.55 + 0.45 * smooth01(-crown.rz, crown.rz * 0.6, z)) * (1 - rho ** 6);
+        const y = crown.h + 0.0011 * S * (1 - rho * rho) - crease;
         const p: V3 = [x, y, z];
-        return { p, c: shade(mix(felt, feltDark, (crease / 0.0033) * 0.5), p) };
+        return { p, c: shade(mix(felt, feltDark, (crease / (0.0033 * S)) * 0.5), p) };
       },
       true,
     ),
@@ -656,14 +790,14 @@ function fedoraLocal(): THREE.BufferGeometry[] {
       (i, j) => {
         const u = (i / 4) * (FEDORA.band / crown.h);
         const th = (j / COLS) * Math.PI * 2;
-        const out = 0.00028 * Math.sin((i / 4) * Math.PI) + 0.00012;
+        const out = 0.00034 * Math.sin((i / 4) * Math.PI) + 0.00014;
         return { p: ring(th, u + 0.0002 / crown.h, out), c: ribbon };
       },
       true,
     ),
   );
   const bow = new THREE.SphereGeometry(1, 10, 8);
-  bow.scale(0.0006, 0.0013, 0.0024);
+  bow.scale(0.0007, 0.0017, 0.0031);
   const side = ring(Math.PI / 2 - 0.25, FEDORA.band / crown.h / 2, 0.0005);
   bow.rotateY(-0.25);
   bow.translate(side[0], side[1], side[2]);
@@ -815,13 +949,16 @@ export function makeCigarette(): Cosmetic {
 // ---------------------------------------------------------------------------------------------------------------
 // Knit scarf
 
-/** Knit scarf (m, model frame): the wrap round the neck and the end thrown back over the left shoulder. */
-export const SCARF = { z: 0.0535, width: 0.0112, thick: 0.003, ribs: 5, rib: 0.0013, endLen: 0.025, frontLen: 0.015, endW: 0.0048, fringe: 0.0034 } as const;
+/**
+ * Knit scarf (m, model frame): the thick wrap round the neck and the two ends hanging down the chest (P7-102, icon_scarf_knit:
+ * a chunky ochre knit, both fringed ends in front). `ends` are the azimuths (rad from straight up, + the rat's left) the
+ * ends leave the wrap at, `endT` the ends' half thickness (each hangs free as a flat knit tube).
+ */
+export const SCARF = { z: 0.053, width: 0.0132, thick: 0.0044, ribs: 5, rib: 0.0016, frontLen: 0.017, endW: 0.0052, fringe: 0.0046, ends: [2.78, 3.5] as const, endT: 0.0016 } as const;
 
 /**
- * Knit scarf for the `neck` socket (P3-019, icon_scarf_knit): a chunky mustard rib knit wrapped round the neck where the
- * chain sits, one end thrown back over the left shoulder onto the back (where the follow camera sees it), the other
- * hanging down the chest, both with a fringe.
+ * Knit scarf for the `neck` socket (P3-019, icon_scarf_knit; P7-102 matched to the icon): a thick, chunky ochre rib knit
+ * wrapped round the neck where the chain sits, and its two ends hanging down the chest side by side, each with a fringe.
  */
 export function makeKnitScarf(): Cosmetic {
   const geo = once('scarfKnit', () => {
@@ -861,71 +998,69 @@ export function makeKnitScarf(): Cosmetic {
           const bunch = 1 + 0.35 * Math.exp(-((da / 0.9) ** 2)) - 0.12 * Math.exp(-(nape * nape));
           const fold = Math.exp(-(((da - 0.55 * (u - 0.5)) / 0.05) ** 2));
           const body = Math.pow(Math.sin(Math.PI * u), 0.4);
-          const lift = 0.0005 + SCARF.thick * bunch * body + 0.0003 * ribT * body - 0.0004 * fold * body;
+          const lift = 0.0005 + SCARF.thick * bunch * body + 0.0006 * ribT * body - 0.0005 * fold * body;
           // The band leans on the fur under it: push along the fur normal, a little more radially.
           const out = norm(add(n, [Math.sin(th), Math.cos(th), 0], 0.6));
           const yarn = 0.08 * (hash2(Math.floor((RIBS * th) / (2 * Math.PI)), i) - 0.5);
-          const shade = Math.min(1, 0.3 + 0.55 * ribT + 0.15 * stitch + yarn) * (1 - 0.5 * fold);
+          const shade = Math.min(1, 0.25 + 0.55 * ribT + 0.2 * stitch + yarn) * (1 - 0.5 * fold);
           return { p: add(p, out, lift), c: mix(groove, knit, shade) };
         },
         true,
       ),
     );
-    // The two ends: thick knit strips with a fringe. One starts under the wrap at the top left and lies back along the
-    // left shoulder (the follow camera sees it); the other hangs down the chest from the left of the throat, between the
-    // forelegs.
-    const strip = (line: Array<{ p: V3; n: V3 }>, w: number): void => {
-      const N = line.length - 1;
-      const W = 9;
-      const endAt = (k: number, v: number): { p: V3; n: V3 } => {
-        const { p, n } = line[k]!;
-        const tan = norm(sub(line[Math.min(N, k + 1)]!.p, line[Math.max(0, k - 1)]!.p));
-        const across = norm(cross(n, tan));
-        const q = toSurface(f, add(p, across, v * w), 6);
-        return { p: q, n: normalAt(f, q) };
-      };
+    // The two ends: thick flat knit tubes hanging from the front of the wrap either side of the throat, down in front of
+    // the chest (free cloth: down and a little forward, pushed out wherever the chest is in the way),
+    // each with a fringe. Their tips stay a finger above the floor.
+    for (const th of SCARF.ends) {
+      const side = Math.sign(Math.sin(th));
+      const { p: p0, n: n0 } = radial(th, SCARF.z + 0.002);
+      const start = add(p0, n0, SCARF.thick * 0.8);
+      // Hanging side by side under the throat, a little forward and toward each other: between the forelegs, clear of their swing.
+      const down: V3 = norm([-0.06 * side, -1, 0.42]);
+      const face: V3 = norm([0.55 * Math.sin(th), 0, 1]);
+      const across = norm(cross(down, face));
+      const len = Math.min(SCARF.frontLen, start[1] - 0.009);
+      const N = 12;
+      const line: V3[] = [];
+      for (let k = 0; k <= N; k++) {
+        let q = add(start, down, (len * k) / N);
+        // Clear of the fur by the end's own thickness, so the slab never cuts into the chest.
+        for (let it = 0; it < 80 && fAt(f, q) < SCARF.endT + 0.0006; it++) q = add(q, normalAt(f, q), 0.0001);
+        line.push(q);
+      }
+      const W = 14;
       pieces.push(
-        sheet(N + 1, W, (k, i) => {
-          const s = k / N;
-          const v = (i / (W - 1)) * 2 - 1;
-          const { p, n } = endAt(k, v);
-          const ribT = 0.5 + 0.5 * Math.cos((2 * Math.PI * (v * w)) / SCARF.rib);
-          const h = 0.0008 + (0.0019 + 0.0004 * ribT) * Math.sqrt(Math.max(0, 1 - v * v)) + 0.0006 * (1 - s);
-          return { p: clearOut(f, add(p, n, h), n, h * 0.9), c: mix(groove, knit, 0.3 + 0.7 * ribT) };
-        }),
+        sheet(
+          N + 1,
+          W,
+          (k, i) => {
+            const ph = (i / W) * Math.PI * 2;
+            const w = SCARF.endW * (1 + 0.08 * (k / N));
+            const v = Math.cos(ph);
+            const ribT = 0.5 + 0.5 * Math.cos((2 * Math.PI * (v * w)) / SCARF.rib);
+            const t = SCARF.endT * (0.75 + 0.25 * ribT);
+            const q = add(add(line[k]!, across, v * w), face, Math.sin(ph) * t);
+            const stitch = 0.5 + 0.5 * Math.cos((k / N) * Math.PI * 2 * 7 + v * 3);
+            return { p: q, c: mix(groove, knit, Math.min(1, 0.25 + 0.6 * ribT + 0.15 * stitch)) };
+          },
+          true,
+        ),
       );
-      // Fringe: short yarn tassels off the end, lying on the fur.
-      const along = norm(sub(line[N]!.p, line[N - 1]!.p));
-      for (let t = 0; t < 6; t++) {
-        const v = -0.8 + (1.6 * t) / 5;
-        const { p, n } = endAt(N, v);
-        const g = new THREE.CylinderGeometry(0.00045, 0.0003, SCARF.fringe, 5, 1);
-        g.translate(0, SCARF.fringe / 2, 0);
-        const fan = norm(add(along, cross(n, along), v * 0.25));
-        g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...fan)));
-        const tip = add(p, fan, SCARF.fringe);
-        const lift = Math.max(0.0011, 0.0011 - fAt(f, tip));
-        g.translate(...add(p, n, lift));
+      // Fringe: yarn tassels off the end, hanging on.
+      const tip = line[N]!;
+      for (let t = 0; t < 7; t++) {
+        const v = -0.85 + (1.7 * t) / 6;
+        const g = new THREE.CylinderGeometry(0.0006, 0.0004, SCARF.fringe, 5, 1);
+        g.translate(0, -SCARF.fringe / 2, 0);
+        const fan = norm(add(down, across, v * 0.18));
+        g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(...fan)));
+        g.translate(...add(tip, across, v * SCARF.endW));
         pieces.push(painted(g, () => mix(groove, knit, 0.8)));
       }
-    };
-    const N = 14;
-    const back: Array<{ p: V3; n: V3 }> = [];
-    for (let k = 0; k <= N; k++) back.push(radial(0.42 + 0.62 * (k / N), SCARF.z - 0.001 - SCARF.endLen * (k / N)));
-    strip(back, SCARF.endW);
-    // The chest end: marched down the fur from under the wrap's lower left, heading down and a little forward.
-    const front: Array<{ p: V3; n: V3 }> = [];
-    let q = radial(2.75, SCARF.z + 0.0015).p;
-    const down: V3 = norm([0.1, -1, 0.35]);
-    for (let k = 0; k <= 10; k++) {
-      const n = normalAt(f, q);
-      front.push({ p: q, n });
-      const d = norm(sub(down, [n[0] * dot(down, n), n[1] * dot(down, n), n[2] * dot(down, n)]));
-      q = toSurface(f, add(q, d, SCARF.frontLen / 10), 6);
     }
-    strip(front, SCARF.endW * 0.9);
     return finish(pieces, at, f);
   });
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
+  // Double sided: the hanging ends are closed tubes the drape winding cannot orient (it votes per piece on the fur's side).
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
   return wear('scarfKnit', geo, mat);
 }

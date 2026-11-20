@@ -19,8 +19,8 @@ import { add, finish, hash2, HARU_SOCKET_AT, haruBody, mix, norm, normalAt, once
  * is stuffed with paper (the "silent" bell): a twist of cream paper fills its slot and pokes out of the sound hole.
  */
 export const SILENT_BELL = {
-  z: 0.0535,
-  width: 0.0058,
+  z: 0.0532,
+  width: 0.0074,
   thick: 0.0012,
   ring: 0.0016,
   bell: 0.0039,
@@ -90,7 +90,14 @@ export function makeSilentBell(): Cosmetic {
         const rim = 1 - Math.min(1, Math.min(u, 1 - u) / 0.14);
         const grain = 0.06 * (hash2(j, i) - 0.5);
         const base: Rgb = mix(leather, edge, rim * 0.8);
-        const c = dash ? stitch : mix(base, [0, 0, 0], grain < 0 ? -grain : 0);
+        // P7-002 (icon_silent_bell): punched holes along the strap's free end on the left, and two brass keepers.
+        const thS = th > Math.PI ? th - Math.PI * 2 : th;
+        const r = 0.017;
+        const holeD = Math.min(...[0.75, 1.05, 1.35].map((h) => Math.hypot((thS - h) * r, (u - 0.5) * S.width)));
+        const keeper = Math.min(...[1.75, -1.75].map((k) => Math.abs(thS - k))) < 0.07 && rim < 0.9;
+        let c = dash ? stitch : mix(base, [0, 0, 0], grain < 0 ? -grain : 0);
+        if (holeD < 0.0009) c = mix(brassDark, [0.05, 0.02, 0.02], 0.5);
+        if (keeper) c = brass;
         return { p: add(p, out, 0.0004 + S.thick * body), c };
       },
       true,

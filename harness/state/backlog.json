@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T19:46:42.008Z",
+  "updated": "2026-11-20T20:30:24.441Z",
   "phases": [
     {
       "id": "P0",
@@ -1230,14 +1230,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "art",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P1-026 verifier: Tetsu's haori is a flat yellow dotted cape; retint and pattern toward the tan leaf-print haori in portrait_tetsu.",
         "From P1 gate fit recheck: also give Tetsu his haori and a leaner build to match portrait_tetsu, and put Gonzo's pull-tab chain back on the 3D model (the smooth rebuild lost it). Refitted gold chain reads as links but is thinner than icon_gold_chain's chunky curb chain."
       ],
       "created": "2026-10-07T11:20:18.368Z",
-      "order": 130
+      "order": 130,
+      "started": "2026-11-20T19:46:49.510Z"
     },
     {
       "id": "P7-003",
@@ -9657,11 +9658,12 @@
       "agent": "builder",
       "priority": 4,
       "kind": "art",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-21T10:16:44.628Z",
-      "order": 140
+      "order": 140,
+      "started": "2026-11-20T19:46:49.560Z"
     },
     {
       "id": "P3-047",
@@ -24220,6 +24222,23 @@
         "From P7-187 recheck: tex_glass_frosted_panel needs a shot of the glass face from outside; decal_sprinkler_wet_pool needs the M44 sprinklers state in the cage room shot."
       ],
       "created": "2026-11-20T19:45:50.554Z"
+    },
+    {
+      "id": "P7-390",
+      "phase": "P7",
+      "title": "Wardrobe preview: hachimaki and bandana knots sit on the left but the preview looks at the rat's right (mirror the knot or turn the preview); check the rigid scarf ends in run and sneak; Tetsu haori a little pale and yellow vs portrait",
+      "desc": "",
+      "accept": [
+        "wardrobe preview shows the knots; scarf ends do not clip in run and sneak frames"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-20T20:30:24.440Z"
     }
   ]
 }

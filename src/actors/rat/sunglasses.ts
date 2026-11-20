@@ -80,9 +80,9 @@ export interface ShadesStyle {
 
 /**
  * Gold aviators (P6-010, items.json aviators_gold, icon_aviators_gold): the sunglasses' wrap shades rebuilt as aviators.
- * Flat lenses (no dome) in a teardrop outline, a gradient tint from smoky brown at the top to amber at the bottom, a
- * brighter and thicker gold wire, and the straight brow bar over the arched bridge. The clearance rules are the same
- * (cosmeticsCh5.test.ts checks them with the sunglasses' own checks).
+ * Flat lenses (no dome) in a teardrop outline, a brighter and thicker gold wire, and the straight brow bar over the arched
+ * bridge. P7-002: a deeper teardrop and the icon's mirrored gradient, teal at the top to a hot orange at the bottom. The
+ * clearance rules are the same (cosmeticsCh5.test.ts checks them with the sunglasses' own checks).
  */
 export const AVIATORS: ShadesStyle = {
   ...SUNGLASSES,
@@ -90,11 +90,11 @@ export const AVIATORS: ShadesStyle = {
   thick: 0.0005,
   rim: 0.00068,
   wire: 0.00055,
-  drop: 0.16,
+  drop: 0.5,
   browBar: { at: (98 * Math.PI) / 180, mid: [0.0101, 0.0096] },
   frameColor: 0xe0b44a,
-  lensColor: 0x140e08,
-  lensLow: 0x6a4418,
+  lensColor: 0x0b4a52,
+  lensLow: 0xc24a1a,
   name: 'aviators',
 };
 
@@ -114,7 +114,9 @@ export function lensEdge(a: number, g: ShadesStyle = SUNGLASSES): number {
   const d = g.drop ?? 0;
   if (!d) return g.R;
   const c = Math.max(0, Math.cos(a + Math.PI / 4));
-  return g.R * (1 + d * c * c);
+  // P7-002: the aviator's top runs flatter (a straight brow line), the lower outer corner drops.
+  const top = Math.max(0, Math.sin(a));
+  return g.R * (1 + d * c * c) * (1 - 0.14 * top * top);
 }
 
 /** A point on the lens plane: angle `a` from U toward V, at `r` (0..1) of the edge radius, `out` along the normal. */
