@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T08:26:17.773Z",
+  "updated": "2026-11-20T08:59:39.662Z",
   "phases": [
     {
       "id": "P0",
@@ -18585,11 +18585,12 @@
       "agent": "builder",
       "priority": 4,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-11-08T11:15:46.734Z",
-      "order": 30
+      "order": 30,
+      "started": "2026-11-20T08:26:34.538Z"
     },
     {
       "id": "P6-076",
@@ -23909,6 +23910,23 @@
         "From P7-329 verifier: alley crate muting subtle (lean harder if wanted); tank seams fine lines at play distance; umbrella still a dim blue shape; right-edge fort crate most saturated in ea_drains_watch_post."
       ],
       "created": "2026-11-20T08:00:15.054Z"
+    },
+    {
+      "id": "P7-377",
+      "phase": "P7",
+      "title": "Rat foot planner: step through a long pose call on its own internal 60 Hz steps, so low fps keeps all gallop footsteps and foley (then slice poses purely by time)",
+      "desc": "",
+      "accept": [
+        "at 3 sim steps per frame the gallop keeps about 34 touch-downs a second and pairShare as at 60 Hz (probe quoted); rat_gait, move_feel ok; gait frames unchanged by eye"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-20T08:59:39.661Z"
     }
   ]
 }

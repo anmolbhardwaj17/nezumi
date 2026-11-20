@@ -63,6 +63,8 @@ export class DustPuffs {
   private readonly fadeAttr: THREE.InstancedBufferAttribute;
   private readonly puffs: Puff[] = [];
   private next = 0;
+  /** Puffs spawned since this was made (tests: one pair a gallop stride, P6-075). */
+  spawned = 0;
 
   constructor() {
     const quad = new THREE.PlaneGeometry(2, 2);
@@ -90,6 +92,7 @@ export class DustPuffs {
 
   /** A new puff at a world point; `k` (0 to 1) scales its size and opacity, `vel` drifts it (m/s). */
   spawn(x: number, y: number, z: number, k: number, vel: [number, number, number]): void {
+    this.spawned++;
     const p = this.puffs[this.next] as Puff;
     this.next = (this.next + 1) % DUST.pool;
     p.age = 0;

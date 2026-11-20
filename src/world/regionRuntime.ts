@@ -4013,17 +4013,15 @@ export class RegionRuntime {
       // steps all run in the long load frame), no later frame advances the render time, and the rat kept the old region's tail.
       const poseDt = this.lastPoseSim < 0 ? 1 / 60 : Math.max(0, onGrid((simTime - this.lastPoseSim) / this.game.loop.stepSec) * this.game.loop.stepSec);
       const animDt = Math.min(POSE_SLICE, poseDt);
-      // P6-072: Haru is posed on all of the frame's sim time, in slices of at most 0.1 s and 4 cm of his move (`poseSlices`):
-      // a loaded frame at time scale 4 runs up to 0.2 s of sim, and one call (0.1 s at most, the spine's surface follow 4.8 cm
-      // at most) left the drawn body behind the feet on a fast climb, out of the lens, only under load.
+      // P6-072: Haru is posed on all of the frame's sim time, in slices (`poseSlices`): a loaded frame at time scale 4 runs
+      // up to 0.2 s of sim, and one call (0.1 s at most) left the drawn body behind the feet on a fast climb, out of the lens,
+      // only under load. P6-075: a fast frame is cut by his move (the gallop's foot planner), never finer than a sim step.
       const at = p.controller.feetPosition();
       const last = this.lastPoseFeet;
       const moved = this.lastPoseSim >= 0 && last ? Math.hypot(at[0] - last[0], at[1] - last[1], at[2] - last[2]) : 0;
       this.lastPoseFeet = at;
       this.lastPoseSim = simTime;
-      const slices = poseSlices(poseDt, moved);
-      let feet = p.sync(alpha, slices[0] ?? 0);
-      for (let k = 1; k < slices.length; k++) feet = p.sync(alpha, slices[k] ?? 0);
+      const feet = p.syncFrame(alpha, poseSlices(poseDt, moved, this.game.loop.stepSec));
       this.cordView?.update(animDt, p.cordGrip());
       this.threadView?.update(p.threadLineDraw());
       this.launcherView?.update(simTime);

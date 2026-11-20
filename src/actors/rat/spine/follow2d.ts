@@ -32,6 +32,11 @@ export interface Follow2DOpts {
   clearance?: readonly number[];
 }
 
+/** Sub step of the lead along the path in one `step` (m): one trail crumb each. */
+export const FOLLOW_SUB = 0.002;
+/** P6-075: sub steps in one `step` before the sub step grows (8 m of lead at 2 mm). */
+export const FOLLOW_SUBS_MAX = 4000;
+
 export const FOLLOW_DEFAULTS: Follow2DOpts = { limit: (35 * Math.PI) / 180, rootMax: (3.8 * Math.PI) / 180 * 60, vFree: 3, tau: 0.02 };
 
 export class SpineFollow2D {
@@ -170,14 +175,18 @@ export class SpineFollow2D {
     if (!this.started && this.trail.count === 0) this.reset(sTarget);
     const h = Math.max(0, dt);
     let s = this.s;
-    // Sub steps of at most 2 mm, each limited by the speed allowed where the lead is.
+    // Sub steps of at most `FOLLOW_SUB` (2 mm), each limited by the speed allowed where the lead is. P6-075: no fixed count
+    // (it was 24, so one call moved the lead at most 4.8 cm and the frame had to be posed in 4 cm slices): the lead covers
+    // all it may in `h` (at most `vFree * h`) in one call. Past `FOLLOW_SUBS_MAX` sub steps (a jump of metres in one call)
+    // the sub step grows, so even that is covered without an unbounded loop.
     let left = sTarget - s;
     let time = h;
-    const maxSub = 24;
-    for (let i = 0; i < maxSub && Math.abs(left) > 1e-7 && time > 1e-9; i++) {
+    const reach = Math.min(Math.abs(left), this.opts.vFree * h);
+    const sub = Math.max(FOLLOW_SUB, reach / FOLLOW_SUBS_MAX);
+    for (let i = 0; i <= FOLLOW_SUBS_MAX + 1 && Math.abs(left) > 1e-7 && time > 1e-9; i++) {
       const v = this.limitAt(s);
       const dsMax = v * time;
-      const ds = Math.sign(left) * Math.min(Math.abs(left), dsMax, 0.002);
+      const ds = Math.sign(left) * Math.min(Math.abs(left), dsMax, sub);
       s += ds;
       left -= ds;
       time -= Math.abs(ds) / Math.max(1e-6, v);

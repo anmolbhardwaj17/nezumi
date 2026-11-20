@@ -110,6 +110,8 @@ const SQUEAK_COOLDOWN = 1.6;
 const CLIMB_REACH = 0.08;
 /** 60 Hz pose frames run at once on the first pose at a new place (P2-123): the verlet tail is at rest after about 0.2 s. */
 const SETTLE_FRAMES = 12;
+/** P6-075: a slice's drawn move past this (m, at scale 1, the foot planner's teleport limit) is a teleport: not spread. */
+const SLICE_SNAP = 0.25;
 /** P6-003: pressing any of these cancels an idle on that step (the look stick does not). */
 const IDLE_INPUTS = ['jump', 'interact', 'squeak', 'gnaw', 'dodge', 'attack', 'gadget', 'rear', 'sneak', 'sprint', 'block'] as const;
 /**
@@ -348,6 +350,8 @@ export class PlayerSystem {
   /** P4-072 debug: records the drawn gait while sprinting (`region('gaitProbe')`); null when no probe runs. */
   gaitProbe: GaitRecorder | null = null;
   private gaitProbeSeen = 0;
+  /** P6-075: pose time of this render frame's slices so far (the gait probe records once a frame). */
+  private gaitFrameDt = 0;
   /** P4-072: the top speed of the sprint this step (m/s, 0 when not sprinting): a capped sprint gallops on a short stride. */
   private sprintTop = 0;
   private readonly gaitBox = new THREE.Box3();
@@ -4601,8 +4605,36 @@ export class PlayerSystem {
     }
   }
 
-  /** Per render frame. `alpha` is the fraction of the next step already elapsed. Returns the interpolated feet position. */
-  sync(alpha: number, animDt = 0): THREE.Vector3 {
+  /**
+   * P6-072, P6-075: poses one render frame on all of its sim time, one `sync` per slice (`poseSlices`). What counts once
+   * per render frame (the gait probe's frame) is done on the last slice with the frame's whole time; what is driven by
+   * events or phases (touch downs, foley, stride dust) is seen once whatever the slicing.
+   */
+  syncFrame(alpha: number, slices: readonly number[]): THREE.Vector3 {
+    const n = Math.max(1, slices.length);
+    let feet = this.tmp;
+    for (let k = 0; k < n; k++) {
+      this.sliceAt = 1 / (n - k);
+      feet = this.sync(alpha, slices[k] ?? 0, k === n - 1);
+    }
+    this.sliceAt = 1;
+    return feet;
+  }
+
+  /**
+   * P6-075: the share of the way from where the last slice drew the body to where this frame draws it that the slice being
+   * posed covers: 1 / (slices left), so equal slices of the frame's move (1: the frame's last slice, or a lone `sync`).
+   */
+  private sliceAt = 1;
+  /** P6-075: where the last `sync` drew the body (its object position and yaw). */
+  private readonly drawnLast = { x: 0, y: 0, z: 0, yaw: 0, ok: false };
+
+  /**
+   * Per render frame (or per slice of one, `syncFrame`). `alpha` is the fraction of the next step already elapsed; the pose
+   * runs on `animDt` s of sim. `frameEnd` false: a slice of a render frame that is not its last. Returns the interpolated
+   * feet position.
+   */
+  sync(alpha: number, animDt = 0, frameEnd = true): THREE.Vector3 {
     this.alpha = Math.min(1, Math.max(0, alpha));
     this.tmp.lerpVectors(this.prev, this.cur, this.alpha);
     this.object.position.copy(this.tmp);
@@ -4666,6 +4698,19 @@ export class PlayerSystem {
       const dy = Math.atan2(Math.sin(sp.yaw - this.facing), Math.cos(sp.yaw - this.facing));
       this.object.rotation.y = this.facing + dy * k;
     }
+    // P6-075: a slice that is not its frame's last is drawn part way from where the last slice drew the body to where this
+    // frame draws it, so the slices see the frame's move spread over their time (all of it on the first slice read as a
+    // burst of speed to the foot planner, and none on the others as a stop). A slice that would move more than
+    // `SLICE_SNAP` is a teleport (the planner's own limit): drawn where it lands at once.
+    const last = this.drawnLast;
+    if (this.sliceAt < 1 && last.ok) {
+      const o = this.object.position;
+      const f = this.sliceAt;
+      if (Math.hypot(o.x - last.x, o.y - last.y, o.z - last.z) * f <= SLICE_SNAP * this.model.params.scale) {
+        o.set(last.x + (o.x - last.x) * f, last.y + (o.y - last.y) * f, last.z + (o.z - last.z) * f);
+        if (this.leanW === 0) this.object.rotation.y = last.yaw + Math.atan2(Math.sin(this.object.rotation.y - last.yaw), Math.cos(this.object.rotation.y - last.yaw)) * f;
+      }
+    }
     if (animDt > 0) {
       this.object.updateMatrixWorld(true);
       this.chooseLook(animDt);
@@ -4722,7 +4767,12 @@ export class PlayerSystem {
       }
       this.animator.update(animDt, motion(animDt));
       this.shieldGear.update(this.guardW, animDt);
-      if (this.gaitProbe) this.recordGait(animDt);
+      // P6-075: the gait probe judges render frames: one record a frame, on its last slice, with the frame's whole time.
+      this.gaitFrameDt += animDt;
+      if (frameEnd) {
+        if (this.gaitProbe) this.recordGait(this.gaitFrameDt);
+        this.gaitFrameDt = 0;
+      }
       this.gripNow = this.readGrip();
       // P3-017: the Thread-Line in flight or reeling back runs from the paws; the reel back takes 0.12 s.
       this.pawsNow = this.threadFire || this.threadBack || this.threadHold?.pending || this.lineBraced ? this.readPaws() : null;
@@ -4744,6 +4794,12 @@ export class PlayerSystem {
       this.strideDust();
       this.dust.update(animDt);
     }
+    const dl = this.drawnLast;
+    dl.x = this.object.position.x;
+    dl.y = this.object.position.y;
+    dl.z = this.object.position.z;
+    dl.yaw = this.object.rotation.y;
+    dl.ok = true;
     this.drawPull();
     return this.tmp;
   }

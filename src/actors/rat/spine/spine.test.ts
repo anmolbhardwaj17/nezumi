@@ -162,3 +162,44 @@ describe('follow the leader chain (P2-081)', () => {
     expect(lengthsOk(fol)).toBeLessThan(1e-6);
   });
 });
+
+describe('one follow call covers any move (P6-075)', () => {
+  it('a 0.2 m move in one call lands the lead on the target with the chain exact, as 2 mm calls do', () => {
+    // A straight floor: no turn, so the lead may move at `vFree` (3 m/s); 0.1 s allows 0.3 m.
+    const path = LevelPath.crawl(below(0), HS, { x: -0.5, y: HS }, { x: 1, y: 0 }, 0, 1.4);
+    const fol = new SpineFollow2D(path, STATIONS, FOLLOW_DEFAULTS);
+    fol.reset(0.3);
+    fol.step(0.5, 0.1);
+    expect(fol.s).toBeCloseTo(0.5, 6);
+    expect(fol.speed).toBeCloseTo(2, 4);
+    expect(lengthsOk(fol)).toBeLessThan(1e-6);
+    // The same move in 2 mm calls ends in the same place with the same chain.
+    const ref = new SpineFollow2D(path, STATIONS, FOLLOW_DEFAULTS);
+    ref.reset(0.3);
+    for (let i = 1; i <= 100; i++) ref.step(0.3 + i * 0.002, 0.001);
+    expect(ref.s).toBeCloseTo(0.5, 6);
+    for (let i = 0; i < fol.raw.px.length; i++) {
+      expect(fol.raw.px[i] as number).toBeCloseTo(ref.raw.px[i] as number, 4);
+      expect(fol.raw.py[i] as number).toBeCloseTo(ref.raw.py[i] as number, 4);
+    }
+  });
+
+  it('round a floor to wall corner: a 0.2 m move in one call (time to spare) ends where 2 mm calls end', () => {
+    const f = smoothUnion(below(0), box(0, 1, -1, 1), 0.07);
+    const path = LevelPath.crawl(f, HS, { x: -0.5, y: HS }, { x: 1, y: 0 }, 0, 1.4);
+    const fol = new SpineFollow2D(path, STATIONS, FOLLOW_DEFAULTS);
+    fol.reset(0.35);
+    fol.step(0.55, 1);
+    expect(fol.s).toBeCloseTo(0.55, 6);
+    expect(lengthsOk(fol)).toBeLessThan(1e-6);
+    for (const b of chainBends(fol.raw)) expect(Math.abs(b)).toBeLessThanOrEqual(35 * DEG + 1e-9);
+  });
+
+  it('the speed limit still holds: a call moves the lead no more than the time allows', () => {
+    const path = LevelPath.crawl(below(0), HS, { x: -0.5, y: HS }, { x: 1, y: 0 }, 0, 1.4);
+    const fol = new SpineFollow2D(path, STATIONS, FOLLOW_DEFAULTS);
+    fol.reset(0.3);
+    fol.step(0.9, 0.1);
+    expect(fol.s).toBeCloseTo(0.3 + FOLLOW_DEFAULTS.vFree * 0.1, 6);
+  });
+});
