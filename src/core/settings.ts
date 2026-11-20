@@ -233,7 +233,8 @@ const cloneSettings = (s: Settings): Settings => JSON.parse(JSON.stringify(s)) a
 
 export class SettingsStore {
   private value: Settings = defaultSettings();
-  private readonly listeners = new Set<(s: Settings) => void>();
+  /** Listeners hear the new value and, when the change named one, the setting path it touched ('graphics.quality'). */
+  private readonly listeners = new Set<(s: Settings, touched?: string) => void>();
 
   constructor(
     private readonly storage: Pick<Storage, 'getItem' | 'setItem'> | null = null,
@@ -307,8 +308,11 @@ export class SettingsStore {
     return this.update((d) => Object.assign(d.gameplay, patch));
   }
 
-  /** Applies a change to a copy, normalizes it, stores it and tells subscribers. */
-  update(change: (draft: Settings) => void): Settings {
+  /**
+   * Applies a change to a copy, normalizes it, stores it and tells subscribers. `touched` names the setting the player
+   * picked (P7-202: a quality pick applies even when the stored value did not change, as after a `?quality=` boot).
+   */
+  update(change: (draft: Settings) => void, touched?: string): Settings {
     const draft = this.get();
     change(draft);
     this.value = normalizeSettings(draft);
@@ -317,7 +321,7 @@ export class SettingsStore {
     } catch {
       /* storage blocked, keep the in-memory value */
     }
-    for (const fn of [...this.listeners]) fn(this.get());
+    for (const fn of [...this.listeners]) fn(this.get(), touched);
     return this.get();
   }
 
@@ -345,7 +349,7 @@ export class SettingsStore {
   setQuality(quality: QualityName): Settings {
     return this.update((d) => {
       d.graphics.quality = quality;
-    });
+    }, 'graphics.quality');
   }
 
   /** Back to defaults (settings only; control rebinding has its own reset). */
@@ -353,7 +357,7 @@ export class SettingsStore {
     return this.update((d) => Object.assign(d, defaultSettings()));
   }
 
-  subscribe(fn: (s: Settings) => void): () => void {
+  subscribe(fn: (s: Settings, touched?: string) => void): () => void {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
   }

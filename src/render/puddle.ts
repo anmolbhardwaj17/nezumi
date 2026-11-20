@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { makeWettable } from './materials';
-import type { QualityPreset } from './quality';
+import { QUALITY_PRESETS, type QualityPreset } from './quality';
 
 /** Irregular puddle outline (radial noise), in the XZ plane, deterministic from `seed`. */
 export function puddleShape(rx: number, rz: number, seed: number, points = 28): THREE.Shape {
@@ -471,17 +471,24 @@ export function setPuddleWet(root: THREE.Object3D, k: number): number {
   let n = 0;
   root.traverse((o) => {
     if (!o.userData['puddleSpots']) return;
-    const mesh = o as THREE.Mesh;
-    const mat = mesh.material as THREE.Material & { uniforms?: Record<string, THREE.IUniform<number>> };
-    const u = mat.uniforms?.['opacity'];
-    const base = (o.userData['puddleBase'] as number | undefined) ?? (u ? u.value : mat.opacity);
-    o.userData['puddleBase'] = base;
-    if (u) u.value = base * w;
-    else mat.opacity = base * w;
-    mesh.visible = w > 0.01;
+    o.userData['puddleWet'] = w;
+    scaleCover(o as THREE.Mesh, w);
+    const planar = planarOf(o);
+    if (planar) scaleCover(planar, w);
+    o.visible = w > 0.01;
     n++;
   });
   return n;
+}
+
+/** Sets a film's (or its planar reflection's) cover to `w` of the cover it was built with. */
+function scaleCover(mesh: THREE.Mesh, w: number): void {
+  const mat = mesh.material as THREE.Material & { uniforms?: Record<string, THREE.IUniform<number>> };
+  const u = mat.uniforms?.['opacity'];
+  const base = (mesh.userData['puddleBase'] as number | undefined) ?? (u ? u.value : mat.opacity);
+  mesh.userData['puddleBase'] = base;
+  if (u) u.value = base * w;
+  else mat.opacity = base * w;
 }
 
 /** One puddle of a `createPuddleSet`: centre (x, z) on the shared ground plane. */
@@ -515,32 +522,111 @@ export function createPuddleSet(quality: QualityPreset, spots: readonly PuddleSp
   return mesh;
 }
 
+/** The name of a puddle's planar reflection child (High). */
+const PLANAR_NAME = 'puddle:planar';
+
+/**
+ * P7-202: a puddle is always its wet film mesh (`puddle:env`, the object callers hold); on a preset with planar puddles a
+ * `Reflector` child (`puddle:planar`, same outline) draws the reflection and the film's own material is hidden. So a
+ * live preset switch adds or removes the child in place (`setPuddlePreset`): the object callers keep (far detail lists,
+ * weather, the reflection cards' spots) never changes, and Low frees the reflection's target at once.
+ * `puddleFollows`: built with the preset itself (`ctx.quality`); a caller that forces the env film (`{...q, planarPuddles:
+ * false}`) passes a copy, and that puddle stays env on every preset.
+ */
 function puddleMesh(quality: QualityPreset, geo: THREE.BufferGeometry, opts: PuddleLook): THREE.Mesh {
-  const y = opts.y ?? 0.004;
-  if (quality.planarPuddles) {
-    const res = opts.resolution ?? 1024;
-    const refl = new Reflector(geo, {
-      textureWidth: res,
-      textureHeight: res,
-      clipBias: 0.0005,
-      color: new THREE.Color(opts.reflectTint ?? 0x9aa6b4),
-      multisample: 0,
-      shader: REFLECT_SHADER,
-    });
-    const rm = refl.material as THREE.ShaderMaterial;
-    const u = rm.uniforms as Record<string, THREE.IUniform<number>>;
-    if (u['opacity']) u['opacity'].value = opts.opacity ?? 0.88;
-    if (u['saturation']) u['saturation'].value = opts.saturation ?? 1;
-    if (u['cap']) u['cap'].value = opts.cap ?? 1e3;
-    wetFilmBlend(rm);
-    rm.polygonOffset = true;
-    rm.polygonOffsetFactor = -2;
-    refl.rotation.x = -Math.PI / 2; // the Reflector plane is local XY with normal +Z
-    refl.position.y = y;
-    refl.name = 'puddle:planar';
-    wrapReflector(refl, res);
-    return refl;
+  const m = envPuddle(geo, opts);
+  m.userData['puddleLook'] = { ...opts };
+  m.userData['puddleFollows'] = quality === QUALITY_PRESETS[quality.level];
+  if (quality.planarPuddles) attachPlanar(m);
+  return m;
+}
+
+/** The planar reflection child of a puddle film, or null. */
+export function planarOf(film: THREE.Object3D): Reflector | null {
+  for (const c of film.children) if (c.name === PLANAR_NAME) return c as Reflector;
+  return null;
+}
+
+/** Adds the planar reflection to a puddle film (its outline back in the Reflector's XY plane) and hides the film's own draw. */
+function attachPlanar(film: THREE.Mesh): Reflector {
+  const had = planarOf(film);
+  if (had) return had;
+  const opts = (film.userData['puddleLook'] as PuddleLook | undefined) ?? {};
+  const res = opts.resolution ?? 1024;
+  const geo = film.geometry.clone().rotateX(Math.PI / 2); // the film lies flat (XZ); the Reflector plane is local XY
+  const refl = new Reflector(geo, {
+    textureWidth: res,
+    textureHeight: res,
+    clipBias: 0.0005,
+    color: new THREE.Color(opts.reflectTint ?? 0x9aa6b4),
+    multisample: 0,
+    shader: REFLECT_SHADER,
+  });
+  const rm = refl.material as THREE.ShaderMaterial;
+  const u = rm.uniforms as Record<string, THREE.IUniform<number>>;
+  if (u['opacity']) u['opacity'].value = opts.opacity ?? 0.88;
+  if (u['saturation']) u['saturation'].value = opts.saturation ?? 1;
+  if (u['cap']) u['cap'].value = opts.cap ?? 1e3;
+  wetFilmBlend(rm);
+  rm.polygonOffset = true;
+  rm.polygonOffsetFactor = -2;
+  refl.rotation.x = -Math.PI / 2;
+  refl.name = PLANAR_NAME;
+  wrapReflector(refl, res);
+  film.add(refl);
+  (film.material as THREE.Material).visible = false;
+  // A film the weather already set (`setPuddleWet`) gives the new reflection the same cover.
+  const w = film.userData['puddleWet'] as number | undefined;
+  if (w !== undefined) scaleCover(refl, w);
+  return refl;
+}
+
+/** Removes a puddle film's planar reflection and frees its render target, material and geometry; the film draws again. */
+function detachPlanar(film: THREE.Mesh): boolean {
+  const refl = planarOf(film);
+  if (!refl) return false;
+  film.remove(refl);
+  refl.dispose();
+  refl.geometry.dispose();
+  (film.material as THREE.Material).visible = true;
+  return true;
+}
+
+/**
+ * P7-202: puts every puddle under `root` that follows the preset on `quality`'s path (planar child on or off), in place.
+ * Returns how many films now have a planar reflection, how many draw as env films, and how many changed.
+ */
+export function setPuddlePreset(root: THREE.Object3D, quality: QualityPreset): { planar: number; env: number; changed: number } {
+  const films: THREE.Mesh[] = [];
+  root.traverse((o) => {
+    if (o.userData['puddleLook'] && (o as THREE.Mesh).isMesh) films.push(o as THREE.Mesh);
+  });
+  let changed = 0;
+  for (const f of films) {
+    if (f.userData['puddleFollows'] !== true) continue;
+    if (quality.planarPuddles && !planarOf(f)) {
+      attachPlanar(f);
+      changed++;
+    } else if (!quality.planarPuddles && detachPlanar(f)) changed++;
   }
+  return { ...puddleStats(root), changed };
+}
+
+/** Debug: puddle films under `root` with a planar reflection child, and the ones drawn as env films. */
+export function puddleStats(root: THREE.Object3D): { planar: number; env: number } {
+  let planar = 0;
+  let env = 0;
+  root.traverse((o) => {
+    if (!o.userData['puddleLook']) return;
+    if (planarOf(o)) planar++;
+    else env++;
+  });
+  return { planar, env };
+}
+
+/** The wet film itself (Medium and Low draw it; High hides it under its planar child). */
+function envPuddle(geo: THREE.BufferGeometry, opts: PuddleLook): THREE.Mesh {
+  const y = opts.y ?? 0.004;
   geo.rotateX(-Math.PI / 2);
   // P4-049: a wet film (premultiplied, `wetFilmBlend`): the floor shows through darkened by the cover (`opacity` x
   // WET_FILM_DARKEN), the water's own colour adds a little, and the glossy reflection of the lights and the environment is

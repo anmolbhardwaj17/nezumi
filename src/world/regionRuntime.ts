@@ -117,7 +117,7 @@ import { currentHum, stepFlowEnter, waterZonesOf, CURRENT } from '../systems/cur
 import { RAFT } from '../systems/rafts';
 import { BeltField, beltSpeed, beltVelocity, beltZone } from '../systems/facility';
 import { isQualityLevel, renderScaleFor, scaleRender, type QualityLevel } from '../render/quality';
-import { reflectStats, reflectionEdge, scaleReflections, scissorReflections } from '../render/puddle';
+import { puddleStats, reflectStats, reflectionEdge, scaleReflections, scissorReflections, setPuddlePreset } from '../render/puddle';
 import { assets } from '../assets/registry';
 import { clearOccluder, clearSubjectOccluder, ditherVariant, installOccluderDither, NEAR_CUT, nearCutState, occluderFadeAt, occluderPatched, occluderState, pinDitherVariant, SUBJECT_OCC, subjectCone, subjectOccState, updateSubjectOccluder } from '../render/occluderDither';
 import { DrawnOccluders } from '../render/drawnOccluders';
@@ -1376,6 +1376,8 @@ export class RegionRuntime {
     const tb = performance.now();
     const built = await this.manager.prepare(id, variant, opts.onProgress);
     const buildMs = round1(performance.now() - tb);
+    // P7-202: a region built ahead on another preset (a preload before a quality switch) gets this preset's puddles.
+    setPuddlePreset(built.root, this.render.quality);
     // P7-098: the build hooks, unless the background build of a connector trip ran them already.
     const th = performance.now();
     await this.runBuildHooks(id, built, variant, false);
@@ -1574,12 +1576,17 @@ export class RegionRuntime {
 
   /**
    * Quality preset change at runtime (settings menu). The render system rebuilds the post stack; the lighting rig and the
-   * rain buffers are sized per preset, so the current scene goes through `setScene` again. Per region choices made at
-   * build time (planar puddle reflections) apply from the next region load.
+   * rain buffers are sized per preset, so the current scene goes through `setScene` again. P7-202: the planar puddle
+   * reflections are added or removed in place (`setPuddlePreset`, High's render targets freed on the way down); the motes,
+   * drips and steam are built for High's caps and drawn per frame by the preset.
    */
+  /** Debug (P7-202): what the last live preset switch did to the region's puddles. */
+  private lastPuddleSwitch: { planar: number; env: number; changed: number } | null = null;
+
   setQuality(level: QualityLevel): void {
     if (this.render.quality.level === level) return;
     this.render.setQuality(level);
+    if (this.built) this.lastPuddleSwitch = setPuddlePreset(this.built.root, this.render.quality);
     if (this.world && this.sceneSetup) {
       this.render.setScene(this.world.scene, this.world.camera, this.sceneSetup);
       this.render.warm();
@@ -7209,7 +7216,9 @@ export class RegionRuntime {
         ...(typeof a['focusRadius'] === 'number' ? { focusRadius: a['focusRadius'] } : {}),
       });
       const cards = this.built ? cardsOf(this.built.root) : null;
-      return { ...info, cards: cards ? cards.stats() : null };
+      // P7-202: the region's puddle films with a planar reflection child and without, and the last live switch's result.
+      const puddles = this.built ? { ...puddleStats(this.built.root), lastSwitch: this.lastPuddleSwitch } : null;
+      return { ...info, cards: cards ? cards.stats() : null, puddles };
     }
     if (cmd === 'roughness' && this.built) {
       // P2B-008 debug A/B: packed roughness patch on or off for every material of the region (`{on}`), else the status.

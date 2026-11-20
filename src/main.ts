@@ -375,7 +375,7 @@ async function boot(): Promise<void> {
     playerBody: () => regions.playerSkinnedBody(),
   });
   game.addSystem((dt) => gameplayFx.step(dt));
-  bindSettings(settings, { audio, dialogue, render, setQuality: (l) => regions.setQuality(l), setMovePreset: (n) => void setMovePreset(n), doc: document });
+  bindSettings(settings, { audio, dialogue, render, setQuality: (l) => regions.setQuality(l), appliedQuality: () => render.quality.level, setMovePreset: (n) => void setMovePreset(n), doc: document });
   let overlay: InputOverlay | null = null;
   let title: TitleScreen | null = null;
   /** The title screen is dismissed and the loop runs (also after a quit to title and back). */
@@ -2188,7 +2188,7 @@ async function boot(): Promise<void> {
               settings.update((d) => {
                 const g = (d as unknown as Record<string, Record<string, unknown>>)[group ?? ''];
                 if (g && name !== undefined) g[name] = args['value'];
-              });
+              }, String(args['path']));
               return settings.get();
             }
             case 'demoEyes': {

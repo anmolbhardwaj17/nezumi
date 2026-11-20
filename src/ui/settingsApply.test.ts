@@ -58,6 +58,27 @@ describe('applySettings', () => {
     expect(f.vol['voice']).toBe(0.5);
   });
 
+  it('P7-202: a quality pick applies when the game runs on another preset (a ?quality= boot), other changes never move it', () => {
+    const f = fakes();
+    let running = 'low'; // booted with ?quality=low while the stored setting is Medium
+    const t = { ...f.targets, setQuality: (q: string) => void (f.quality.push(q), (running = q)), appliedQuality: () => running };
+    const store = new SettingsStore(null);
+    expect(store.graphics.quality).toBe('medium');
+    const off = bindSettings(store, t as never);
+    store.setAudio({ sfx: 0.3 });
+    expect(f.quality).toEqual([]);
+    store.setQuality('medium');
+    expect(f.quality).toEqual(['medium']);
+    expect(running).toBe('medium');
+    store.setQuality('medium'); // already running it: nothing to do
+    expect(f.quality).toEqual(['medium']);
+    // The debug path names the setting it touched the same way.
+    running = 'low';
+    store.update((d) => void (d.graphics.quality = 'medium'), 'graphics.quality');
+    expect(f.quality).toEqual(['medium', 'medium']);
+    off();
+  });
+
   it('P2-101: sets the movement preset on the first apply and only when the setting changed', () => {
     const f = fakes();
     const moves: string[] = [];

@@ -4377,6 +4377,20 @@
    ]
   },
   {
+   "name": "quality_live_switch",
+   "quality": "low",
+   "_note": "P7-202: a preset switch mid play applies in full without a reload. Boots with ?quality=low (stored Medium): picking Medium must switch the page. Then in the ramen kitchen at night in the rain, Low -> High -> Low -> High -> Low live: High draws the window shaft's motes and the puddle set's planar reflection, Low neither, and the reflection's target and geometry are freed (live geometries and texture MB back to the first Low). Shots qls_low and qls_high (the same view).",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/quality_live_switch.js",
+     "timeout": 180000
+    }
+   ]
+  },
+  {
    "name": "ui_mobile",
    "steps": [
     {

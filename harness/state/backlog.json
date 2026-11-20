@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T10:43:04.727Z",
+  "updated": "2026-11-20T11:23:28.302Z",
   "phases": [
     {
       "id": "P0",
@@ -19914,10 +19914,11 @@
       "agent": "builder",
       "priority": 4,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-10T21:27:01.166Z"
+      "created": "2026-11-10T21:27:01.166Z",
+      "started": "2026-11-20T10:43:17.973Z"
     },
     {
       "id": "P7-203",
@@ -23997,6 +23998,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-20T09:57:54.847Z"
+    },
+    {
+      "id": "P7-381",
+      "phase": "P7",
+      "title": "Live preset switch leftovers: kurosawa_hq ParapetSpray and kujo_facility/facility_lab rain streak counts still chosen at build time (apply only on next region load)",
+      "desc": "",
+      "accept": [
+        "switching Low to High mid play in kurosawa_hq and kujo_facility shows the High spray and streaks without reload (probe quoted); quality_live_switch ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-20T11:23:28.301Z"
     }
   ]
 }

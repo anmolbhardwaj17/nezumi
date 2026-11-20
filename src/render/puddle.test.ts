@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import * as THREE from 'three';
 import { QUALITY_PRESETS } from './quality';
-import { REFLECT_REACH, SCISSOR_PAD, WET_FILM_DARKEN, createPuddleSet, beginReflectionFrame, reflectionScissor, capReflections, mayReflect, reflectionEdge, reflectionTurn, reflectsIn, scaleReflections } from './puddle';
+import { REFLECT_REACH, SCISSOR_PAD, WET_FILM_DARKEN, createPuddleSet, beginReflectionFrame, reflectionScissor, capReflections, mayReflect, reflectionEdge, reflectionTurn, reflectsIn, scaleReflections, planarOf, puddleStats, setPuddlePreset, setPuddleWet } from './puddle';
 
 describe('planar reflection cap', () => {
   it('picks the stalest first, ties in order', () => {
@@ -107,5 +107,47 @@ describe('wet film (P4-049)', () => {
     expect(sh.fragmentShader).toContain('outgoingLight * wetEdge');
     expect(sh.fragmentShader).toContain('fogColor * gl_FragColor.a');
     expect(sh.fragmentShader).not.toContain('#include <opaque_fragment>');
+  });
+});
+
+describe('live preset switch (P7-202)', () => {
+  const spots = [{ x: 1, z: 2, rx: 0.3, rz: 0.2, seed: 1 }];
+  it('a film that follows the preset gains and loses its planar reflection in place; a forced env film never does', () => {
+    const root = new THREE.Group();
+    const follows = createPuddleSet(QUALITY_PRESETS.low, spots, { opacity: 0.6 });
+    const forced = createPuddleSet({ ...QUALITY_PRESETS.high, planarPuddles: false }, spots, {});
+    root.add(follows, forced);
+    expect(puddleStats(root)).toEqual({ planar: 0, env: 2 });
+    setPuddleWet(root, 0.5);
+    expect(setPuddlePreset(root, QUALITY_PRESETS.high)).toEqual({ planar: 1, env: 1, changed: 1 });
+    const refl = planarOf(follows);
+    expect(refl).not.toBeNull();
+    expect(planarOf(forced)).toBeNull();
+    expect((follows.material as THREE.Material).visible).toBe(false);
+    // The new reflection takes the weather's cover (half of its built 0.6).
+    expect((refl!.material as THREE.ShaderMaterial).uniforms['opacity']!.value).toBeCloseTo(0.3, 6);
+    // Same outline, laid flat: the reflection's world box matches the film's.
+    root.updateMatrixWorld(true);
+    const a = new THREE.Box3().setFromObject(follows.clone(false));
+    const b = new THREE.Box3().setFromObject(refl!);
+    expect(b.min.distanceTo(a.min)).toBeLessThan(1e-6);
+    expect(b.max.distanceTo(a.max)).toBeLessThan(1e-6);
+    // Down to Low: the reflection goes and frees its target; the film draws again. Back up: a fresh one.
+    let freed = 0;
+    refl!.getRenderTarget().addEventListener('dispose', () => void freed++);
+    expect(setPuddlePreset(root, QUALITY_PRESETS.low)).toEqual({ planar: 0, env: 2, changed: 1 });
+    expect(freed).toBe(1);
+    expect(follows.children).toHaveLength(0);
+    expect((follows.material as THREE.Material).visible).toBe(true);
+    expect(setPuddlePreset(root, QUALITY_PRESETS.medium).changed).toBe(0);
+    expect(setPuddlePreset(root, QUALITY_PRESETS.high).planar).toBe(1);
+    expect(planarOf(follows)).not.toBe(refl);
+  });
+
+  it('a set built on High is the film with its reflection child', () => {
+    const set = createPuddleSet(QUALITY_PRESETS.high, spots, {});
+    expect(set.name).toBe('puddle:env');
+    expect(planarOf(set)?.name).toBe('puddle:planar');
+    expect((set.material as THREE.Material).visible).toBe(false);
   });
 });
