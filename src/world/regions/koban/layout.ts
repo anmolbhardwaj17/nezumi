@@ -313,7 +313,9 @@ export const KOBAN_HIDE_SPOTS: HideSpot[] = [
   // while the officer searches the pad (0.75 m from his stop, out of his 0.5 m search reveal).
   // P6-082: on the bucket's north east side (it was south, at 11.44, 8.62): the officer comes up the corridor from the wing
   // door and goes back the same way, so he never walks between the hide view (north of the rat) and the rat, there and back.
-  { id: 'hide_ev_bucket', kind: 'cans', pos: [11.47, 0, 9.2], radius: 0.12 },
+  // P7-184: a held peek framing (`HideSpot.peek`): high in the corridor's north east corner looking down the corridor, so the
+  // officer is in view on his whole walk up from the wing door, at the pad beside the rat and on his way back, with no cuts.
+  { id: 'hide_ev_bucket', kind: 'cans', pos: [11.47, 0, 9.2], radius: 0.12, peek: { yaw: 3.03, elev: 1.0, arm: 2.6 } },
 ];
 /** Which room each hide spot is in (the test checks every room has one). */
 export const HIDE_ROOMS: Record<string, string> = {

@@ -16,6 +16,7 @@
 // at least 6 of the 12 plates' middles on screen (the pad view); the officer, once within 3 m (flat), with his belt (1.0 m) and
 // chest (1.3 m) on screen, the lens never inside him, never hiding Haru; Mori, when any point of him is on screen, never hiding
 // Haru and the lens never in him. Stills every 0.5 s (sheet_m35_keypad).
+// P7-184: the hide peek cuts at most once while hidden (the cut into its held framing; `summary.peek`).
 // Negative control: NEZUMI_QUERY=m35framingneg=1 turns the officer framing off (the pad camera's, region('heist', {op:
 // 'threatCam', on: false}), and the hide peek's, region('peekThreatOff', {on: true})): the torso check must FAIL.
 const D = window.__nezumi.debug;
@@ -93,6 +94,10 @@ let tA = null;
 const off = { id: null, samples: 0, near: 0, torso: 0, firstNear: null, arrived: null, minDist: Infinity, minLens: Infinity, offFirst: null, states: [] };
 const mori = { inView: 0, samples: 0 };
 const plates = { minOn: 12, padView: 0, under: 0 };
+// P7-184: the hide peek's cuts (cameraInfo.peek.cuts, counted by the rig: the first plan's cut, a long swing, a lost view),
+// most seen while hidden: at most 1 (the cut into the peek view), then one held framing that pans, never a cut to chase him.
+const PEEK_MAX_CUTS = 1;
+const peekCam = { cuts: 0, cams: [], plans: 0, lastPlan: null, log: null };
 const aiOf = (id) => (D.region('aiState', { id }) || [])[0] || null;
 const sample = async () => {
   const t = now();
@@ -124,6 +129,15 @@ const sample = async () => {
   // Tucked in behind the bucket the rat is drawn inside the hide (the hide peek frames the threat): his box may be cut by it.
   const hidden = player().hidden === true;
   row.hidden = hidden;
+  if (hidden && pk.elev > 0.01) {
+    peekCam.cuts = Math.max(peekCam.cuts, pk.cuts || 0);
+    const pl = pk.plan ? JSON.stringify([pk.plan.yaw, pk.plan.elev, pk.plan.arm].map((v) => +(+v).toFixed(2))) : null;
+    if (pl !== peekCam.lastPlan) {
+      peekCam.plans++;
+      peekCam.lastPlan = pl;
+    }
+    if (rows.length % 2 === 0) peekCam.cams.push(`${row.alarm} cam ${JSON.stringify(row.cam)}`);
+  }
   if (!haru && !hidden) problems.push(`${row.t} s Haru not whole in the frame: ${JSON.stringify(row.box)}`);
   // The plate under Haru, once he stands on one.
   const under = k.plates.findIndex((p) => Math.abs(p.pos[0] - pos()[0]) < 0.11 && Math.abs(p.pos[2] - pos()[2]) < 0.11);
@@ -262,6 +276,7 @@ try {
     if (player().mode === 'caught' || M().status === 'retrying') throw new Error('Haru was caught');
     await S.frames(1);
   }
+  peekCam.log = (D.region('peekLog') || []).slice(-30);
   // Out of the hide once he is gone again, back onto the pad.
   D.input('interact', true);
   await S.frames(3);
@@ -285,17 +300,20 @@ try {
   summary.officer = { ...off, minDist: r3(off.minDist), minLens: r3(off.minLens) };
   summary.mori = mori;
   summary.plates = plates;
+  summary.peek = peekCam;
   summary.problems = problems.slice(0, 12);
   summary.bad = bad;
   summary.samples = rows.length;
   summary.rows = rows.filter((_, i) => i % 4 === 0);
   summary.sheets = sheets();
   note(`${rows.length} samples (every 0.25 s from the first plate to the open door); officer within ${NEAR} m in ${off.near}, torso in frame in ${off.torso}, off screen at first: ${off.offFirst}; Mori in view ${mori.inView} of ${mori.samples}; plates: under Haru ${plates.under}, pad view ${plates.padView}, fewest on screen ${plates.minOn}`);
+  note(`hide peek: ${peekCam.cuts} cuts while hidden (at most ${PEEK_MAX_CUTS}), ${peekCam.plans} plans`);
   if (problems.length) return { ok: false, reason: `framing${NEG ? ' (negative control)' : ''}: ${problems.length} bad samples: ${problems.slice(0, 3).join('; ')}`, log, summary };
+  if (peekCam.cuts > PEEK_MAX_CUTS) return { ok: false, reason: `the hide peek cut ${peekCam.cuts} times while hidden (at most ${PEEK_MAX_CUTS})`, log, summary };
   if (off.arrived === null) return { ok: false, reason: 'the officer never stopped at the pad', log, summary };
   if (off.near < 8) return { ok: false, reason: `the officer was within ${NEAR} m only ${off.near} samples`, log, summary };
   if (off.offFirst !== true) return { ok: false, reason: 'the officer did not enter from off screen', log, summary };
-  return { ok: true, log, summary, metrics: { samples: rows.length, near: off.near, torso: off.torso, arrived: off.arrived } };
+  return { ok: true, log, summary, metrics: { samples: rows.length, near: off.near, torso: off.torso, arrived: off.arrived, peekCuts: peekCam.cuts } };
 } catch (e) {
   summary.problems = problems.slice(0, 12);
   summary.bad = bad;

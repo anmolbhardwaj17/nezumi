@@ -32,6 +32,13 @@ export interface HideSpot {
    * room for the arm (the shutter gap is looked into from the arcade). Left out: the camera keeps its yaw.
    */
   view?: number;
+  /**
+   * P7-184: a held hide peek framing for a spot whose threat walks all round it (M35's mop bucket: the officer comes up the
+   * corridor, searches the pad beside the rat and goes back). The peek camera goes to this orbit spot (yaw, elevation, arm
+   * round the rat) once as the hide starts and holds there: no re-solves, so no swings or cuts to chase the threat; the view
+   * still pans to keep the threat and the rat in frame (`peekFrame`). Left out: the peek solves its spot (hidePeek.ts).
+   */
+  peek?: { yaw: number; elev: number; arm: number };
 }
 
 /** P2-172: the yaw a rat tucking into `spot` ends at, from the yaw it came in with (the nearer end of `spot.along`). */

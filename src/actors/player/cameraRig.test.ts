@@ -332,6 +332,28 @@ describe('hide camera avoids a human', () => {
   });
 });
 
+describe('held hide peek framing (P7-184, HideSpot.peek)', () => {
+  it('cuts once into the held spot and holds it while the threat walks right round the rat', () => {
+    const w = makeWorld();
+    const feet = feetAt(0, 0);
+    const hold = { yaw: 3.03, elev: 0.9, arm: 2.0 };
+    const rig = new CameraRig(w, 0);
+    const want = armDirection(hold.yaw, hold.elev).multiplyScalar(hold.arm);
+    let far = 0;
+    for (let i = 0; i < 600; i++) {
+      // A man 1 to 3 m off walking a full circle round the rat in 10 s (the solved peek would swing or cut after him).
+      const a = (i / 600) * Math.PI * 2;
+      const r = 2 - Math.cos(a);
+      const frame = { x: Math.sin(a) * r, y: 0, z: -Math.cos(a) * r, heights: [0.35, 0.95, 1.45], kind: 'threat' as const };
+      const s = rig.update(1 / 60, { feet, hide: 1, hideRest: feet, frame, peekHold: hold });
+      if (i > 60) far = Math.max(far, Math.hypot(s.position.x - want.x, s.position.z - want.z));
+    }
+    expect(rig.peekInfo.cuts).toBeLessThanOrEqual(1);
+    // (The spot is round the pivot, a little over the feet: horizontal offsets only.)
+    expect(far).toBeLessThan(0.1);
+  });
+});
+
 describe('hide camera in a pocket with a low ceiling', () => {
   /** A 13 cm high pocket (a fridge underside) 0.66 m wide in x and 0.6 m deep in z, open ahead of z = -0.3 only through a 6 cm slot. */
   function pocketWorld(): PhysicsWorld {

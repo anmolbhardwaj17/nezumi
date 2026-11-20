@@ -467,6 +467,8 @@ export interface CameraFrameInput {
    * point from its first step, so its first plan is the one it keeps.
    */
   hideRest?: { x: number; y: number; z: number } | null;
+  /** P7-184: the hide spot's held peek framing (`HideSpot.peek`): the peek holds this orbit spot instead of solving one. */
+  peekHold?: { yaw: number; elev: number; arm: number } | null;
   /** 0 or 1: the rat is reared up (P2-056). The pivot rises to its eyes and the arm lifts and closes a little, so the view sees over a 0.12 m obstacle. */
   rear?: number;
   /** P3-034: the rat hangs on a line (hook swing or zip line): over a drop the view looks down (`CAMERA.line`). */
@@ -855,6 +857,8 @@ export class CameraRig {
   private peekBiasS = 0;
   /** The solver query behind `peekPlan` (debug `peekTrace` re-runs it). */
   private peekQuery: PeekQuery | null = null;
+  /** P7-184: scratch for the held peek framing's arm direction. */
+  private readonly peekHoldDir = new THREE.Vector3();
   private peekAge = 0;
   private peekTarget: PeekTarget | null = null;
   private peekExit: PeekTarget | null = null;
@@ -1317,7 +1321,19 @@ export class CameraRig {
         // moved 0.25 m only every 0.6 s, the view meanwhile under the subtitle.
         const bad = this.peekBadView(target);
         const moved = Math.hypot(target.x - this.peekSolvedAt.x, target.z - this.peekSolvedAt.z) > 0.25 || Math.hypot(feet.x - this.peekSolvedFeet.x, feet.z - this.peekSolvedFeet.z) > PEEK.feetMoved || sub !== this.peekSolvedSub || crowded || bad;
-        if (this.peekAge <= 0 || !this.peekPlan || (moved && this.peekAge < PEEK.resolveStill - PEEK.resolve)) {
+        const H = input.peekHold;
+        if (H) {
+          // P7-184: the spot's held framing (`HideSpot.peek`): one plan a hide, never solved again (no swing or cut to chase the
+          // threat round the spot); the view still pans toward him every step (`peekFrame`, after the arm).
+          this.peekFarDue = null;
+          if (first || !this.peekPlan) {
+            const B = this.peekMouthBase;
+            const py = feet.y + CAMERA.pivotHeight - CAMERA.squeezeDrop * sq;
+            const d = armDirection(H.yaw, H.elev, this.peekHoldDir);
+            const cam = { x: feet.x + B.x + d.x * H.arm, y: py + d.y * H.arm, z: feet.z + B.z + d.z * H.arm };
+            this.peekAdopt({ yaw: H.yaw, elev: H.elev, arm: H.arm, score: 0, seen: 1, rat: true, fit: 1, cam, bias: 0 }, null, B, feet, py, lookFree, first);
+          }
+        } else if (this.peekAge <= 0 || !this.peekPlan || (moved && this.peekAge < PEEK.resolveStill - PEEK.resolve)) {
           this.peekAge = PEEK.resolveStill;
           this.peekSolvedAt.x = target.x;
           this.peekSolvedAt.z = target.z;
@@ -1424,7 +1440,7 @@ export class CameraRig {
     // a new plan, or the first plan's cut came before the man walked up): cut there now, not seconds of a view that shows
     // nothing (M02: the camera 0.8 m from the cook facing the fridge at 0.5 s; the cook under the Leave prompt mid swing).
     // Cuts are fine while the rat is hidden; at most `PEEK.badCut.max` a hide, `badCut.gap` s apart.
-    if (steer && plan && !this.peekCutNow && this.peekTarget && this.peekBadView(this.peekTarget) && this.sinceCut > PEEK.badCut.gap && this.peekCuts < PEEK.badCut.max) {
+    if (steer && plan && !input.peekHold && !this.peekCutNow && this.peekTarget && this.peekBadView(this.peekTarget) && this.sinceCut > PEEK.badCut.gap && this.peekCuts < PEEK.badCut.max) {
       // (Far: the plan's spot over `badCut.dist` m from the camera; a step in or out or up at the same yaw eases there.)
       const c = this.state.position;
       if (Math.hypot(plan.cam.x - c.x, plan.cam.y - c.y, plan.cam.z - c.z) > PEEK.badCut.dist) {
