@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T18:02:38.346Z",
+  "updated": "2026-11-20T18:17:33.471Z",
   "phases": [
     {
       "id": "P0",
@@ -19100,12 +19100,16 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-10T07:30:05.013Z",
       "order": 90,
-      "started": "2026-11-20T16:53:18.177Z"
+      "started": "2026-11-20T16:53:18.177Z",
+      "done": "2026-11-20T18:17:33.452Z",
+      "summary": "M27 plank waits over the window, then slides 0.9 m in 0.5 s as Denki says 'Plank's across. Go.' (M27_197, vo_M27_197 registered). Plank uses tex_wood_old via SurfaceKit (shared wood detail). New MissionScriptHost.cameraHint({yaw}) held like look input, gated by place; M27 sill yaw -0.8 faces the way out; inert without a hint. Fixed a bot stall at the plank lip and a facing-gate circling. The four guidance markers judged and kept (reasons in decisions.md). Verifier PASS on 1d995777: ring_m27_plank, camera_walls, camera_settings, camera_ledge_overlook ok; M27, M26, M31 ok; quick fresh ok. A one-off npm test error in the verifier's run did not repeat (637/637 files, 5893 tests).",
+      "verified": "Verifier PASS snapshot 1d995777",
+      "commit": "1d995777"
     },
     {
       "id": "P7-180",
@@ -24167,7 +24171,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P7-179 verifier: sill hint view very steep (shows a lot of bare sill; lower pitch a little to show the plank's far end); arrival shot has the plank at the screen edge so the 0.5 s slide may go unnoticed."
+      ],
       "created": "2026-11-20T18:02:38.345Z"
     }
   ]
