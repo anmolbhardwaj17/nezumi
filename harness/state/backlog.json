@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T20:44:03.943Z",
+  "updated": "2026-11-20T20:44:30.684Z",
   "phases": [
     {
       "id": "P0",
@@ -15591,8 +15591,8 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P5-094: gonzo_stun_stir is grounded:false so the tail may drop under the floor; gonzo_stun and gonzo_fall are probed only partly. Give them grounded:true and full-length clipProbe. Also slumped rats' up-side paws show over the back (P5-011 look).",
         "From P5-027 verifier: the 0.06 m wade flood reads only as a faint waterline, add some surface sheen; FIGHT controls panel overlaps valve shots lower right; valve camera drifts the wheel to the right edge after +2 s; 3 borderline-dim arena cam shots.",
@@ -15603,7 +15603,8 @@
         "From the P5-034 verifier: in the CH4_end wides Gonzo is pale tan and about Haru's size, while the Chapter 4 card art shows him huge, dark and wet; make the Gonzo model read bigger, darker and wetter to match. Rain streaks are hard to see in s1 to s5."
       ],
       "created": "2026-11-02T22:35:25.967Z",
-      "order": 160
+      "order": 160,
+      "started": "2026-11-20T20:44:30.684Z"
     },
     {
       "id": "P5-096",
@@ -16204,11 +16205,12 @@
       "agent": "builder",
       "priority": 4,
       "kind": "art",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-11-04T19:38:55.866Z",
-      "order": 150
+      "order": 150,
+      "started": "2026-11-20T20:44:30.633Z"
     },
     {
       "id": "P5-115",

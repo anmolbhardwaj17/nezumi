@@ -35,6 +35,11 @@ export interface BossArena {
   current(): boolean;
   /** The floor class at a point. */
   where(p: Vec3Tuple): ArenaFloor;
+  /**
+   * P7-147: the height a floor mark (the slam ring, the charge line, the junk's shadow) lies at over the point `p`: on the drawn
+   * water where a sheet covers the floor there, else `p`'s own height. Optional: a dry arena leaves marks on the floor.
+   */
+  markY?(p: Vec3Tuple): number;
   /** Gonzo's walk from `from` to `to`: the points to walk through, `to` last (straight lines between them stay on floor). */
   route(from: Vec3Tuple, to: Vec3Tuple): Vec3Tuple[];
   /** The point on the walkway nearest to `p` (Gonzo stalks Haru from it in phase 3). */

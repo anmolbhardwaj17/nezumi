@@ -40,6 +40,8 @@ describe('cosmetics matched to the wardrobe icons (P7-002, P7-102)', () => {
     ['silentBell', 6000],
     ['haori', 30000],
     ['haoriGinko', 30000],
+    // P7-147: the foil tooth's crown (icon_foil_tooth).
+    ['foilTooth', 1200],
   ];
 
   it('each is one mesh (one draw call) inside its triangle budget', () => {

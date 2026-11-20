@@ -3,7 +3,7 @@ import { COSMETIC_MAKERS, RatAnimator, RatModel } from '../../../actors/rat';
 import { WATER } from './layout';
 
 /**
- * Gonzo staged in the chamber (P3-028): the Dobu-kai boss (the `gonzo` rat variant: scale 1.55, gold tooth, the pull-tab
+ * Gonzo staged in the chamber (P3-028): the Dobu-kai boss (the `gonzo` rat variant: scale 2.0 since P7-147, gold tooth, the pull-tab
  * chain) reared up in the black water, the opaque sheet hiding him below `rise`. Built only on demand (a debug stage or,
  * later, the CH2_end cutscene), never at region load: a rat model is about 60k triangles and a shape build of ~0.4 s.
  */
@@ -23,9 +23,10 @@ export interface GonzoPose {
 
 /**
  * How deep Gonzo's feet go for a rise: at 1 the waterline is at his belly (he shows from the waist up), at 0 he is fully
- * under. Measured on Gonzo over his feet: sitting up, skull 0.18 m and neck 0.17 m; reared, neck 0.21 m and skull 0.235 m.
+ * under. Measured on Gonzo over his feet at scale 1.55: sitting up, skull 0.18 m and neck 0.17 m; reared, neck 0.21 m and skull
+ * 0.235 m (all x scale / 1.55).
  */
-export function gonzoFeetY(rise: number, scale = 1.55, pose: 'sit' | 'rear' = 'sit'): number {
+export function gonzoFeetY(rise: number, scale = 2.0, pose: 'sit' | 'rear' = 'sit'): number {
   const r = Math.max(0, Math.min(1, rise));
   const waist = (pose === 'rear' ? 0.065 : 0.04) * scale;
   const crown = (pose === 'rear' ? 0.17 : 0.13) * scale;

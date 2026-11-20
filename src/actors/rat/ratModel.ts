@@ -76,6 +76,11 @@ const ARM_GEAR = { out: 0.0042, at: 0.25, guardAt: 0.85, guardOut: 0.004 } as co
 const BRACELET = { at: 0.72, band: 0.0012, reach: 0.009, lift: 0.0006, tube: 0.001, knot: 0.0018, glow: 0.3 } as const;
 /** P7-216: a silver coat's lock tips: cool and pale instead of the warm agouti gold. */
 const SILVER_TIPS = new THREE.Vector3(1.3, 1.34, 1.42);
+/**
+ * P7-147: a soaked coat (`RatParams.wet`, Gonzo): the lock tips stay the coat's own dark brown (wet hair does not catch the
+ * light as dry agouti tips do), the dry roughness drops toward `rough` and the fur gets a little wet gloss.
+ */
+const WET_COAT = { tips: new THREE.Vector3(1.06, 1.0, 0.94), rough: 0.5 } as const;
 /** Distance of the tail socket from the tail base at tailLength 1 (m, model space): where the bandage sits. */
 const TAIL_SOCKET_AT = 0.083;
 
@@ -203,7 +208,7 @@ export class RatModel {
   /** P5-030: the lantern rim's colour times its strength (`setRim`; black is off). */
   readonly rimU = { ratRim: { value: new THREE.Color(0, 0, 0) } };
   /** P7-216: the fur locks' tip tint: the warm agouti gold, or cool for a `silver` coat (`RatParams.silver`). */
-  readonly tipU = { ratTipTint: { value: new THREE.Vector3(1.4, 1.28, 1.1) } };
+  readonly tipU = { ratTipTint: { value: new THREE.Vector3(1.4, 1.28, 1.1) }, ratWet: { value: 0 } };
   /** P2B-007: the light probe term of the fur shader (written each frame by `ProbeSystem`). */
   readonly probeU: ProbeUniforms = probeUniforms();
   /** P7-254: the flanks' breath (m at scale 1 along the skin's normal over the ribs; `setBreath`). */
@@ -294,7 +299,8 @@ export class RatModel {
     this.marks = fur.marks ?? {};
     this.initFace();
     const skeleton = new THREE.Skeleton(this.boneOrder.map((n) => this.bone(n)));
-    const furMat = makeWettable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 }), { wetRoughness: 0.45, darken: 0.72, envBoost: 1.4 });
+    const wet = Math.min(1, Math.max(0, params.wet ?? 0));
+    const furMat = makeWettable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 + (WET_COAT.rough - 0.88) * wet, metalness: 0 }), { wetRoughness: 0.45 - 0.1 * wet, darken: 0.72, envBoost: 1.4 + 0.8 * wet });
     // Fake floor bounce: faces that point down (chin, throat, belly) get a share of their own colour back, because the
     // real lights never reach them and a front view went black. Strength 0 on top, about 0.3 straight down.
     furMat.onBeforeCompile = (shader): void => {
@@ -310,7 +316,8 @@ export class RatModel {
         varying float vRatTail;
         varying float vRatLimb;
         uniform vec3 ratRim;
-        uniform vec3 ratTipTint;${FUR_FACE_FRAGMENT_DECL}
+        uniform vec3 ratTipTint;
+        uniform float ratWet;${FUR_FACE_FRAGMENT_DECL}
         float ratHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float ratNoise(vec3 x) {
           vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -335,7 +342,8 @@ export class RatModel {
           // Lock tips go a warm gold (agouti, like the title rat's coat), the gaps between locks go dark.
           // P7-216: silver coats (Ginko as the oyabun) take cool tips instead (ratTipTint).
           vec3 ratTip = diffuseColor.rgb * ratTipTint;
-          diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 + min(ratLock, 0.0) * 1.1 * ratLockAa), ratTip, smoothstep(0.05, 0.3, ratLock) * 0.5 * ratLockAa);
+          // P7-147: a wet coat (ratWet) clumps into matted locks: deeper gaps between them, duller tips.
+          diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 + min(ratLock, 0.0) * (1.1 + 0.6 * ratWet) * ratLockAa), ratTip, smoothstep(0.05, 0.3, ratLock) * 0.5 * (1.0 - 0.4 * ratWet) * ratLockAa);
         } else {
           // P2-076 attempt 2: a tail swung right up to the lens (a pipe, a squeeze: the camera 0.36 m behind the feet, the
           // tail tip 0.1 to 0.17 m from it) is dithered out from 20 cm in, gone by 10 cm, so it never shows as a thick hose
@@ -379,7 +387,8 @@ export class RatModel {
         // Fur sheen (P2-128): toward the outline the camera looks through the fur tips, which catch and scatter the light
         // they get, so a lit coat gets a soft bright edge (the painted title rat's glow round the back and head). Body
         // only: the tail is bare skin, and the limbs keep the crease rule above.
-        float ratSheen = vRatTail < 0.0 ? pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.2) * (1.0 - 0.7 * vRatLimb) : 0.0;
+        // P7-147: a wet coat (ratWet) scatters less at the outline (its hair is clumped and glossy, not a dry halo).
+        float ratSheen = vRatTail < 0.0 ? pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.2) * (1.0 - 0.7 * vRatLimb) * (1.0 - 0.6 * ratWet) : 0.0;
         reflectedLight.directDiffuse *= 1.0 + 1.1 * ratSheen;
         reflectedLight.indirectDiffuse *= 1.0 + 0.45 * ratSheen;`,
         )
@@ -394,7 +403,7 @@ export class RatModel {
         totalEmissiveRadiance += ratRim * ratRimK;`,
         );
     };
-    furMat.customProgramCacheKey = (): string => `rat_fur_v12_${probeProgramKey()}`;
+    furMat.customProgramCacheKey = (): string => `rat_fur_v13_${probeProgramKey()}`;
     // P2B-007: the light probe grid's ambient cube at the rat (`render/probes.ts`); 0 keeps the flat ambient (Low, no grid).
     this.disposables.push({ dispose: registerProbeActor(this.object, this.probeU, 0.05, [furMat]) });
     const eyeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.15 });
@@ -419,6 +428,10 @@ export class RatModel {
 
     this.buildSockets();
     if ((params.silver ?? 0) > 0) this.tipU.ratTipTint.value.lerp(SILVER_TIPS, Math.min(1, params.silver ?? 0));
+    if (wet > 0) {
+      this.tipU.ratTipTint.value.lerp(WET_COAT.tips, wet);
+      this.tipU.ratWet.value = wet;
+    }
     if (params.bracelet !== undefined) this.buildBracelet(params.bracelet, merged);
 
     const seg = this.skeletonDef.tailSeg * params.scale;

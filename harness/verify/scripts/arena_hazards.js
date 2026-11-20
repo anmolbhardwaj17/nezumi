@@ -122,11 +122,11 @@ const sample = async (t0, wheelAt) => {
   const rs = D.region('ratScreen');
   const all = rats();
   const ids = Object.keys(all);
-  // Each rat: its body's middle and its back (Gonzo is 1.55 x a rat).
+  // Each rat: its body's middle and its back (Gonzo is 2.0 x a rat, P7-147).
   const pts = [wheelAt];
   for (const id of ids) {
     const a = all[id];
-    const h = a.big ? 1.55 : 1;
+    const h = a.big ? 2.0 : 1;
     pts.push([a.pos[0], a.pos[1] + 0.06 * h, a.pos[2]], [a.pos[0], a.pos[1] + 0.12 * h, a.pos[2]]);
   }
   const sc = D.region('screenOf', { points: pts });

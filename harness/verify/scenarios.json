@@ -13397,7 +13397,7 @@
      "timeout": 120000
     }
    ],
-   "_note": "P3-028: the storm drains' entrance chamber at night in rain, 5 views: from the entrance grate looking down (sd_grate_down), at rat height across the black water (sd_water_level), the dive spot with the thief's rings (sd_dive_spot), Gonzo staged half out of the water under the water grate (sd_gonzo, the gonzo variant at scale 1.55 with the gold tooth), the junk wall with the lighter lamp from the west ledge (sd_junk_wall). FAILS when a rat height camera is not clear, no small prop lies within 2 m of the rat, Gonzo is not staged at scale 1.55, the dive rings do not start, or a listed anchor (stubs included) is missing."
+   "_note": "P3-028: the storm drains' entrance chamber at night in rain, 5 views: from the entrance grate looking down (sd_grate_down), at rat height across the black water (sd_water_level), the dive spot with the thief's rings (sd_dive_spot), Gonzo staged half out of the water under the water grate (sd_gonzo, the gonzo variant at scale 2.0 since P7-147 with the gold tooth), the junk wall with the lighter lamp from the west ledge (sd_junk_wall). FAILS when a rat height camera is not clear, no small prop lies within 2 m of the rat, Gonzo is not staged at scale 2.0, the dive rings do not start, or a listed anchor (stubs included) is missing."
   },
   {
    "name": "storm_drains_medium_dpr2",

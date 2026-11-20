@@ -22,7 +22,7 @@ try {
     await S.frames(3);
     const info = D.region('clipInfo');
     log.push(`${variant} reared, head turned ${info.headYawDeg} deg: ear gap ${info.earGap} m`);
-    if (!(info.earGap <= 0.002 * (variant === 'gonzo' ? 1.55 : 1))) problems.push(`${variant}: ear base ${(info.earGap * 1000).toFixed(1)} mm off the head with the head turned`);
+    if (!(info.earGap <= 0.002 * (variant === 'gonzo' ? 2.0 : 1))) problems.push(`${variant}: ear base ${(info.earGap * 1000).toFixed(1)} mm off the head with the head turned`);
     if (typeof window.__shot === 'function') await window.__shot(`rat_ear_${variant}_turned`);
   }
   return problems.length ? { ok: false, reason: problems.join('; '), log } : { ok: true, log };

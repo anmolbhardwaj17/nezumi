@@ -168,7 +168,7 @@ describe('storm drains entrance chamber (P3-028)', () => {
   });
 
   it('Gonzo shows from the waist up at rise 1 and is fully under at rise 0', () => {
-    expect(gonzoFeetY(1)).toBeGreaterThan(WATER.y - 0.08);
+    expect(gonzoFeetY(1)).toBeGreaterThan(WATER.y - 0.09);
     expect(gonzoFeetY(1)).toBeLessThan(WATER.y);
     expect(gonzoFeetY(0)).toBeLessThan(WATER.y - 0.2);
     // Under the water grate's light, in the open water (clear of the landing and the ledge).

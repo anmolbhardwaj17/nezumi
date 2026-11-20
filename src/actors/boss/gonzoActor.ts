@@ -36,6 +36,8 @@ export interface GonzoEnv {
   guard?(kind: 'bite' | 'lunge', from: Vec3Tuple, by: string): 'none' | 'block' | 'perfect';
   /** P5-027: his speed factor with the feet here (the arena's flood: x0.6 wading, x0.5 in the current). Default 1. */
   speedMul?(feet: Vec3Tuple): number;
+  /** P7-147: the height his floor marks lie at over a point (the arena's drawn water, `BossArena.markY`). Default the point's own. */
+  markY?(at: Vec3Tuple): number;
 }
 
 export interface GonzoSpec {
@@ -66,6 +68,8 @@ export interface GonzoInfo {
   alive: boolean;
   fight: boolean;
   face: string;
+  /** P7-147: his drawn scale (the rat rig's `gonzo` variant). */
+  scale: number;
   flash: { kind: string; k: number };
   fx: GonzoFx['shown'];
   charge: { yaw: number; len: number; ran: number; wall: boolean } | null;
@@ -82,6 +86,14 @@ const r3 = (v: readonly number[]): Vec3Tuple => [Number((v[0] ?? 0).toFixed(3)),
 
 /** The clip each act or move plays (override clips; the bite's snap and the flinch are additive on top). */
 const MOVE_CLIP: Record<GonzoMove, string> = { charge: 'gonzo_scrape', slam: 'gonzo_slam', roar: 'gonzo_roar', throw: 'gonzo_throw', bite: 'rear_back' };
+/**
+ * P7-141: the driven additive loops that carry a face past the eyes and brows (the jaw and the head: a growl with the teeth
+ * bared, a head back laugh with the jaw pumping, a wince with the head turned away and the jaw clamped). Only while he stands,
+ * walks or reels: a move's own clip poses the head and jaw.
+ */
+const FACE_CLIP: Partial<Record<FacePreset, string>> = { snarl: 'gonzo_face_snarl', laugh: 'gonzo_face_laugh', pain: 'gonzo_face_pain' };
+/** The face loops' common length (s): each clip in library.ts loops on it. */
+const FACE_CLIP_LOOP = 1.2;
 const OVERRIDES = ['gonzo_scrape', 'gonzo_charge_head', 'gonzo_slam', 'gonzo_roar', 'gonzo_throw', 'rear_back', 'stagger', 'gonzo_stun', 'gonzo_stun_stir', 'gonzo_fall'];
 
 /**
@@ -138,6 +150,9 @@ export class GonzoActor implements FightTarget {
   private struck = 0;
   private settle = true;
   private breatheW = 0;
+  /** P7-141: the face clips' weights (`FACE_CLIP`: the jaw and head of a snarl, a laugh, pain), eased toward the face shown. */
+  private readonly faceW: Record<string, number> = {};
+  private faceClipT = 0;
   /** P7-293: the breath loop's own clock (s), run at a wandering rate. */
   private breathT = 0;
   private looking = false;
@@ -179,7 +194,7 @@ export class GonzoActor implements FightTarget {
     this.object.position.set(...this.pos);
     this.object.rotation.set(0, this.yaw, 0);
     env.scene.add(this.object);
-    this.fx = new GonzoFx(env.scene);
+    this.fx = new GonzoFx(env.scene, env.markY ? (p) => env.markY?.(p) ?? p[1] : null);
   }
 
   /** Meshes a program warm up compiles on their own (the hidden effects). */
@@ -782,6 +797,16 @@ export class GonzoActor implements FightTarget {
     // P7-293: the breath's clock runs at a wandering rate (no fixed 1.8 s loop); `idleCadenceDebug.old`: the plain clock.
     this.breathT += animDt * (idleCadenceDebug.old ? 1 : 1 + 0.3 * vnoise(this.clock * 0.45, 41));
     this.anim.clips.drive('gonzo_breathe', this.breatheW, (idleCadenceDebug.old ? this.clock : this.breathT) % 1.8);
+    // P7-141: the face's jaw and head (eased in and out over about 0.2 s).
+    const faceOk = this.act === 'idle' || this.act === 'walk' || this.act === 'stagger';
+    this.faceClipT += animDt;
+    for (const [preset, clip] of Object.entries(FACE_CLIP)) {
+      const want = faceOk && face === preset ? 1 : 0;
+      const w0 = this.faceW[clip] ?? 0;
+      const w = w0 + Math.max(-animDt * 5, Math.min(animDt * 5, want - w0));
+      this.faceW[clip] = w;
+      if (w > 0 || w0 > 0) this.anim.clips.drive(clip, w, this.faceClipT % FACE_CLIP_LOOP);
+    }
     const run = this.act === 'charge' && this.phase !== 'tell';
     const motion: RatMotion = { speed: this.speed, sprint: run, turn: this.turn, forced: null, life: 1 };
     if (this.settle) {
@@ -915,6 +940,7 @@ export class GonzoActor implements FightTarget {
       alive: this.alive(),
       fight: this.fightOn,
       face: this.faceShown,
+      scale: this.model.params.scale,
       flash: { ...this.flashShown, k: Number(this.flashShown.k.toFixed(3)) },
       fx: { ...this.fx.shown },
       charge: this.charge ? { yaw: Number(this.charge.yaw.toFixed(3)), len: Number(this.charge.len.toFixed(2)), ran: Number(this.charge.ran.toFixed(2)), wall: this.charge.wall } : null,

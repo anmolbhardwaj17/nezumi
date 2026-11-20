@@ -1,6 +1,6 @@
 /**
  * P5-025 Gonzo, the Dobu-kai boss (GAME.md "Chapter 4 systems", Boss: Gonzo; "AI archetypes"): every number of the boss
- * actor. Contract numbers are GAME.md's (scale 1.55, 3 bars, a bite 1 tick, a lunge or a finisher 2, the 0.9 s paw scrape
+ * actor. Contract numbers are GAME.md's (scale 2.0 since P7-147, was 1.55; 3 bars, a bite 1 tick, a lunge or a finisher 2, the 0.9 s paw scrape
  * and the 4.0 m/s charge, a 3.0 s wall stun, the 1.2 m slam ring after a 0.8 s raised paw, the junk's 0.4 m shadow for
  * 0.8 s, the bite's 1.0 s tell, a 2.0 s stagger from a perfect block, 1 pip a hit on Haru); the rest is tuning a builder
  * may change (record it in decisions.md). The brain (the phases) is a later task: this is the body, its moves, its hits.
@@ -13,16 +13,20 @@
 export const GONZO_RIM: readonly [number, number, number] = [0.11, 0.06, 0.022];
 
 export const GONZO = {
-  /** The `gonzo` rat variant's scale (its body is the rat rig at 1.55). */
-  scale: 1.55,
+  /**
+   * The `gonzo` rat variant's scale (its body is the rat rig at 2.0). P7-147: 2.0 (was 1.55) so he reads about twice Haru's
+   * length, as portrait_gonzo and keyart_m40_gonzo_defeated draw him; the body, the nose and the bite's apex grew with the
+   * drawn body (x 1.29) so Haru never stands inside his head or haunches and his nose never goes into a wall.
+   */
+  scale: 2.0,
   /**
    * The body Haru's jaws test (`FightBody`, a vertical cylinder): centred `ahead` m in front of the feet point (the rat's
    * feet point sits behind the middle of its body), `radius` and `height` m. Haru's own capsule as Gonzo's jaws test it
-   * is `DOBU.haru` (the rivals' rule).
+   * is `DOBU.haru` (the rivals' rule). P7-147: was ahead 0.07, radius 0.12, height 0.2 at scale 1.55.
    */
-  body: { ahead: 0.07, radius: 0.12, height: 0.2 },
-  /** His snout tip, m ahead of the feet (0.156 x 1.55): the bite cone and the charge's front. */
-  nose: 0.24,
+  body: { ahead: 0.09, radius: 0.155, height: 0.26 },
+  /** His snout tip, m ahead of the feet (0.156 x 2.0): the bite cone and the charge's front. P7-147: was 0.24. */
+  nose: 0.31,
   /**
    * Health: `bars` bars of `perBar` ticks. A bite takes 1 tick, a lunge 2; a hit while he is stunned (a wall stun, a
    * perfect block's stagger) takes `stunBonus` more (a finisher lunge is 2 + 1). A bar never spills into the next on one
@@ -63,7 +67,7 @@ export const GONZO = {
    * shut at `shut` s into it; the cone from `apexAhead` m ahead of the feet reaches `range` m in a `half` rad half angle.
    * A perfect block staggers him `parryStagger` s (open to finishers). `recover` s after the strike.
    */
-  bite: { tell: 1.0, strike: 0.2, shut: 0.12, dash: 0.15, apexAhead: 0.1, range: 0.3, half: 0.55, recover: 0.6, damage: 1, parryStagger: 2.0 },
+  bite: { tell: 1.0, strike: 0.2, shut: 0.12, dash: 0.15, apexAhead: 0.13, range: 0.3, half: 0.55, recover: 0.6, damage: 1, parryStagger: 2.0 },
   /** Hit reactions (s): a flinch (additive, no interruption), a stagger (a lunge that lands), the fall (beaten, held). */
   react: { flinch: 0.34, stagger: 0.8, fall: 1.4 },
   /**

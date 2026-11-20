@@ -32,21 +32,25 @@ D.input('move', [0, 0]);
 D.region('movePreset', { name: 'weighty' });
 D.ui('setting', { path: 'access.subtitles', value: false });
 
+/** P7-147: the views were framed on a Gonzo at scale 1.55; they grow with his drawn scale. */
+const SK = () => (G().scale ?? 1.55) / 1.55;
+
 /** Camera on Gonzo now: `side` from his left, `three_quarter` front left (or back left with `back`). */
 function view(kind, o = {}) {
   const g = G();
+  const k = SK();
   const p = g.pos;
   const f = fwdOf(g.yaw);
   const l = leftOf(g.yaw);
-  const lift = o.lift ?? 0.15;
+  const lift = (o.lift ?? 0.15) * k;
   if (kind === 'side') {
-    const d = o.dist ?? 0.62;
-    D.setCamera({ pos: add(add(add(p, l, d), f, 0.08), [0, 1, 0], lift + 0.04), target: add(add(p, f, 0.08), [0, 1, 0], lift) });
+    const d = (o.dist ?? 0.62) * k;
+    D.setCamera({ pos: add(add(add(p, l, d), f, 0.08 * k), [0, 1, 0], lift + 0.04 * k), target: add(add(p, f, 0.08 * k), [0, 1, 0], lift) });
   } else {
-    const d = o.dist ?? 0.68;
+    const d = (o.dist ?? 0.68) * k;
     const fb = o.back ? -0.7 : 0.7;
     const dir = [l[0] * 0.7 + f[0] * fb, 0, l[2] * 0.7 + f[2] * fb];
-    D.setCamera({ pos: add(add(p, dir, d), [0, 1, 0], lift + 0.14), target: add(add(p, f, 0.05), [0, 1, 0], lift) });
+    D.setCamera({ pos: add(add(p, dir, d), [0, 1, 0], lift + 0.14 * k), target: add(add(p, f, 0.05 * k), [0, 1, 0], lift) });
   }
 }
 
@@ -301,10 +305,15 @@ if (C.case === 'hits') {
     G({ op: 'face', preset });
     await S.waitSim(0.5);
     const g = G();
+    const k = SK();
     const fw = fwdOf(g.yaw);
     const lf = leftOf(g.yaw);
-    D.setCamera({ pos: add(add(add(g.pos, fw, 0.46), lf, 0.05), [0, 1, 0], 0.11), target: add(add(g.pos, fw, 0.22), [0, 1, 0], 0.09) });
+    D.setCamera({ pos: add(add(add(g.pos, fw, 0.46 * k), lf, 0.05 * k), [0, 1, 0], 0.11 * k), target: add(add(g.pos, fw, 0.22 * k), [0, 1, 0], 0.09 * k) });
     await S.shot(`gonzo_face_${preset}`);
+    // P7-141: a close up on the head, three quarter from his left, so the three faces can be told apart.
+    D.setCamera({ pos: add(add(add(g.pos, fw, 0.33 * k), lf, 0.08 * k), [0, 1, 0], 0.1 * k), target: add(add(g.pos, fw, 0.18 * k), [0, 1, 0], 0.085 * k) });
+    await S.waitSim(0.05);
+    await S.shot(`gonzo_face_${preset}_close`);
     if (G().face !== preset) return fail(`face ${G().face}, want ${preset}`);
   }
   G({ op: 'remove' });

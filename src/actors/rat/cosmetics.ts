@@ -89,7 +89,12 @@ export function makeChain(color = 0xd9a82a): Cosmetic {
 }
 
 /** Pull tab metals (portrait_gonzo): bright and dull aluminium, brass and an old gold. */
-const PULL_TAB_COLORS = [0xc4c8ce, 0xc9a24a, 0x9fa4ab, 0xb88a3a] as const;
+const PULL_TAB_COLORS = [0xc4c8ce, 0xd6a43a, 0x9fa4ab, 0xc08a26] as const;
+/**
+ * P7-147: which metal each of the 17 tabs is, round the neck (indices into `PULL_TAB_COLORS`): 11 gold, 6 aluminium, never
+ * three of a kind in a row, as portrait_gonzo strings them (P7-002's even mix read as mostly silver under the drains' cool light).
+ */
+const PULL_TAB_ORDER = [1, 0, 3, 1, 2, 1, 3, 0, 1, 3, 2, 1, 0, 3, 1, 2, 3] as const;
 
 /** One drink can pull tab (m, its own frame: x along it, z its thickness): a rounded plate with a finger hole and a rivet hole. */
 function pullTabGeometry(len: number, wid: number, thick: number): THREE.BufferGeometry {
@@ -131,7 +136,7 @@ export function makePullTabChain(): Cosmetic {
     tab.rotateX(i % 2 === 0 ? 0.35 : -0.35);
     if (i % 2 === 1) tab.rotateZ(Math.PI);
     onRing(tab, q);
-    const c = new THREE.Color(PULL_TAB_COLORS[(i * 5 + (i >> 2)) % PULL_TAB_COLORS.length]!);
+    const c = new THREE.Color(PULL_TAB_COLORS[PULL_TAB_ORDER[i % PULL_TAB_ORDER.length]!]!);
     const n = tab.getAttribute('position').count;
     const cc = new Float32Array(n * 3);
     for (let k = 0; k < n; k++) cc.set([c.r, c.g, c.b], k * 3);

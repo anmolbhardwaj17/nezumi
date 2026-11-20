@@ -3,7 +3,7 @@
 // with `drainStage`), and the junk wall. Rat height views use `cameraPlace` (the real follow camera); the grate view and
 // Gonzo use the region's named camera poses.
 // Checks: the camera is clear at every rat height view, a small prop lies within 2 m of the rat, Gonzo is staged (variant
-// scale 1.55) and visible, the dive rings started, every listed anchor exists (stubs included).
+// scale 2.0, P7-147) and visible, the dive rings started, every listed anchor exists (stubs included).
 // Timing: waits are sim time (window.__sim); shots hold the sim. No sleeps.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -55,7 +55,7 @@ try {
   D.setCamera('gonzo');
   await S.waitSim(0.4);
   if (!st || !st.gonzo || !st.gonzo.visible) bad.push('gonzo not staged');
-  else if (Math.abs(st.gonzo.scale - 1.55) > 1e-6) bad.push(`gonzo scale ${st.gonzo.scale}`);
+  else if (Math.abs(st.gonzo.scale - 2.0) > 1e-6) bad.push(`gonzo scale ${st.gonzo.scale}`);
   else log.push(`gonzo at ${st.gonzo.pos.map((v) => v.toFixed(2)).join(',')}`);
   await S.shot(`${cfg.prefix}_gonzo`);
   D.region('drainStage', { gonzo: null });

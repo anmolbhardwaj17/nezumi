@@ -1,6 +1,6 @@
 import type { Vec3Tuple } from '../../../core/events';
 import type { ArenaFloor, ArenaPose, ArenaSnapshot, BossArena } from '../../../actors/boss/bossArena';
-import { ARENA, arenaPoint, arenaPolar, LOW_FLOOR, onWalkSpan, PLATFORM, PLATFORMS, platformAt, RAMPS, RING_WALK } from './arenaLayout';
+import { ARENA, arenaPoint, arenaPolar, ARENA_WATER, LOW_FLOOR, onWalkSpan, PLATFORM, PLATFORMS, platformAt, RAMPS, RING_WALK } from './arenaLayout';
 import { inCurrentPath, type ArenaHazards } from './arenaHazards';
 
 /**
@@ -184,6 +184,8 @@ export function makeGonzoArena(io: GonzoArenaIo): BossArena {
     valveOpen: (id) => h.valves[id] === 'open',
     current: () => h.current,
     where: arenaFloor,
+    // P7-147: the low ring's drawn water sheet (never under 2 cm: the dry sheet, arena.ts `showLevel`) hid his floor marks.
+    markY: (p) => (arenaFloor(p) === 'low' ? Math.max(p[1], LOW_FLOOR + Math.max(h.level, ARENA_WATER.dry)) : p[1]),
     route: arenaRoute,
     nearestWalk: nearestWalkPoint,
     nearestLow: nearestLowPoint,

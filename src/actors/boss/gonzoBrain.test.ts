@@ -447,12 +447,13 @@ describe('Gonzo body and knockback (P5-095)', () => {
     // Dead on his spine: out to his left; on the walkway over him: nothing.
     expect(bodyPushOut(g, 0, [0, 0, 0])).not.toBeNull();
     expect(bodyPushOut(g, 0, [0, 0.6, 0])).toBeNull();
-    // Walking nose first into his flank: his feet 0.17 m off, his head (0.09 m ahead) would be inside: pushed back along it.
-    const head = bodyPushOut(g, 0, [0.17, 0, 0], -Math.PI / 2);
+    // Walking nose first into his flank: his feet 0.19 m off, his head (0.09 m ahead) would be inside: pushed back along it
+    // (P7-147: his flank is 0.115 m round at scale 2.0).
+    const head = bodyPushOut(g, 0, [0.19, 0, 0], -Math.PI / 2);
     expect(head).not.toBeNull();
     expect(head?.[0] ?? 0).toBeGreaterThan(0.04);
-    // Facing away from him at the same spot: nothing.
-    expect(bodyPushOut(g, 0, [0.22, 0, 0], Math.PI / 2)).toBeNull();
+    // Facing away from him a little further off: nothing.
+    expect(bodyPushOut(g, 0, [0.26, 0, 0], Math.PI / 2)).toBeNull();
   });
 
   it('the charge throws Haru out of the run (forward and to his side), the slam out from the paw; the bite and junk none', () => {

@@ -288,6 +288,11 @@
         "browRaise": -0.2,
         "browTilt": 0.2
       },
+      "presets": {
+        "snarl": { "lidUpper": 0.42, "lidLower": 0.42, "browRaise": -1, "browTilt": 1, "noseWrinkle": 1, "earBack": 0.7, "earFlat": 0.3, "pupil": -0.35 },
+        "laugh": { "lidUpper": 0.16, "lidLower": 0.3, "lidTilt": -0.35, "browRaise": 0.75, "browTilt": -0.3, "earBack": -0.45, "earFlat": 0, "noseWrinkle": 0.35, "whiskerSpread": 0.9 },
+        "pain": { "lidUpper": 0.04, "lidLower": 0.1, "lidTilt": -0.8, "browRaise": 0.5, "browTilt": -1, "earBack": 1, "earFlat": 1, "noseWrinkle": 1, "whiskerFwd": -0.9, "whiskerSpread": -0.7 }
+      },
       "blink": {
         "min": 2.5,
         "max": 6,

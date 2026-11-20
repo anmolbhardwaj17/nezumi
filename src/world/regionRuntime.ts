@@ -2676,6 +2676,8 @@ export class RegionRuntime {
         ...(built.actorSpeedMul ? { speedMul: (feet: Vec3Tuple) => built.actorSpeedMul?.(feet, 'boss') ?? 1 } : {}),
         // P5-028: the brain's world: the arena, the grunts (the region's rivals), Haru back at a phase start.
         arena: () => this.built?.bossArena ?? null,
+        // P7-147: his floor marks lie on the arena's drawn water, not under it.
+        markY: (p: Vec3Tuple) => this.built?.bossArena?.markY?.(p) ?? p[1],
         rivals: () => this.ensureRivals(),
         resetHaru: (pose) => this.resetHaruAt(pose.pos, pose.yaw),
         // P6-028: Shiro's pin: Haru cannot move or act under the paw (a short stun, renewed each step, so a struggle lets go at once).

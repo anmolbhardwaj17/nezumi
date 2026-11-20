@@ -18,8 +18,8 @@ const MAX_STEP = 0.15;
  */
 const FIXED_FADE_FROM: Record<string, readonly string[]> = { flip: ['air'], land_roll: ['air', 'walk', 'run'], crouch_land: ['air', 'idle', 'walk', 'sneak'], hard_land: ['air', 'idle', 'walk'], dodge_roll: ['idle', 'walk', 'run', 'sneak'], dodge_roll_left: ['idle', 'walk', 'run', 'sneak'], lunge: ['idle', 'walk', 'run', 'sneak'], stagger: ['idle', 'walk', 'run', 'sneak'], gonzo_scrape: ['idle', 'walk'], gonzo_slam: ['idle', 'walk'], gonzo_roar: ['idle', 'walk'], gonzo_throw: ['idle', 'walk'] };
 const FIXED_FADE_STEP = 0.6;
-/** Held additive clips the animator drives by weight (never played): P2-061 balance. */
-const DRIVEN: ReadonlySet<string> = new Set(['balance', 'cower', 'gonzo_breathe']);
+/** Held additive clips the animator drives by weight (never played): P2-061 balance; P7-141 Gonzo's face loops. */
+const DRIVEN: ReadonlySet<string> = new Set(['balance', 'cower', 'gonzo_breathe', 'gonzo_face_snarl', 'gonzo_face_laugh', 'gonzo_face_pain']);
 
 const RIGS = {
   haru: rigInfo(buildRatSkeleton(resolveRatParams('haru'))),

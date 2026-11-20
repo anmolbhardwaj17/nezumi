@@ -48,48 +48,79 @@ export function haruIncisor(side: 1 | -1): V3 {
 
 /**
  * The foil cap (m): on the rat's right incisor (side -1, the side the wardrobe preview looks at), a little wider than the tooth all
- * round so the white never shows, and `stub` longer at the tip (the toothpick-like stub that reads from the front). The
- * cross-section is squared off (`square` < 1 flattens the round), the foil crinkled into flat facets (`crinkle`, only
- * ever outward, so the round core of radii `r` is always inside the foil). The incisors touch at the midline, so the cap
- * sits `out` toward its own side of the tooth and its inner edge only just passes the midline: the other incisor stays
- * white beside it. The crown is cut flat `top` over the tooth's centre: the mouth line runs across the tooth's root, and
- * a cap any higher would cover it (the last half millimetre of the root hides under that dark line).
+ * round so the white never shows. P7-147 (icon_foil_tooth): a crown, not a nugget. A rolled rim at the gum line (`rim` times the
+ * radii, `rimH` tall, a crease under it), a straight sleeve down the tooth creased into `folds` vertical crumples (only ever
+ * outward, `crinkle` deep), and a crumpled closed end round the tip that stands `down` + the core's bottom below the tooth (the stub
+ * that reads from the front). The cross-section is squared off (`square` < 1). The core ellipsoid of radii `r`, centred `down`
+ * under the tooth's centre, is always inside the foil (the clearance tests use it). The incisors touch at the midline, so the cap
+ * sits `out` toward its own side and its inner edge only just passes the midline: the other incisor stays white beside it. The
+ * rim is cut `top` over the tooth's centre: the mouth line runs across the tooth's root, and a cap any higher would cover it.
  */
-export const FOIL_TOOTH = { side: -1 as 1 | -1, r: [0.0018, 0.0036, 0.0016] as V3, out: 0.0003, down: 0.0011, top: 0.00065, square: 0.7, crinkle: 0.00008, rows: 9, cols: 14 } as const;
+export const FOIL_TOOTH = { side: -1 as 1 | -1, r: [0.0018, 0.0036, 0.0016] as V3, out: 0.0003, down: 0.0008, top: 0.00065, square: 0.62, crinkle: 0.00013, rim: 1.16, rimH: 0.00055, folds: 5, cols: 20 } as const;
+
+/** The crown's closed end: (share of the core's lower radius `ry` under its centre, cross-section scale), sleeve to tip. */
+const FOIL_DOME: ReadonlyArray<readonly [number, number]> = [
+  [0.35, 1.0],
+  [0.6, 0.94],
+  [0.8, 0.77],
+  [0.92, 0.52],
+  [0.98, 0.26],
+  [1.0, 0],
+];
 
 function foilToothGeometry(): THREE.BufferGeometry {
   const c0 = haruIncisor(FOIL_TOOTH.side);
   const c: V3 = [c0[0] + FOIL_TOOTH.side * FOIL_TOOTH.out, c0[1] - FOIL_TOOTH.down, c0[2]];
   const yTop = c0[1] + FOIL_TOOTH.top;
   const [rx, ry, rz] = FOIL_TOOTH.r;
-  const { rows, cols, square, crinkle } = FOIL_TOOTH;
-  const gold = rgb(0xd9a82a);
-  const bright = rgb(0xf4d77c);
-  const dark = rgb(0x9c6d18);
-  const crimp = rgb(0x7a5414);
+  const { cols, square, crinkle, rim, rimH, folds } = FOIL_TOOTH;
+  const gold = rgb(0xe0ac34);
+  const bright = rgb(0xfff0a8);
+  const dark = rgb(0x8f6214);
+  const crimp = rgb(0x6e4a10);
   const sgn = (v: number, k: number): number => Math.sign(v) * Math.abs(v) ** k;
-  // A lat-long shell: ring i from the top (inside the gum) to the tip, each ring a squared oval.
+  // The profile from the gum down: [y, cross-section scale, kind]. 'top' is hidden in the gum, 'rim' the rolled lip,
+  // 'crease' the fold under it, 'sleeve' the creased straight wall, 'end' the crumpled closed end.
+  type Kind = 'pole' | 'top' | 'rim' | 'crease' | 'sleeve' | 'end';
+  const prof: Array<[number, number, Kind]> = [
+    [yTop + 0.0002, 0, 'pole'],
+    [yTop + 0.0002, 0.96, 'top'],
+    [yTop, rim, 'rim'],
+    [yTop - rimH, rim, 'rim'],
+    [yTop - rimH - 0.00022, 1.0, 'crease'],
+  ];
+  const sleeveTop = yTop - rimH - 0.00022;
+  const sleeveEnd = c[1] - ry * FOIL_DOME[0]![0];
+  for (let k = 1; k <= 3; k++) prof.push([sleeveTop + ((sleeveEnd - sleeveTop) * k) / 3, 1.0, 'sleeve']);
+  for (const [u, sc] of FOIL_DOME.slice(1)) prof.push([c[1] - ry * u, sc, sc === 0 ? 'pole' : 'end']);
+  const rows = prof.length - 1;
   const P: V3[][] = [];
   const C: Rgb[][] = [];
   for (let i = 0; i <= rows; i++) {
-    const th = (i / rows) * Math.PI;
-    const ringY = Math.cos(th);
-    const ringR = Math.sin(th);
+    const [y, sc, kind] = prof[i]!;
     const row: V3[] = [];
     const col: Rgb[] = [];
     for (let j = 0; j < cols; j++) {
       const ph = (j / cols) * Math.PI * 2;
-      const n = 1 + (i > 0 && i < rows ? (crinkle * hash2(i * 7.1, j * 3.3)) / rx : 0);
-      // Squared cross-section (a crown, not a bead).
-      const sx = sgn(Math.sin(ph), square) * ringR * n;
-      const czv = sgn(Math.cos(ph), square) * ringR * n;
-      const y = c[1] + ringY * ry * n;
-      row.push([c[0] + sx * rx, Math.min(y, yTop), c[2] + czv * rz]);
-      // Foil: gold facets, some catching light, some in a crease; a dark crimp where it is folded flat over the top.
-      const h = hash2(i * 13.7 + 1, j * 5.9 + 2);
-      let k: Rgb = h > 0.72 ? mix(gold, bright, 0.75) : h < 0.2 ? mix(gold, dark, 0.6) : gold;
-      if (y >= yTop) k = mix(k, crimp, 0.55);
-      col.push(k);
+      // Crumples, only ever outward: vertical folds down the sleeve (each row a little twisted), random dents at the end.
+      const h = hash2(i * 7.1, j * 3.3);
+      const fold = 0.5 + 0.5 * Math.cos(ph * folds + 0.9 * hash2(j * 1.7, 3.1) + 0.5 * (hash2(i * 2.3, 7.7) - 0.5));
+      let n = 0;
+      if (kind === 'sleeve' || kind === 'crease') n = crinkle * (0.25 + 0.75 * fold) + crinkle * 0.35 * h;
+      else if (kind === 'end') n = crinkle * (0.3 + 0.9 * h);
+      else if (kind === 'rim') n = crinkle * 0.25 * h;
+      const k = sc + n / rx;
+      const sx = sgn(Math.sin(ph), square) * k;
+      const czv = sgn(Math.cos(ph), square) * k;
+      row.push([c[0] + sx * rx, y, c[2] + czv * rz]);
+      // Foil: bright on the fold ridges and the rolled rim, dark in the creases, a dark crimp under the rim.
+      let colr: Rgb;
+      if (kind === 'rim') colr = mix(gold, bright, 0.45 + 0.35 * h);
+      else if (kind === 'crease') colr = mix(gold, crimp, 0.65);
+      else if (kind === 'top' || kind === 'pole') colr = mix(gold, crimp, 0.5);
+      else if (kind === 'sleeve') colr = fold > 0.8 ? mix(gold, bright, 0.55 + 0.3 * h) : fold < 0.25 ? mix(gold, dark, 0.6) : mix(gold, h > 0.7 ? bright : gold, 0.4);
+      else colr = h > 0.66 ? mix(gold, bright, 0.6) : h < 0.25 ? mix(gold, dark, 0.55) : gold;
+      col.push(colr);
     }
     P.push(row);
     C.push(col);
@@ -108,7 +139,7 @@ function foilToothGeometry(): THREE.BufferGeometry {
   for (let i = 0; i < rows; i++) {
     for (let j = 0; j < cols; j++) {
       const j1 = (j + 1) % cols;
-      // Outward winding (seen from outside, counter clockwise).
+      // Outward winding (seen from outside, counter clockwise); the two poles are fans.
       if (i > 0) tri([i, j], [i + 1, j], [i, j1]);
       if (i < rows - 1) tri([i, j1], [i + 1, j], [i + 1, j1]);
     }
@@ -119,10 +150,10 @@ function foilToothGeometry(): THREE.BufferGeometry {
   return finish([g], HARU_SOCKET_AT.mouth);
 }
 
-/** Gonzo's foil tooth for the `mouth` socket (P5-032, icon_foil_tooth): a crinkled gold foil cap on the right incisor. */
+/** Gonzo's foil tooth for the `mouth` socket (P5-032, icon_foil_tooth; P7-147 a crumpled crown with a rim): a gold foil cap on the right incisor. */
 export function makeFoilTooth(): Cosmetic {
   const geo = once('foilTooth', foilToothGeometry);
   // Satin gold with a faint warm glow so it still reads as gold in the night scenes (metal goes dark with little to reflect).
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.7, emissive: 0x3a2606, emissiveIntensity: 1 });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.26, metalness: 0.72, emissive: 0x3a2606, emissiveIntensity: 1 });
   return wear('foilTooth', geo, mat);
 }

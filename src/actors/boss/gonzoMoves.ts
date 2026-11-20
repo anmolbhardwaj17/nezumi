@@ -209,7 +209,8 @@ export function knockFor(move: string, g: { pos: Vec3Tuple; yaw: number; chargeY
  * `front` m ahead, `r` m round (his flank), against Haru's capsule (radius `haruR` round his feet point). Returns the flat push
  * (x, z, m) that puts Haru just outside it, or null when they do not overlap (or stand on different floors).
  */
-export const BODY_SOLID = { tail: 0.12, front: 0.12, r: 0.09, haruR: 0.035, haruBack: 0.08, haruFront: 0.09, dy: 0.15 } as const;
+/** P7-147: tail, front and r grew x 1.29 with his scale (1.55 to 2.0; were 0.12, 0.12, 0.09). */
+export const BODY_SOLID = { tail: 0.155, front: 0.155, r: 0.115, haruR: 0.035, haruBack: 0.08, haruFront: 0.09, dy: 0.15 } as const;
 
 /** A boss's body as a solid for Haru: the numbers `bodyPushOut` reads. */
 export type BodySolid = { readonly [K in keyof typeof BODY_SOLID]: number };

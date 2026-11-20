@@ -1726,12 +1726,16 @@ const gonzoSlam: ClipDef = {
 
 /** The roar (1.6 s): up on the haunches, forepaws out wide, head thrown back and the jaw wide, a shake of the head, down. */
 const ROAR = (jaw: number, yaw: number, pitch = -0.15): PoseDef => ({
-  bones: merge({ hips: [-0.42, 0, 0], lumbar: [-0.55, 0, 0], chest: [0.12, 0, 0], head: [pitch + 0.6, yaw, -yaw * 0.5], jaw: [jaw, 0, 0], upperArm: [-0.75, 0, 0.42], forearm: [-0.55, 0, 0], paw: [0.3, 0, 0], thigh: [1.15, 0, 0.14], shin: [-0.9, 0, 0] }, EARS_BACK(1)),
+  bones: merge({ hips: [-0.42, 0, 0], lumbar: [-0.55, 0, 0], chest: [0.12, -yaw * 0.3, yaw * 0.15], head: [pitch + 0.6, yaw, -yaw * 0.6], jaw: [jaw, 0, 0], upperArm: [-0.75, 0, 0.42], forearm: [-0.55, 0, 0], paw: [0.3, 0, 0], thigh: [1.15, 0, 0.14], shin: [-0.9, 0, 0] }, EARS_BACK(1)),
   offset: [0, 0.004, -0.014],
   tail: { lift: 0.5 },
   whisker: 1,
   plant: { hind: true, reachHind: 0.008 },
 });
+/**
+ * P7-141: the roar never holds still. Up with the jaw dropping (0.3 s), the head thrown back on the widest jaw (0.42 s), then
+ * a hard shake of the head side to side with the jaw pumping (a new key every 0.12 s to 1.14 s), and down.
+ */
 const gonzoRoar: ClipDef = {
   name: 'gonzo_roar',
   mode: 'override',
@@ -1741,14 +1745,18 @@ const gonzoRoar: ClipDef = {
   fixedFade: true,
   grounded: true,
   look: 0,
-  note: 'Gonzo roar 1.6 s: up on the haunches, forepaws out wide, head back, jaw wide, a shake of the head, down',
+  note: 'Gonzo roar 1.6 s: up on the haunches, forepaws out wide, head back, jaw wide, a hard head shake with the jaw pumping, down',
   keys: [
     key(0, { bones: merge(STAND, { head: [0.05, 0, 0] }, EARS_BACK(0.4)), tail: { lift: 0.05 }, plant: { front: true, hind: true } }),
-    key(0.3, ROAR(0.3, 0), 'inOut'),
-    key(0.45, ROAR(0.55, 0.1), 'inOut'),
-    key(0.75, ROAR(0.55, -0.12), 'inOut'),
-    key(1.05, ROAR(0.52, 0.1, -0.1), 'inOut'),
-    key(1.3, ROAR(0.4, 0, -0.05), 'inOut'),
+    key(0.28, ROAR(0.35, 0, -0.05), 'inOut'),
+    key(0.42, ROAR(0.72, 0, -0.24), 'inOut'),
+    key(0.54, ROAR(0.6, 0.45, -0.16), 'inOut'),
+    key(0.66, ROAR(0.74, -0.45, -0.2), 'inOut'),
+    key(0.78, ROAR(0.58, 0.42, -0.14), 'inOut'),
+    key(0.9, ROAR(0.74, -0.42, -0.2), 'inOut'),
+    key(1.02, ROAR(0.6, 0.34, -0.12), 'inOut'),
+    key(1.14, ROAR(0.7, -0.26, -0.16), 'inOut'),
+    key(1.32, ROAR(0.4, 0, -0.05), 'inOut'),
     key(1.6, { bones: merge(STAND, { head: [0.08, 0, 0] }, EARS_BACK(0.3)), tail: { lift: 0.08 }, plant: { front: true, hind: true } }, 'inOut'),
   ],
   lab: { lift: 0.06 },
@@ -1865,6 +1873,44 @@ const gonzoBreathe: ClipDef = {
   keys: [key(0, { bones: {} }), key(0.8, plantedDelta({ bones: { chest: [-0.012, 0, 0], head: [0.01, 0, 0] }, offset: [0, 0.003, 0] }), 'inOut'), key(1.8, { bones: {} }, 'inOut')],
 };
 
+/**
+ * P7-141 Gonzo's face loops (driven additive, 1.2 s, `gonzoActor` FACE_CLIP): the jaw and the head that make his snarl, laugh
+ * and pain read apart in a close up (the face presets carry the eyes, brows, ears and nose). Head x + is nose down, jaw + open.
+ */
+const FACE_LOOP = (name: string, note: string, poses: Array<[number, Record<string, [number, number, number]>]>): ClipDef => ({
+  name,
+  mode: 'additive',
+  end: 'loop',
+  fadeIn: 0.2,
+  fadeOut: 0.2,
+  grounded: true,
+  note,
+  keys: [...poses.map(([t, bones], i) => key(t, { bones }, i === 0 ? undefined : 'inOut')), key(1.2, { bones: poses[0]![1] }, 'inOut')],
+});
+/** A growl: the head dropped toward the foe, the jaw a little open on the bared teeth, trembling. */
+const gonzoFaceSnarl = FACE_LOOP('gonzo_face_snarl', 'Gonzo snarl face loop 1.2 s: head low toward the foe, jaw part open on bared teeth, a growl tremble', [
+  [0, { head: [0.1, 0, 0], jaw: [0.17, 0, 0], chest: [0.03, 0, 0] }],
+  [0.3, { head: [0.13, 0, 0], jaw: [0.25, 0, 0], chest: [0.04, 0, 0] }],
+  [0.6, { head: [0.09, 0, 0], jaw: [0.16, 0, 0], chest: [0.03, 0, 0] }],
+  [0.9, { head: [0.13, 0, 0], jaw: [0.26, 0, 0], chest: [0.04, 0, 0] }],
+]);
+/** A wet belly laugh: the head thrown back and bobbing, the jaw wide and pumping with each chuckle. */
+const gonzoFaceLaugh = FACE_LOOP('gonzo_face_laugh', 'Gonzo laugh face loop 1.2 s: head back and bobbing, jaw wide and pumping, chest shaking', [
+  [0, { head: [-0.12, 0, 0], jaw: [0.3, 0, 0], chest: [-0.03, 0, 0] }],
+  [0.2, { head: [-0.24, 0, 0.04], jaw: [0.46, 0, 0], chest: [-0.06, 0, 0] }],
+  [0.4, { head: [-0.12, 0, 0], jaw: [0.28, 0, 0], chest: [-0.03, 0, 0] }],
+  [0.6, { head: [-0.24, 0, -0.04], jaw: [0.46, 0, 0], chest: [-0.06, 0, 0] }],
+  [0.8, { head: [-0.12, 0, 0], jaw: [0.3, 0, 0], chest: [-0.03, 0, 0] }],
+  [1.0, { head: [-0.22, 0, 0.03], jaw: [0.44, 0, 0], chest: [-0.06, 0, 0] }],
+]);
+/** A wince: the head turned away and down, the jaw clamped on a grimace, a shiver. */
+const gonzoFacePain = FACE_LOOP('gonzo_face_pain', 'Gonzo pain face loop 1.2 s: head turned away and down, jaw clamped a crack open, a shiver', [
+  [0, { head: [0.14, 0.3, 0.16], jaw: [0.07, 0, 0], chest: [0.02, 0.06, 0] }],
+  [0.3, { head: [0.17, 0.35, 0.2], jaw: [0.05, 0, 0], chest: [0.02, 0.08, 0] }],
+  [0.6, { head: [0.13, 0.28, 0.15], jaw: [0.08, 0, 0], chest: [0.02, 0.06, 0] }],
+  [0.9, { head: [0.17, 0.34, 0.2], jaw: [0.05, 0, 0], chest: [0.02, 0.08, 0] }],
+]);
+
 export const CLIPS = {
   flip,
   land_squash: landSquash,
@@ -1913,6 +1959,9 @@ export const CLIPS = {
   gonzo_charge_head: gonzoChargeHead,
   gonzo_slam: gonzoSlam,
   gonzo_roar: gonzoRoar,
+  gonzo_face_snarl: gonzoFaceSnarl,
+  gonzo_face_laugh: gonzoFaceLaugh,
+  gonzo_face_pain: gonzoFacePain,
   gonzo_throw: gonzoThrow,
   gonzo_fall: gonzoFall,
   gonzo_stun: gonzoStun,

@@ -13,7 +13,7 @@ const shot = async (name) => {
 };
 const log = [];
 const problems = [];
-const SCALE = { haru: 1, tetsu: 1.1, ginko: 1, kobu: 0.62, gonzo: 1.55, dobu: 1.18 };
+const SCALE = { haru: 1, tetsu: 1.1, ginko: 1, kobu: 0.62, gonzo: 2.0, dobu: 1.18 };
 try {
   const presets = D.region('faceInfo')?.presets ?? D.region('face', {}).presets;
   const only = (window.__scriptData && window.__scriptData.variants) || ['haru', 'tetsu', 'ginko', 'kobu', 'gonzo'];
