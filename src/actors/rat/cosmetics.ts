@@ -289,7 +289,9 @@ export function makeHaori(fitFor?: RatVariantId): Cosmetic {
       const zt = 0.034;
       const r = torsoRadius(f, AX, zt, a) + 0.0045;
       const base = pos.length / 3;
-      const tg = new THREE.CylinderGeometry(0.0012, 0.0012, 0.0125, 6).toNonIndexed();
+      const tieSrc = new THREE.CylinderGeometry(0.0012, 0.0012, 0.0125, 6);
+      const tg = tieSrc.toNonIndexed();
+      tieSrc.dispose(); // P7-339: toNonIndexed() returns a new geometry; the indexed source leaked one per tie
       tg.translate(Math.sin(a) * r, AX + Math.cos(a) * r - SY - 0.005, zt - SZ);
       const tp = tg.getAttribute('position');
       for (let i = 0; i < tp.count; i++) {

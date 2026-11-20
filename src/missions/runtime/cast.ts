@@ -97,7 +97,7 @@ export class MissionCastStage {
     private readonly make?: (who: string) => CastBody | null,
   ) {}
 
-  /** Builds the bodies of a mission's cast (kept while the same mission runs again: a restart reuses them). */
+  /** Builds the bodies of a mission's cast (kept while the same run goes on: a restart or respawn reuses them; abandon disposes them). */
   prepare(id: string, cast: readonly MissionCastDef[] | undefined): void {
     if (this.mission === id && this.src === cast) return;
     this.dispose();

@@ -716,11 +716,15 @@ export class MissionRuntime {
     this.updateNeeded(run);
   }
 
-  /** Leaves the mission without results (back to free roam). */
+  /**
+   * Leaves the mission without results (back to free roam). P7-339: the cast's bodies go too (a restart keeps them: it never
+   * comes here), so the den after a mission holds what it held before it (the memory soak's den check).
+   */
   abandon(): void {
     if (this.run) this.abandonRun(this.run);
     this.run = null;
     this.status = 'idle';
+    this.cast.dispose();
   }
 
   fail(reason: string): void {

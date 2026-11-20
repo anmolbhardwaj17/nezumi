@@ -6391,7 +6391,7 @@ export class RegionRuntime {
     // The follow lights now: position and intensity of the fill and the rim (P2-047: the rim backs off walls).
     if (cmd === 'rigInfo') return this.render.rigInfo();
     // Negative control for the leak checks: dispose becomes a no-op while on (debug only, off by default).
-    if (cmd === 'geometrySummary') return liveGeometrySummary();
+    if (cmd === 'geometrySummary') return liveGeometrySummary(typeof a['deep'] === 'number' ? a['deep'] : 1);
     // P3-040: the textures on the GPU now, by type, name, size (and creation site with captureStacks), to diff a count.
     if (cmd === 'gpuTextures') return gpuTextureSummary(this.render.renderer);
     // P7-270: which meshes of the live scene use each named texture (mesh names, triangles), the biggest users first.

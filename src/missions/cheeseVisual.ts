@@ -1,5 +1,11 @@
 import * as THREE from 'three';
 
+/**
+ * P7-339: an intended session cache, never disposed. The first mission with a hidden wedge makes the shared wedge geometry and
+ * material, the glint's 64x64 canvas texture (named `cheese_glint`) and sprite material, and three's own shared Sprite
+ * geometry; their programs (the sprite program and the wedge's shadow depth program) stay with them. Every later mission
+ * reuses them, so the count stays flat (memory_soak_phone checks the first mission leaves only these behind).
+ */
 let geo: THREE.BufferGeometry | null = null;
 let mat: THREE.Material | null = null;
 let glintMat: THREE.SpriteMaterial | null = null;
@@ -40,6 +46,7 @@ function glintMaterial(): THREE.SpriteMaterial {
       g.fill();
     }
     map = new THREE.CanvasTexture(c);
+    map.name = GLINT_NAME;
     map.colorSpace = THREE.SRGBColorSpace;
   }
   glintMat = new THREE.SpriteMaterial({ ...(map ? { map } : {}), color: 0xffe6a0, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });

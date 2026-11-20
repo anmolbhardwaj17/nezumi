@@ -7,7 +7,8 @@
 // After every region change (the same settle as region_leak.js): the GPU counts (live geometries, textures, programs,
 // renderer.info geometries, colliders, physics worlds, nav meshes, registry textures, GPU texture and renderbuffer MB) and
 // the JS heap after a forced GC (window.__heapSample: CDP HeapProfiler.collectGarbage then Runtime.getHeapUsage).
-// Loop 1 is the warm up (first compile of each region's shaders). FAILS when, for the same stop, a counted GPU or physics
+// Loop 1 is the warm up (first compile of each region's shaders). P7-339: its mission part may leave only the cheese wedge's
+// session cache (FIRST_MISSION_CACHE). FAILS when, for the same stop, a counted GPU or physics
 // resource is higher in a later loop than in loop 2 (the leaking resource and the textures or programs that moved are named),
 // when the mission part leaves the plain den heavier than the den before it, or when the heap trend (the mean of the stops
 // after GC) grows over HEAP_LIMIT from loop 2 to the last loop. Prints a table per stop and loop.
@@ -27,6 +28,9 @@ const ui = () => D.ui('state');
 const GPU_KEYS = ['liveGeometries', 'textures', 'programs', 'colliders', 'physicsWorlds', 'navMeshes', 'registryTextures', 'registryModels', 'modelTextures'];
 const REPORT_KEYS = ['geometries', 'textureMB', 'renderbufferMB', 'modelUsers'];
 const mark = (label) => window.__sim.progress && window.__sim.progress(label);
+/** P7-339: what the first mission of a session may leave for good (the cheese wedge's shared resources, cheeseVisual.ts). */
+const FIRST_MISSION_CACHE = { liveGeometries: 2, textures: 1, programs: 2 };
+const FIRST_MISSION_TEXTURES = ['cheese_glint 64x64'];
 
 /** The settled memory read (region_leak.js's snap): no texture file loading, scene textures uploaded, then the counts. */
 const snap = async () => {
@@ -211,6 +215,22 @@ for (let loop = 2; loop <= cfg.loops; loop++) {
   const b = by(loop, 'den_post_mission');
   if (a && b) judgeGrowth(a, b, 'den after the mission, restarts and respawns');
 }
+// 2b. P7-339: the first mission of the session (loop 1) may leave only the hidden cheese wedge's session cache (cheeseVisual.ts:
+// the wedge geometry and three's shared Sprite geometry, the `cheese_glint` 64x64 texture, the sprite program and the wedge's
+// shadow depth program). Anything more is a leak (the mission cast's Ginko and her bracelet's flat copies were 6 of the old +8).
+{
+  const a = by(1, 'den');
+  const b = by(1, 'den_post_mission');
+  if (a && b) {
+    for (const k of GPU_KEYS) {
+      const allow = FIRST_MISSION_CACHE[k] || 0;
+      if (b.m[k] - a.m[k] > allow) problems.push(`LEAK ${k}: the first mission left ${b.m[k] - a.m[k]} (${a.m[k]} -> ${b.m[k]}), only ${allow} is the cheese cache${k === 'textures' ? ` textures ${diffNames(a.m.gpuTex, b.m.gpuTex).slice(0, 8).join('; ')}` : k === 'programs' ? ` new programs ${progDiff(a.m, b.m).join(' | ').slice(0, 300)}` : ''}`);
+    }
+    // A DISPOSED key is the same texture uploaded again (a label atlas or PMREM a load swaps), not a new one.
+    const tex = diffNames(a.m.gpuTex, b.m.gpuTex).filter((l) => l.startsWith('+') && !/DISPOSED|PMREM/.test(l) && !FIRST_MISSION_TEXTURES.some((n) => l.includes(n)));
+    if (tex.length) problems.push(`LEAK textures: the first mission left textures that are not the cheese cache: ${tex.slice(0, 6).join('; ')}`);
+  }
+}
 // 3. the heap trend: the mean after GC of the route stops of loop 2 against the last loop.
 const route = labels.filter((l) => !/^mission_|post_mission/.test(l));
 const meanHeap = (loop) => {
@@ -258,7 +278,7 @@ for (const label of labels) {
 {
   const a = by(1, 'den');
   const b = by(1, 'den_post_mission');
-  if (a && b) log.push(`first mission in the session leaves (den before -> den after, noted not judged): ${GPU_KEYS.filter((k) => a.m[k] !== b.m[k]).map((k) => `${k} ${a.m[k]}->${b.m[k]}`).join('; ') || 'nothing'}; programs ${progDiff(a.m, b.m).join(' | ').slice(0, 300) || 'none'}`);
+  if (a && b) log.push(`first mission in the session leaves (den before -> den after; judged against the cheese cache, 2b): ${GPU_KEYS.filter((k) => a.m[k] !== b.m[k]).map((k) => `${k} ${a.m[k]}->${b.m[k]}`).join('; ') || 'nothing'}; programs ${progDiff(a.m, b.m).join(' | ').slice(0, 300) || 'none'}`);
 }
 log.push(`warm up (loop 1 -> loop 2) changes, noted not judged: ${warm.join('; ') || 'none'}`);
 if (problems.length) return { ok: false, reason: problems.slice(0, 6).join(' || '), log, problems };

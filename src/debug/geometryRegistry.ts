@@ -62,13 +62,15 @@ export function setCaptureStacks(on: boolean): void {
   captureStacks = on;
 }
 
-/** Undisposed geometries grouped by constructor name and creation site (needs captureStacks before they are created). */
-export function liveGeometrySummary(): Record<string, number> {
+/** Undisposed geometries grouped by constructor name and creation site (needs captureStacks before they are created); `deep` frames of the stack. */
+export function liveGeometrySummary(deep = 1): Record<string, number> {
   const out: Record<string, number> = {};
   for (const [g, stack] of liveSites) {
     if (gone.has(g)) continue;
-    const frames = stack.split('\n').slice(2, 12).map((l) => l.trim().replace(/^at /, '').replace(/\(.*\/(assets|src)\//, '('));
-    const site = frames.find((f) => !/^(new )?\w*Geometry\b/.test(f)) ?? '?';
+    const frames = stack.split('\n').slice(2, 16).map((l) => l.trim().replace(/^at /, '').replace(/\(.*\/(assets|src)\//, '('));
+    const first = Math.max(0, frames.findIndex((f) => !/^(new )?\w*Geometry\b/.test(f)));
+    // P7-339: `deep` > 1 keeps that many frames from the creating site on (who called the builder), joined by ' < '.
+    const site = frames.length ? frames.slice(first, first + Math.max(1, deep)).join(' < ') : '?';
     const key = `${g.constructor.name} @ ${site}`;
     out[key] = (out[key] ?? 0) + 1;
   }

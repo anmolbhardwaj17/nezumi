@@ -459,9 +459,10 @@ export class RatModel {
     const band = new THREE.TorusGeometry(r, BRACELET.tube, 6, 24);
     const knot = new THREE.SphereGeometry(BRACELET.knot, 8, 6);
     knot.translate(r + BRACELET.tube * 0.5, 0, 0);
-    const merged = mergeGeometries([band.toNonIndexed(), knot.toNonIndexed()]) as THREE.BufferGeometry;
-    band.dispose();
-    knot.dispose();
+    const flat = [band.toNonIndexed(), knot.toNonIndexed()];
+    const merged = mergeGeometries(flat) as THREE.BufferGeometry;
+    // P7-339: the flat copies are new geometries too (two leaked per bracelet rat built: Ginko for every mission cast).
+    for (const g of [band, knot, ...flat]) g.dispose();
     const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.65, emissive: new THREE.Color(color).multiplyScalar(BRACELET.glow) });
     const m = new THREE.Mesh(merged, mat);
     m.name = 'rat:bracelet';

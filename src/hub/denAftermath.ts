@@ -117,6 +117,14 @@ const hash = (a: number, b: number): number => {
   return s - Math.floor(s);
 };
 
+/** P7-339: a non-indexed copy for merging; the indexed source is disposed (toNonIndexed() returns a new geometry). */
+function flatten(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  if (!g.index) return g;
+  const flat = g.toNonIndexed();
+  g.dispose();
+  return flat;
+}
+
 /** The bowls and shards as one merged mesh (vertex colours, glossy glaze). */
 function buildBowls(): THREE.Mesh {
   const parts: THREE.BufferGeometry[] = [];
@@ -126,7 +134,7 @@ function buildBowls(): THREE.Mesh {
     // Upside down on its rim, or on its side with the rim toward the turn (a little rolled so it rests on rim and wall).
     const rot = b.lie === 'upside' ? new THREE.Euler(Math.PI, b.yaw, 0, 'YXZ') : new THREE.Euler(1.32, b.yaw, 0.18, 'YXZ');
     restOn(g, rot, b.x, b.z, floor);
-    parts.push(g.index ? g.toNonIndexed() : g);
+    parts.push(flatten(g));
     if (!b.shards) return;
     // Shards: curved chips of the same glaze lying flat beside it.
     for (let i = 0; i < 4; i++) {
@@ -140,7 +148,7 @@ function buildBowls(): THREE.Mesh {
       for (let v = 0; v < n; v++) col.set([c.r, c.g, c.b], v * 3);
       s.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       restOn(s, new THREE.Euler(Math.PI / 2 + 0.2 * hash(i, 9), a, 0, 'YXZ'), b.x + Math.sin(a) * d, b.z + Math.cos(a) * d, floor);
-      parts.push(s.index ? s.toNonIndexed() : s);
+      parts.push(flatten(s));
     }
   });
   const merged = mergeGeometries(parts, false)!;
