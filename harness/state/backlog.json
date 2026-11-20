@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T07:07:03.918Z",
+  "updated": "2026-11-20T07:20:33.328Z",
   "phases": [
     {
       "id": "P0",
@@ -23875,11 +23875,15 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-20T07:00:42.880Z",
-      "started": "2026-11-20T07:07:03.918Z"
+      "started": "2026-11-20T07:07:03.918Z",
+      "done": "2026-11-20T07:20:33.312Z",
+      "summary": "Not variance, not a bug: rain_on_deck 0.495 to 0.297 and rain_on_metal 0.106 to 0.064 across 67bb4b33, exactly the intended P7-355 RAIN_TRIM 0.6. gadoshita_look floors re-derived by the same trim (deck 0.3 to 0.18, gap 0.06 to 0.036), comment cites P7-355; a missing bed still fails. flakecheck 3/3 (builder and verifier), quick OK. Other rain floors (kujo_look, rooftops_look, koban_look) pass, unchanged.",
+      "verified": "Verifier PASS snapshot 8779d062",
+      "commit": "8779d062"
     }
   ]
 }
