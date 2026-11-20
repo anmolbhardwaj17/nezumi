@@ -5,7 +5,7 @@
 //    rain; P4-023 the Inari shrine at night in fog; P4-025 the sento at night; P5-008 the storm drains at night, clear) loads with only ambience playing (sfx, music
 //    and voice at 0). The probe's sources that pass their conditions (`ambience.active`) are the expected set, every one in range plays, the rain loops' rain
 //    level is 0 in clear, 0.6 in rain and 1.0 in heavy rain (+-0.1) and each rain loop's gain is its distance gain times
-//    that level. The master meter reads between -45 and -18 dBFS in every variant (printed as a table), and no region has
+//    that level. The master meter reads between -36 and -12 dBFS in every variant (P7-382: was -45 to -18 before the P7-195 ambience bus trim; printed as a table), and no region has
 //    a bare silence gap (meter under -60 dBFS) longer than 4 s over the stays (60 s or more of wall time in all).
 // 2. One-shots: 120 s of sim in shotengai west (night, rain, time scale 3): at least 2 train passes and 3 other one-shots
 //    in the log, each id's intervals inside its range and never overlapping its own take; the train's rumble loop swells
@@ -189,7 +189,14 @@ try {
     if (v.region === 'harbor') note(`${v.name}: reverb ${st().reverb && st().reverb.space}, layers ${loops.map((l) => `${l.id} ${r2(l.gain)}`).join(', ')}`);
     table.push({ name: v.name, loops: loops.length, rain: a.rain.level, rms: r2(rms), rmsHi: r2(rmsHi), peak: r2(Math.max(m.peakDb, m2.peakDb)), shots: (a.oneShots || []).reduce((n, o) => n + o.plays, 0) });
     note(`${v.name}: ${loops.length} loops, rms ${r2(rms)} .. ${r2(rmsHi)} dBFS, peak ${r2(Math.max(m.peakDb, m2.peakDb))}`);
-    if (!(rms >= -45 && rmsHi <= -18)) return fail(`${v.name}: the ambience meter read ${r2(rms)} to ${r2(rmsHi)} dBFS (want -45 to -18)`);
+    // P7-382: the ambience bus trim of P7-195 (BUS_TRIM.ambience 3.5 = +10.9 dB) moved every reading up by 10.9 dB (measured at the same
+    // variants, min..max of the meter, at 4368c1ae = 9ba8d9bc^ and at 8430cf79: den night rain -38.4 .. -37.38 -> -27.59 .. -26.43;
+    // shotengai night heavy rain -34.55 .. -34.06 -> -23.6 .. -23.22; alley night heavy rain -34.29 .. -26.57 -> -23.37 .. -15.66 (a loud
+    // one-shot swing, peak -3.51); harbor night storm deck -31.71 .. -28.74 -> -20.66 .. -17.94; harbor day rain (quietest) -43.22 .. -41.86
+    // -> -32.43 .. -30.87; storm drains -32.4 -> -21.51; 26 variants, all +10.8 to +11.1 dB). The old -45 to -18 was set for the
+    // unbussed levels; the new -36 to -12 keeps about 3.6 dB of room on both ends of the measured spread (-32.43 and -15.66).
+    // Footsteps in the alley rain stay 17.7 to 21.1 dB over the ambience RMS (rule: 6 dB or more), so the alley is not too loud.
+    if (!(rms >= -36 && rmsHi <= -12)) return fail(`${v.name}: the ambience meter read ${r2(rms)} to ${r2(rmsHi)} dBFS (want -36 to -12)`);
   }
   note('ambience meter per region variant (only ambience playing):');
   note('  variant                       loops  rain  rms dBFS (min..max)  peak dBFS  one-shots');

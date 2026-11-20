@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T12:13:17.099Z",
+  "updated": "2026-11-20T13:05:44.851Z",
   "phases": [
     {
       "id": "P0",
@@ -24037,10 +24037,28 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-20T12:06:36.320Z",
+      "started": "2026-11-20T12:13:23.289Z"
+    },
+    {
+      "id": "P7-383",
+      "phase": "P7",
+      "title": "Harbor night storm deck: footsteps only about 5.7 dB over ambience at default sfx (rule 6 dB); add a harbor deck view to audio_mix and nudge the storm deck ambience or step gain",
+      "desc": "",
+      "accept": [
+        "audio_mix gains a harbor storm deck view; step peak at least 6 dB over ambience RMS there at default sliders (quoted); other 6 views still in range; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "bug",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-20T12:06:36.320Z"
+      "created": "2026-11-20T13:05:44.851Z"
     }
   ]
 }
