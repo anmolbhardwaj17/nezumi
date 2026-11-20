@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T07:00:42.881Z",
+  "updated": "2026-11-20T07:06:53.953Z",
   "phases": [
     {
       "id": "P0",
@@ -22795,14 +22795,18 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Moved from P7-317: shotengai polish from P7-277 verifier: day street_west and street_east dressing small and distant, one more item per pier; NPC broom handle reads as a large pale yellow bar at the frame edge in day pachinko_entrance and street_west; blue bag at the street_west right edge slightly clipped; green bin at the left edge of koban_corner.",
         "From P7-264 verifier: morning debris plank flat tan with little visible grain at play distance (p7264_morning_debris_sheet); pachinko ceiling grain slightly cloudy looking straight up."
       ],
       "created": "2026-11-17T03:06:55.410Z",
-      "started": "2026-11-20T06:10:48.523Z"
+      "started": "2026-11-20T06:10:48.523Z",
+      "done": "2026-11-20T07:06:53.937Z",
+      "summary": "Gadoshita: own creased bags gd_trash_bag_a/b/c (top bag no longer sinks), grimy downpipe, stain removed, west arch dressed, yakitori hood steel underside with baffles. Shotengai: coir doormats, more day pier dressing, blue bag in frame, alley fill (still a WARN, dark dead end). Morning plank grain stronger, pachinko ceiling finer. Explained: ramen dimness, awning tile, hose jet (not broom), koban bin. Rebaked gadoshita night, shotengai night/dawn/day. Draws west 208/250, gadoshita 166, 60 fps. Verifier PASS on 493ce474: M04, M17 ok, sheets read; quick ok except gadoshita_look (pre-existing, rain 0.297 < 0.3, P7-375).",
+      "verified": "Verifier PASS snapshot 493ce474",
+      "commit": "493ce474"
     },
     {
       "id": "P7-328",
