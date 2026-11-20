@@ -155,6 +155,8 @@ export interface MissionHost {
   holdRival?(id: string, sec: number): void;
   /** P7-178: a taught crow dive (`MissionScriptHost.crowTeach`). */
   crowTeach?(o: CrowTeach): boolean;
+  /** P7-179: a local camera hint (`MissionScriptHost.cameraHint`). */
+  cameraHint?(h: { yaw: number } | null): void;
   setWater?(zone: FlowZone): void;
   removeWater?(id: string): void;
   /** P2-030: mission gnawables and static colliders (`MissionScriptHost.addGnawable`, `addColliders`). */
@@ -1431,6 +1433,7 @@ export class MissionRuntime {
       rivalCarry: (id, carry) => host.rivalCarry?.(id, carry),
       holdRival: (id, sec) => host.holdRival?.(id, sec),
       crowTeach: (o) => host.crowTeach?.(o) ?? false,
+      cameraHint: (h) => host.cameraHint?.(h),
       markCover: (spots, secs) => {
         run.cover = spots.length > 0 && secs > 0 ? { spots: spots.map((p) => [...p] as Vec3Tuple), until: run.elapsed + secs } : null;
       },

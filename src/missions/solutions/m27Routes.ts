@@ -279,15 +279,24 @@ export const sillToUnit = (): Step[] => [
   retry([when(onEastCoping, [jump({ toward: UNIT_LAND, hold: 0.2, steerAir: true })]), waitUntil('up on the window unit', onWinAc, { timeout: 2 })], onWinAc, { tries: 3 }),
 ];
 
+/** From the sill's middle onto the plank's east end. The first step of `plankBack`. */
+export const toPlankEnd = (): Step[] => [goto([SILL_X0 + 0.02, SILL_Z], { tol: 0.04, timeout: 4, mode: 'sneak' })];
+/**
+ * P7-179: a short step west on the sill after the reveal: the rat turns from the window to the way out (the sill's camera
+ * hint goes live and Denki pushes the plank over). `plankFromEnd` walks on from there (a precise stop 5 cm off the plank's
+ * end at its 2.5 cm lip stalled; the long walk does not).
+ */
+export const turnFromWindow = (until?: (w: World) => boolean): Step[] => [goto([SILL_X0 + 0.09, SILL_Z], { tol: 0.03, timeout: 3, mode: 'sneak', ...(until ? { until } : {}) })];
+/** P7-179: the rest of `plankBack`, from the plank's east end. */
+export const plankFromEnd = (): Step[] => [
+  goto(UNIT_LAND, { tol: 0.05, timeout: 10, mode: 'sneak' }),
+  waitUntil('up on the window unit', onWinAc, { timeout: 2 }),
+];
 /**
  * P6-080: back from the sill over the plank (no jump): a sneak west along its middle line from the sill's middle onto the window
  * unit's top past the plank's foot, where the jump back used to land.
  */
-export const plankBack = (): Step[] => [
-  goto([SILL_X0 + 0.02, SILL_Z], { tol: 0.04, timeout: 4, mode: 'sneak' }),
-  goto(UNIT_LAND, { tol: 0.05, timeout: 10, mode: 'sneak' }),
-  waitUntil('up on the window unit', onWinAc, { timeout: 2 }),
-];
+export const plankBack = (): Step[] => [...toPlankEnd(), ...plankFromEnd()];
 
 /** On the east coping by the window unit (the spike strip's base, 1.0 to 1.06 m), between the slot and the unit. */
 export const onEastCoping = (w: World): boolean => grounded(w) && y(w) > 0.92 && y(w) < 1.1 && x(w) > WIN_AC.x1 - 0.02 && x(w) < ROOF_D.x1 + 0.05;

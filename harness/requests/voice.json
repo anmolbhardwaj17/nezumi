@@ -21863,6 +21863,14 @@
       "direction": "low, slow, at peace",
       "mission": "CH5",
       "updated": "2026-11-20T16:39:39.532Z"
+    },
+    {
+      "id": "vo_M27_197",
+      "speaker": "denki",
+      "text": "Plank's across. Go.",
+      "direction": "whisper-fast, squeaky, from behind the window unit",
+      "mission": "M27",
+      "updated": "2026-11-20T17:05:03.885Z"
     }
   ]
 }

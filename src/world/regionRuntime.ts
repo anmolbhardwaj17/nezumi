@@ -413,6 +413,11 @@ export class RegionRuntime {
    * cutscene shot's aim, the camera stays behind the rat), then lets go (the rig eases back). Null when none runs.
    */
   private crowTeachCam: { id: string; t: number; weight: number } | null = null;
+  /**
+   * P7-179: a mission's local camera hint (`MissionScriptHost.cameraHint`): a yaw the follow camera turns to and holds like look
+   * input, over the region's own guide, until the script clears it (M27's sill: the way out over the plank). Null when none.
+   */
+  private camHint: { yaw: number } | null = null;
   /** P4-013: the region's pedestrians (`actors/crowd`), or null without a physics world. */
   private crowd: CrowdSystem | null = null;
   /** P4-013: the tail meter of the man Haru tails; it outlives a region change while he is handed over to the next one. */
@@ -1791,7 +1796,11 @@ export class RegionRuntime {
       // A cutscene's look at (P2-032) wins over the objective glance (P7-226: it is a held look, not a glance).
       lookAt: () => this.lookOverride,
       objective: () => this.lookObjective ?? this.objectiveSource?.() ?? null,
-      ...(built.cameraGuide ? { cameraGuide: (f: Vec3Tuple, facing: number) => built.cameraGuide?.(f, facing) ?? null } : {}),
+      // P7-179: a mission's camera hint wins over the region's guide.
+      cameraGuide: (f: Vec3Tuple, facing: number) => {
+        if (this.camHint) return { yaw: this.camHint.yaw, hold: true as const };
+        return built.cameraGuide?.(f, facing) ?? null;
+      },
       // P4-029: the kitten on young Tetsu's trail stays in the follow camera's view.
       cameraFollower: () => this.kitten?.cameraTarget() ?? null,
       // P7-294: a counting man looking up near the rat: the camera may turn a little to show him (never against look input).
@@ -2306,6 +2315,11 @@ export class RegionRuntime {
    * `hold` s longer, every other crow waits `calm` s, and the camera looks up at it (`weight` of the way). False
    * when it cannot (no such crow locking, another crow diving).
    */
+  /** P7-179: sets or clears the mission's camera hint (`camHint`). */
+  cameraHint(h: { yaw: number } | null): void {
+    this.camHint = h ? { yaw: h.yaw } : null;
+  }
+
   crowTeach(o: { id: string; hold: number; calm: number; weight?: number }): boolean {
     if (!this.crows?.teach(o.id, o.hold, o.calm)) return false;
     this.crowTeachCam = { id: o.id, t: 0, weight: Math.min(1, Math.max(0, o.weight ?? 0.8)) };
@@ -3904,6 +3918,7 @@ export class RegionRuntime {
     this.crowKnock = null;
     if (this.crowTeachCam) this.player?.rig.setShot(null);
     this.crowTeachCam = null;
+    this.camHint = null;
     this.crowd?.dispose();
     this.crowd = null;
     // P4-013: a tail meter outlives the region only while its man is handed over to the next one.
@@ -7057,6 +7072,11 @@ export class RegionRuntime {
       }
       this.player.rig.snap(typeof a['yaw'] === 'number' ? a['yaw'] : this.player.rig.yaw, typeof a['pitch'] === 'number' ? a['pitch'] : this.player.rig.pitch);
       return this.cameraInfo();
+    }
+    // P7-179: set or clear the mission camera hint by hand (`{yaw}`, or no yaw to clear); returns the hint now.
+    if (cmd === 'cameraHint') {
+      this.cameraHint(typeof a['yaw'] === 'number' ? { yaw: a['yaw'] } : null);
+      return this.camHint;
     }
     if (cmd === 'cameraShot' && this.player) {
       // Cutscene hook: `{pivotOffset, lookAt, weight, distance}` or `{clear: true}`.

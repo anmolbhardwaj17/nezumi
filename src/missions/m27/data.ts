@@ -75,6 +75,10 @@ export const EV = {
   rearUpHint: 'rear_up_hint',
   /** Mori at his door (his bark "Shiro, oide."). */
   moriAtDoor: 'mori_at_door',
+  /** P7-179: the plank from the window unit lands on the sill's edge (Denki pushed it over: "Plank's across. Go."). */
+  plankAcross: 'plank_across',
+  /** P7-179: Denki starts pushing the plank over (Haru turned to the way out, or `PLANK_SLIDE.wait` s passed). */
+  plankPush: 'plank_push',
   /** At the window the white cat jumps into Mori's arms; Mori says his name. */
   shiroJumps: 'shiro_jumps',
   /** The reveal played: Haru reports to Ginko over the radio. */
@@ -193,6 +197,32 @@ export const LEAVE_STEP = {
 export function leaveGoal(feet: Vec3Tuple): (typeof LEAVE_STEP)['plank'] | null {
   return feet[1] > 0.9 && feet[0] > WIN_AC.x1 - 0.05 ? LEAVE_STEP.plank : null;
 }
+
+/**
+ * P7-179: the plank's arrival (it popped in behind Haru before). It waits back over the window unit (Denki behind it) until
+ * Haru steps from the window toward the way out (into `sillCamZone`, the camera turning to it) or `wait` s into the leave step, then `delay` s
+ * later slides `dist` m down its own line to its place in `time` s, easing out, `lift` m higher at the start (0: on its own
+ * line it already rides 4 cm over the unit at the start; any lift raised its east end into the face of a rat at the sill's
+ * edge as it came, and its battens pass under the plank inside the unit's top either way, out of sight). Its collider is in place from the start (a rat stepping off the sill early never falls through it).
+ */
+export const PLANK_SLIDE = { wait: 2.5, delay: 0.3, time: 0.5, dist: 0.9, lift: 0 } as const;
+/** The slide's progress (0 to 1, eased out) `t` s after the push starts. */
+export function plankSlide(t: number): number {
+  const k = Math.min(1, Math.max(0, (t - PLANK_SLIDE.delay) / PLANK_SLIDE.time));
+  return 1 - (1 - k) ** 3;
+}
+/**
+ * P7-179: the leave step's camera hint east of the window unit (the sill and the plank over the slot): the view turns to look
+ * back toward the unit and holds there (`MissionScriptHost.cameraHint`). On the sill the window pane is 0.2 m behind the rat,
+ * so the camera must sit beside and over it: north west (-0.8 rad) frames the rat, the plank running up the frame and its
+ * foot's ring on the unit (closer to west, -1.0 to -pi/2, the camera rises almost over the rat and the unit leaves the frame).
+ * Only on the sill's outer part and the plank (`sillCamZone`): at the reveal's spot in the sill's middle, facing the window, the
+ * follow camera stays behind the rat (there the hint's camera, on the pane side, sat right over its head). Not gated by the
+ * rat's facing: a facing gate flipped the camera as the rat turned and the camera relative stick walked it in circles.
+ */
+export const SILL_CAM = { yaw: -0.8 } as const;
+/** East of the window unit, up at the sill and plank's height, west of the reveal's spot (`SILL_AT`, x 38.12): the hint's zone. */
+export const sillCamZone = (feet: Vec3Tuple): boolean => feet[1] > 0.9 && feet[0] > WIN_AC.x1 + 0.05 && feet[0] < SILL_X0 + 0.11;
 
 /** Haru out over the canyon on the first outdoor unit (the canyon objective, Mori's spawn). */
 export const onFirstUnit = (p: Vec3Tuple): boolean => p[0] > OUT_AC[0].x0 - 0.05 && p[0] < OUT_AC[0].x1 + 0.4 && p[2] > OUT_AC_Z.z0 - 0.02 && Math.abs(p[1] - OUT_AC_Z.top) < 0.08;

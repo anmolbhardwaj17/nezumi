@@ -4,7 +4,7 @@ import type { ActorSpawn } from '../../actors/ai/spawn';
 import type { GuardAct } from '../../actors/ai/guard';
 import type { MissionScriptHost, MissionShiroOp } from '../runtime/def';
 import { scriptHostDefaults } from '../runtime/testHost';
-import { ATTENTION, EV, JUMP_AT, KEEP, LEAVE_STEP, M27, MORI_ALLEY, MORI_HOME_ID, MORI_ID, MORI_STREET, MORI_WAIT, NEVER_RED, SHIRO_ARMS_AT, SILL_AT } from './data';
+import { ATTENTION, EV, JUMP_AT, KEEP, LEAVE_STEP, M27, PLANK_SLIDE, plankSlide, SILL_CAM, MORI_ALLEY, MORI_HOME_ID, MORI_ID, MORI_STREET, MORI_WAIT, NEVER_RED, SHIRO_ARMS_AT, SILL_AT } from './data';
 import { attentionStep, composeFinale, createM27Script, FINALE_ID } from './script';
 import m27Dialogue from '../../data/dialogue/M27.json';
 
@@ -36,6 +36,7 @@ function setup(opts: { current?: string; done?: string[]; kept?: string[]; fresh
     colliders: [] as string[],
     marker: null as Vec3Tuple | null,
     hint: null as string | null,
+    camHints: [] as Array<{ yaw: number } | null>,
   };
   const host: MissionScriptHost = {
     ...scriptHostDefaults(),
@@ -87,6 +88,7 @@ function setup(opts: { current?: string; done?: string[]; kept?: string[]; fresh
     },
     setMarker: (p) => void (st.marker = p),
     setHint: (t) => void (st.hint = t ?? null),
+    cameraHint: (h) => void st.camHints.push(h),
   };
   const script = createM27Script(host);
   const step = (sec = 1 / 60): void => {
@@ -214,6 +216,63 @@ describe('M27 director (P4-031)', () => {
     st.feet = [...AT_VENT];
     step(0.1);
     expect(st.completed).toContain(M27.leave);
+  });
+
+  it("P7-179: the plank slides in (not a pop) once Haru steps toward the way out, lands with Denki's line; the sill's camera hint", () => {
+    expect(plankSlide(0)).toBe(0);
+    expect(plankSlide(PLANK_SLIDE.delay)).toBe(0);
+    expect(plankSlide(PLANK_SLIDE.delay + PLANK_SLIDE.time / 2)).toBeGreaterThan(0.5);
+    expect(plankSlide(PLANK_SLIDE.delay + PLANK_SLIDE.time)).toBe(1);
+    for (let t = 0; t < 1; t += 0.05) expect(plankSlide(t + 0.05)).toBeGreaterThanOrEqual(plankSlide(t));
+    // From the reveal (seen this run) into the leave step.
+    const { st, step, raised, start } = setup({ current: M27.reveal, done: [M27.alley, M27.ladder, M27.roofs, M27.canyon, M27.tail, M27.window], region: 'rooftops', feet: ON_SILL });
+    step(0.1);
+    st.done.push(M27.reveal);
+    start(M27.leave);
+    step(0.1);
+    // The collider is there at once; at the reveal's spot no hint (the follow camera behind a rat facing the window) and no push.
+    expect(st.colliders).toEqual(['m27_plank']);
+    expect(st.camHints).toEqual([]);
+    step(1);
+    expect(raised(EV.plankPush)).toHaveLength(0);
+    // A step west toward the plank: the hint turns the camera to the way out and Denki pushes; the line waits for the slide.
+    st.feet = [38.05, 1.12, SILL_AT[2]];
+    step(0.05);
+    expect(st.camHints).toEqual([{ ...SILL_CAM }]);
+    expect(raised(EV.plankPush)).toHaveLength(1);
+    expect(raised(EV.plankAcross)).toHaveLength(0);
+    step(PLANK_SLIDE.delay + PLANK_SLIDE.time);
+    expect(raised(EV.plankAcross)).toHaveLength(1);
+    step(1);
+    expect(raised(EV.plankAcross)).toHaveLength(1);
+    const lines = (m27Dialogue as { dialogues: Record<string, { lines: Array<{ id: string; speaker: string; text: string; trigger: string }> }> }).dialogues['M27_plank']?.lines ?? [];
+    expect(lines.map((l) => [l.speaker, l.text, l.trigger])).toEqual([['denki', "Plank's across. Go.", `event:${EV.plankAcross}`]]);
+    // Up on the window unit: the hint is cleared (the follow camera again), once.
+    st.feet = [36.4, 1.18, 13.05];
+    step(0.1);
+    expect(st.camHints).toEqual([{ ...SILL_CAM }, null]);
+  });
+
+  it('P7-179: a Haru who never turns round still gets the plank, after the wait', () => {
+    const { st, step, raised, start } = setup({ current: M27.reveal, done: [M27.alley, M27.ladder, M27.roofs, M27.canyon, M27.tail, M27.window], region: 'rooftops', feet: ON_SILL });
+    step(0.1);
+    st.done.push(M27.reveal);
+    start(M27.leave);
+    step(PLANK_SLIDE.wait - 0.2);
+    expect(raised(EV.plankPush)).toHaveLength(0);
+    step(0.4 + PLANK_SLIDE.delay + PLANK_SLIDE.time);
+    expect(raised(EV.plankPush)).toHaveLength(1);
+    expect(raised(EV.plankAcross)).toHaveLength(1);
+  });
+
+  it('P7-179: a restart at cp_window (on the sill facing the way out) has the hint at once until the rat moves off its spot', () => {
+    const { st, step, raised } = setup({ current: M27.leave, done: [M27.alley, M27.ladder, M27.roofs, M27.canyon, M27.tail, M27.window, M27.reveal], region: 'rooftops', feet: ON_SILL });
+    step(0.1);
+    expect(st.camHints).toEqual([{ ...SILL_CAM }]);
+    expect(raised(EV.plankPush)).toHaveLength(1);
+    st.feet = [ON_SILL[0] + 0.06, ON_SILL[1], ON_SILL[2]];
+    step(0.1);
+    expect(st.camHints).toEqual([{ ...SILL_CAM }, null]);
   });
 
   it('Denki at the vent: the firecracker in the pouch and his talk; the end marks the optional when the meter never went red', () => {

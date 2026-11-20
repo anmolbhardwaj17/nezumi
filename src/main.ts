@@ -520,6 +520,7 @@ async function boot(): Promise<void> {
       rivalCarry: (id, carry) => regions.rivalCarry(id, carry),
       holdRival: (id, sec) => regions.holdRival(id, sec),
       crowTeach: (o) => regions.crowTeach(o),
+      cameraHint: (h) => regions.cameraHint(h),
       pupCounts: () => regions.pupCounts(),
       prisonerCounts: () => regions.prisonerCounts(),
       runPrisoner: (id, path, speed, endYaw) => regions.runPrisoner(id, path, speed, endYaw),

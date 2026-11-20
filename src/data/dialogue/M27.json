@@ -16,6 +16,7 @@
     "M27_arrive": "beat:3",
     "M27_reveal": "event:shiro_jumps",
     "M27_ginko_radio": "event:report_ginko",
+    "M27_plank": "event:plank_across",
     "M27_shiro_ears": "event:shiro_ears",
     "M27_vent": "event:denki_vent",
     "M27_end": "end",
@@ -341,6 +342,20 @@
         }
       ]
     },
+    "M27_plank": {
+      "lines": [
+        {
+          "id": "M27_197",
+          "speaker": "denki",
+          "text": "Plank's across. Go.",
+          "emotion": "excited",
+          "trigger": "event:plank_across",
+          "voice": "vo_M27_197",
+          "note": "whisper-fast, squeaky, from behind the window unit",
+          "offscreen": "unseen"
+        }
+      ]
+    },
     "M27_shiro_ears": {
       "lines": [
         {
@@ -628,6 +643,7 @@
     "rear_up_hint": "Haru reaches the first parapet",
     "shiro_jumps": "at the window Shiro jumps into Mori's arms (Mori says the name first)",
     "report_ginko": "the reveal has played and Haru reports (radio)",
+    "plank_across": "the leave step starts: Denki pushes a plank over the slot from behind the window unit and it lands on the sill's edge (P7-179)",
     "shiro_ears": "Shiro's ears turn toward Haru while he leaves",
     "denki_vent": "Haru reaches the vent after leaving the window: Denki hands over the firecracker (pouch slot item firecracker, 1 per mission)",
     "mori_at_door": "Mori reaches his door and calls the cat (bark)",

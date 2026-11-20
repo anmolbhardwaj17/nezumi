@@ -3123,3 +3123,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-20 22:08 [P7-168] start (attempt 1): Post game Tetsu talk line in the den
 - 2026-11-20 22:23 [P7-164] done: M46_120 to M46_140 reworded: cages stand forward between the stacks (z 31.2 to 33.4, stern 28.2), not aft. M46.json and voice.json updated; vo_M46_120/130/140 flagged as redo with the new text. Self-check: JSON parses, triggers.mjs M46 OK, typecheck, tests and verify --quick OK, 0 em dashes.
 - 2026-11-20 22:23 [P7-168] done: New CH5_den_tetsu_post (CH5_170 to CH5_190, Tetsu at peace after M50) plays before the Made Rat line via one DEN_CHAPTER_LINES row (chapter 5, after M50). chapter5Flow tests cover before and after M50; vo_CH5_170/180/190 registered. Self-check: typecheck, tests (src/hub 140) and verify --quick OK, 0 em dashes.
+- 2026-11-20 22:23 [P7-179] start (attempt 1): M27 plank: a story beat, texture and the sill camera
+- 2026-11-20 23:32 [P7-387] added: M27: wood scrape sfx on the plank's slide so a player facing the window hears the push

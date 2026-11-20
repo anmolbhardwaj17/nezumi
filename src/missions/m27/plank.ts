@@ -1,18 +1,33 @@
 import * as THREE from 'three';
 import type { BoxColliderDesc } from '../../physics/colliders';
 import { WIN_AC } from '../../world/regions/rooftops/eastLayout';
-import { SILL_PLANK } from './data';
+import { SurfaceKit, tileBoxUVs, tileOf } from '../../world/prefabs/geom';
+import { PLANK_SLIDE, SILL_PLANK } from './data';
 
 /**
  * M27's plank back from Mori's sill (P6-080): two weathered slats side by side with a rope band near each end, lying from the
  * window unit's sun board over the slot to the sill's outer edge (`SILL_PLANK`). One tilted box collider (wood underfoot).
- * Plain standard materials (no texture: the script builds it at run time, outside the region's bake).
+ * P7-179: the slats are old boards (`tex_wood_old` with its shared wood fibre detail, one board of the texture per slat, each
+ * slat its own stretch and shade), and the plank slides into place (`slide`, `PLANK_SLIDE`). Built at run time by the script,
+ * outside the region's bake.
  */
 export interface SillPlankKit {
   object: THREE.Object3D;
   colliders(): BoxColliderDesc[];
+  /** P7-179: the slide's progress, 0 (up over the window unit, `PLANK_SLIDE.dist` m back along its line) to 1 (in place). */
+  slide(k: number): void;
   dispose(): void;
 }
+
+/**
+ * P7-179: each slat's board of `tex_wood_old` (V range of the texture, one board about 0.11 of a tile tall, so a 10.6 cm slat
+ * shows one board and its edge seams, not a seam down its middle), its stretch along U, and its tint (two old boards, one a
+ * shade greyer).
+ */
+const SLATS = [
+  { side: -1, v0: 0.575, u0: 0.13, tint: 0xd6bc9a },
+  { side: 1, v0: 0.46, u0: 0.61, tint: 0xbca88e },
+] as const;
 
 /** The plank's tilt about z (radians, negative: it runs down to the east) and its length along that tilt. */
 const P = SILL_PLANK;
@@ -31,6 +46,7 @@ export function plankColliders(): BoxColliderDesc[] {
 export function createSillPlank(): SillPlankKit {
   const geos: THREE.BufferGeometry[] = [];
   const mats: THREE.Material[] = [];
+  const kit = new SurfaceKit();
   const geo = <T extends THREE.BufferGeometry>(g: T): T => (geos.push(g), g);
   const mat = (color: number, roughness = 0.92): THREE.MeshStandardMaterial => {
     const m = new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
@@ -44,13 +60,17 @@ export function createSillPlank(): SillPlankKit {
   frame.position.set(...CENTRE);
   frame.rotation.z = SLOPE;
   group.add(frame);
-  // Two slats with a hairline gap, one a shade darker (old boards, not one new plank).
+  // Two slats with a hairline gap, two old boards (not one new plank): the texture's boards run along U, the slat's length.
   const gap = 0.008;
   const slatW = P.half - gap / 2;
-  const slatGeo = geo(new THREE.BoxGeometry(LEN, P.t, slatW));
-  for (const [side, color] of [[-1, 0x5c4636], [1, 0x503d2f]] as const) {
-    const slat = new THREE.Mesh(slatGeo, mat(color));
-    slat.position.z = side * (gap / 2 + slatW / 2);
+  const tile = tileOf('tex_wood_old');
+  for (const s of SLATS) {
+    const g = geo(tileBoxUVs(new THREE.BoxGeometry(LEN, P.t, slatW), LEN, P.t, slatW, tile));
+    const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + s.u0, uv.getY(i) + s.v0);
+    uv.needsUpdate = true;
+    const slat = new THREE.Mesh(g, kit.surface({ texture: 'tex_wood_old', tint: s.tint, wet: false }));
+    slat.position.z = s.side * (gap / 2 + slatW / 2);
     slat.castShadow = true;
     slat.receiveShadow = true;
     frame.add(slat);
@@ -72,12 +92,19 @@ export function createSillPlank(): SillPlankKit {
     r.position.set(x, 0, 0);
     frame.add(r);
   }
+  const dir = new THREE.Vector3(Math.cos(SLOPE), Math.sin(SLOPE), 0);
+  const slide = (k: number): void => {
+    const back = (1 - Math.min(1, Math.max(0, k))) * PLANK_SLIDE.dist;
+    frame.position.set(CENTRE[0] - dir.x * back, CENTRE[1] - dir.y * back + PLANK_SLIDE.lift * (back / PLANK_SLIDE.dist), CENTRE[2]);
+  };
   return {
     object: group,
     colliders: plankColliders,
+    slide,
     dispose: () => {
       for (const g of geos) g.dispose();
       for (const m of mats) m.dispose();
+      kit.dispose();
     },
   };
 }

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T16:53:00.449Z",
+  "updated": "2026-11-20T18:02:38.346Z",
   "phases": [
     {
       "id": "P0",
@@ -19100,11 +19100,12 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-11-10T07:30:05.013Z",
-      "order": 90
+      "order": 90,
+      "started": "2026-11-20T16:53:18.177Z"
     },
     {
       "id": "P7-180",
@@ -23778,7 +23779,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Also consolidate knowledge/verify-scripts-and-harness-tooling.md (about 13 KB after P7-339)."
+        "Also consolidate knowledge/verify-scripts-and-harness-tooling.md (about 13 KB after P7-339).",
+        "Also player-movement-and-camera.md is 12.36 KB after P7-179."
       ],
       "created": "2026-11-19T20:58:38.383Z"
     },
@@ -24150,6 +24152,23 @@
         "From P7-170 verifier: slicker wetness hardly visible at play distance; rope on the model's left vs the portrait's right; rope loops slightly thick in the bust; dock_worker at 24,434 of 25k triangles."
       ],
       "created": "2026-11-20T16:26:54.904Z"
+    },
+    {
+      "id": "P7-387",
+      "phase": "P7",
+      "title": "M27: wood scrape sfx on the plank's slide so a player facing the window hears the push",
+      "desc": "",
+      "accept": [
+        "sfx plays once on the slide (probe); M27 ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-20T18:02:38.345Z"
     }
   ]
 }

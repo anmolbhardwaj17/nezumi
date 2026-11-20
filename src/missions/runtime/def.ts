@@ -485,6 +485,14 @@ export interface MissionScriptHost {
    */
   crowTeach?(o: CrowTeach): boolean;
   /**
+   * P7-179: a local camera hint: the follow camera turns to look along `yaw` (rad, the view's heading: 0 looks +z, -pi/2 looks
+   * -x) and holds it like look input (no ledge overlook stop or side swing turns it away; look input still wins for a while),
+   * over the region's own guide. The script sets it where it applies and clears it with null (M27's sill: the way out).
+   * Gate it by place, not by the rat's facing: a facing gate flips the camera as the rat turns, and a camera relative stick
+   * then walks the rat in circles. Optional so script tests need none.
+   */
+  cameraHint?(h: { yaw: number } | null): void;
+  /**
    * P7-178: the HUD marks these spots (world points on the floor) with a small "Cover" tag for `secs` s of the run (M22's
    * taught dive: where to hide from a crow). An empty list or 0 s takes them down. Optional so script tests need none.
    */

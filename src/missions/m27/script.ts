@@ -36,6 +36,8 @@ import {
   onSill,
   onWindowUnit,
   PED_NEAR,
+  PLANK_SLIDE,
+  plankSlide,
   queueBeat,
   ROOFTOPS_ID,
   SHIRO_ARMS_AT,
@@ -44,6 +46,8 @@ import {
   SHIRO_BOWL_AT,
   SHIRO_BOWL_YAW,
   SILL_AT,
+  SILL_CAM,
+  sillCamZone,
 } from './data';
 import { outroFor } from '../outro';
 
@@ -86,6 +90,7 @@ export const M27_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = 
   M27_arrive: [M27.window],
   M27_reveal: [M27.reveal],
   M27_ginko_radio: [M27.reveal],
+  M27_plank: [M27.leave],
   M27_shiro_ears: [M27.leave],
   M27_vent: [M27.denki],
   M27_end: [M27.end],
@@ -104,7 +109,7 @@ export const M27_INSTRUCTIONS: Readonly<Record<string, readonly string[]>> = {
 };
 
 /** Reaction lines that play even when their beat is about to end (they are about now). */
-const REACTIONS = new Set(['M27_050', 'M27_060', 'M27_065', 'M27_070', 'M27_075', 'M27_120', 'M27_125', 'M27_140', 'M27_150', 'M27_155', 'M27_160', 'M27_200', 'M27_210', 'M27_240', 'M27_245']);
+const REACTIONS = new Set(['M27_050', 'M27_060', 'M27_065', 'M27_070', 'M27_075', 'M27_120', 'M27_125', 'M27_140', 'M27_150', 'M27_155', 'M27_160', 'M27_197', 'M27_200', 'M27_210', 'M27_240', 'M27_245']);
 
 /** The last line of the reveal, of Ginko's radio and of Denki's hand over (their talks end on these). */
 const REVEAL_LAST = 'M27_160';
@@ -113,6 +118,8 @@ const DENKI_LAST = 'M27_228';
 /** Longest wait (s) for a talk's last line before the script goes on anyway (a line the queue dropped). */
 const TALK_CAP = { reveal: 16, radio: 20, denki: 60 } as const;
 
+/** P7-179: a restart's rat moved this far (m) from where it stood: the sill hint follows its place again (`sillCamZone`). */
+const RESTART_STILL = 0.05;
 /** Lines at most this often (s): the meter's warnings, Ginko's "He saw you", Mori's look back bark. */
 const METER_GAP = 12;
 const DETECTED_GAP = 15;
@@ -200,6 +207,20 @@ export function createM27Script(host: MissionScriptHost): MissionScript {
   /** P6-080: the plank back from the sill (laid once the reveal is over, this load), and the leave step's marker now. */
   let plankLaid = false;
   let leaveShown: ReturnType<typeof leaveGoal> | undefined;
+  /** P7-179: the plank's slide (its kit and when it was laid) while it runs, and the camera hint on now. */
+  let plankSliding: { kit: ReturnType<typeof createSillPlank>; laid: number; at: number | null } | null = null;
+  let camHint = false;
+  /**
+   * P7-179: this run saw the reveal (else the leave step came with a restart at cp_window: the rat stands at the reveal's spot
+   * facing the way out, and keeps the hint until it moves `RESTART_STILL` m from `restartAt`).
+   */
+  let sawReveal = false;
+  let restartAt: Vec3Tuple | null = null;
+  const setCamHint = (on: boolean): void => {
+    if (on === camHint) return;
+    camHint = on;
+    host.cameraHint?.(on ? { yaw: SILL_CAM.yaw } : null);
+  };
 
   const fire = (trigger: string, beat: number): void => {
     for (const id of triggers[trigger] ?? []) {
@@ -240,6 +261,10 @@ export function createM27Script(host: MissionScriptHost): MissionScript {
     denkiAt = null;
     plankLaid = false;
     leaveShown = undefined;
+    plankSliding = null;
+    sawReveal = false;
+    restartAt = null;
+    setCamHint(false);
     host.setMarker(null);
   };
 
@@ -248,9 +273,28 @@ export function createM27Script(host: MissionScriptHost): MissionScript {
     if (plankLaid) return;
     plankLaid = true;
     const kit = createSillPlank();
+    // P7-179: it slides in from over the window unit (Denki pushes it), its collider in place at once.
+    kit.slide(0);
+    plankSliding = { kit, laid: host.elapsed(), at: null };
     removers.push(host.addObject(kit.object));
     removers.push(host.addColliders?.(kit.colliders(), 'm27_plank') ?? (() => undefined));
     removers.push(() => kit.dispose());
+  };
+  /** P7-179: the plank's slide; on landing Denki's "Plank's across. Go." (unseen, behind the unit). */
+  const stepPlank = (): void => {
+    if (!plankSliding) return;
+    const now = host.elapsed();
+    // Denki pushes once Haru steps toward the way out (the sill's camera hint on: he sees it come), or after `wait` s.
+    if (plankSliding.at === null) {
+      if (cur !== M27.leave || (!camHint && now - plankSliding.laid < PLANK_SLIDE.wait)) return;
+      plankSliding.at = now;
+      host.emit(EV.plankPush);
+    }
+    const t = now - plankSliding.at;
+    plankSliding.kit.slide(plankSlide(t));
+    if (t < PLANK_SLIDE.delay + PLANK_SLIDE.time) return;
+    plankSliding = null;
+    once(EV.plankAcross, undefined, queueBeat(M27.leave));
   };
 
   const spawnMori = (spec: typeof MORI_ALLEY): void => {
@@ -483,7 +527,14 @@ export function createM27Script(host: MissionScriptHost): MissionScript {
       }
       if (radioAt !== null && ((shown.has(RADIO_LAST) && !queue.busy && now - lastLineAt > 0.6) || now - radioAt > TALK_CAP.radio)) host.complete(M27.reveal);
     }
+    if (cur === M27.reveal) sawReveal = true;
+    if (done(M27.reveal) && !plankLaid && !sawReveal && cur === M27.leave) restartAt = [...feet];
     if (done(M27.reveal)) layPlank();
+    stepPlank();
+    // P7-179: on the sill's outer part and the plank in the leave step the camera looks back toward the window unit (the way
+    // out), not along the wall; after a restart at cp_window also at the reveal's spot until the rat moves.
+    if (restartAt && flat(feet, restartAt) > RESTART_STILL) restartAt = null;
+    setCamHint(cur === M27.leave && (sillCamZone(feet) || restartAt !== null));
     // Leaving: the cat's attention from the window.
     if (cur === M27.leave) {
       // P6-080: east of the window unit the marker and hint point at the plank's foot on the unit; on it, the vent again.

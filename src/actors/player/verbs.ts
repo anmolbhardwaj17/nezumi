@@ -1,6 +1,7 @@
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { FoleyEnv } from './foley';
 import type { BossFrameIn } from './bossCam';
+import type { CameraGuideAt } from './cameraRig';
 import type { BalanceLine } from '../../systems/balance';
 import type { Climbable, ClimbPole } from '../../systems/climb';
 import type { Gnawable } from '../../systems/gnaw';
@@ -79,7 +80,7 @@ export interface VerbContext {
    * P2-076: a camera yaw to turn toward here (a connector's pipe: along the pipe the way the rat faces), or null. In a tight
    * space auto follow is off, so without it the camera stayed looking down the pipe's first leg after a bend.
    */
-  cameraGuide?: (feet: Vec3Tuple, facing: number) => number | { yaw: number; arm: number; pitch: number } | null;
+  cameraGuide?: (feet: Vec3Tuple, facing: number) => CameraGuideAt;
   /**
    * P7-294: a watcher the camera may turn a little to show, the first moments of his scan (M11's bagman looking up), or null:
    * his eyes. Only when he is off screen and the player does not own the view (`CameraRig` `attend`).

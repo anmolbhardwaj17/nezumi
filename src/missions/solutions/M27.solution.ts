@@ -3,7 +3,7 @@ import type { Solution, Step, World } from '../../debug/autopilot/types';
 import { OUT_AC } from '../../world/regions/rooftops/eastLayout';
 import { M27, MORI_ID } from '../m27/data';
 import { basketToStairTop, ladderToLaundry, lineToNest, nestToCable } from './m22Routes';
-import { alongLines, antennaToPlank, bendToWindowUnit, cableToRoofC, C_PIPES_END, copingToUnit, jumpToSill, ladderUp, ontoLaundryLine, overPlank, plankBack, toLadder, toRunUp, unitToVent, upToCoping } from './m27Routes';
+import { alongLines, antennaToPlank, bendToWindowUnit, cableToRoofC, C_PIPES_END, copingToUnit, jumpToSill, ladderUp, ontoLaundryLine, overPlank, plankFromEnd, toLadder, turnFromWindow, toRunUp, unitToVent, upToCoping } from './m27Routes';
 import { CONNECTOR_WAIT } from './M02.solution';
 import { outroStills } from './talkStills';
 
@@ -54,6 +54,9 @@ const follow = (to: P, until?: (w: World) => boolean): Step => goto(to, { tol: 0
  * verify takes each objective's and checkpoint's still up to 8 s of mission clock late: the bot stands still about 9 s after
  * the ones whose next move changes the framing (P4-029).
  */
+/** P7-179: Denki has started pushing the plank over (`plank_push`). */
+const plankPushed = (w: World): boolean => w.events().some((e) => e.type === 'mission:event' && (e.data as { type?: string } | undefined)?.type === 'plank_push');
+
 export const M27_SOLUTION: Solution = {
   steps: [
     // Beat 1: below the arcade's back step, Ginko's opening; Mori walks down the alley to the street end (P4-066).
@@ -127,7 +130,17 @@ export const M27_SOLUTION: Solution = {
     waitUntil('the radio talk over', done(M27.reveal), { timeout: 45 }),
 
     // Beat 4: leave before the cat notices (the window checkpoint's still lands on the way), Denki at the vent.
-    ...plankBack(),
+    // P7-179: Haru turns from the window to the way out (the camera hint turns the view back toward the window unit) as the
+    // plank slides in from over the unit: a still half way, then Denki's "Plank's across. Go." as it lands and a still of the
+    // sill's view back toward the unit.
+    ...turnFromWindow(plankPushed),
+    waitUntil('the plank pushed', plankPushed, { timeout: 3 }),
+    wait(0.4),
+    shot('m27_beat4_plank_arrives'),
+    waitUntil('the plank across', (w) => w.events().some((e) => e.type === 'mission:event' && (e.data as { type?: string } | undefined)?.type === 'plank_across'), { timeout: 3 }),
+    wait(0.8),
+    shot('m27_beat4_sill'),
+    ...plankFromEnd(),
     wait(1.0),
     shot('m27_beat4_unit'),
     ...unitToVent(),

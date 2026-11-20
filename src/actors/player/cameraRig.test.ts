@@ -987,6 +987,33 @@ describe('ledge overlook on a shelf against a wall (P2-163)', () => {
     expect(lookIntoWall(true).closest).toBeGreaterThan(1.45);
   });
 
+  // P7-179: a mission's held camera hint (M27's sill: look back toward the way out) on a ledge with a wall behind: the guided
+  // yaw holds like look input (no overlook yaw stop, no side swing), even with the stick pushed; a plain guide is stopped.
+  const guideIntoWall = (hold: boolean): { end: number; inside: boolean } => {
+    const w = kitchen();
+    const rig = new CameraRig(w, 0);
+    rig.snap(Math.PI / 2, CAMERA.pitch.default);
+    const feet = { x: -1.05, y: 1.2, z: -1.93 };
+    let inside = false;
+    let s = rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+    for (let i = 0; i < 240; i++) {
+      rig.moveYaw(0, i > 120 ? 0.5 : 0);
+      s = rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0, guide: 0.3, ...(hold ? { guideHold: true } : {}) });
+      if (w.sphereTouchesWorld(s.position, 0.02)) inside = true;
+    }
+    return { end: rig.camYaw, inside };
+  };
+
+  it('P7-179: a held guide turns the camera round toward the wall and holds it there, never inside', () => {
+    const r = guideIntoWall(true);
+    expect(Math.abs(r.end - 0.3)).toBeLessThan(0.05);
+    expect(r.inside).toBe(false);
+  });
+
+  it('P7-179 negative control: a plain guide there is stopped at the side by the overlook', () => {
+    expect(Math.abs(guideIntoWall(false).end)).toBeGreaterThan(1.0);
+  });
+
   it('P7-231: after look input a still rat with its back to a wall keeps the camera where the player put it; the stick hands it back', () => {
     const w = kitchen();
     const rig = new CameraRig(w, 0);

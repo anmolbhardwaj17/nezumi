@@ -412,6 +412,12 @@ export const CAMERA = {
   tau: { orbit: 0.045, distOut: 0.18, liftUp: 0.08, liftDown: 0.3, fov: 0.2, shot: 0.25, subtitle: 0.22 },
 } as const;
 
+/**
+ * What a camera guide gives (`PlayerCtx.cameraGuide`): a yaw (P2-076), a yaw with an arm and an orbit pitch (P5-083), or a
+ * held yaw (P7-179, `CameraFrameInput.guideHold`: a mission's local camera hint), or null for none.
+ */
+export type CameraGuideAt = number | { yaw: number; arm: number; pitch: number; close?: number; rate?: number } | { yaw: number; hold: true } | null;
+
 /** A cutscene framing: shifts the pivot, optionally aims the view at a world point, and can override the distance. */
 export interface CameraShot {
   /** Added to the pivot (meters, world space). */
@@ -494,6 +500,12 @@ export interface CameraFrameInput {
   guide?: number | null;
   /** P5-083: with `guide`, the arm (at least, m) and orbit pitch (rad) the region wants while it guides (`CAMERA.guide.tau`). */
   guideFrame?: { arm: number; pitch: number; close?: number; rate?: number } | null;
+  /**
+   * P7-179: with `guide`, the guided yaw is held as if the player had turned the camera there (`CAMERA.wallPull` (1)): no
+   * ledge overlook yaw stop and no side swings turn it away, and the player owned wall pull, tip out and view cap apply. A
+   * mission's local camera hint on a ledge with a wall behind (M27's sill: the way out over the plank).
+   */
+  guideHold?: boolean;
   /**
    * P2-076 attempt 2: the rat is in a tube (`CAMERA.tube`). Attempt 3: with the pipe's `heading` (the direction along it the
    * camera looks) and the `rail` point behind the rat (x, z), the camera rides the rail.
@@ -778,6 +790,12 @@ export class CameraRig {
   private stickMag = 0;
   /** P7-231: the player looked since the move stick was last pushed: the yaw is theirs (`CAMERA.wallPull` (1)). */
   private lookOwn = false;
+  /** P7-179: a held guide turns the yaw this step (`CameraFrameInput.guideHold`): the yaw counts as player owned. */
+  private guideHeld = false;
+  /** P7-231 and P7-179: the yaw is the player's, or a held guide's. */
+  private get owned(): boolean {
+    return this.lookOwn || this.guideHeld;
+  }
   /** P7-294: the attend nudge turned the yaw last step (rad), and it is turning toward a watcher now (`CAMERA.attend`). */
   private attendTurn = 0;
   private attending = false;
@@ -1005,6 +1023,7 @@ export class CameraRig {
     this.swingTo = null;
     this.swingBack = false;
     this.lookOwn = false;
+    this.guideHeld = false;
     this.faceLift = 0;
     this.squeezeTo = null;
     if (yaw !== undefined) this.yaw = wrapAngle(yaw);
@@ -1067,6 +1086,7 @@ export class CameraRig {
     this.swingTo = null;
     this.swingBack = false;
     this.lookOwn = false;
+    this.guideHeld = false;
     this.pullOn = false;
     this.pullS = 0;
     this.tipS = 0;
@@ -1739,6 +1759,7 @@ export class CameraRig {
     // P5-029: in a boss fight the boss framing owns the orbit (the valve camera's guide is for the arena without the fight).
     const bossOn = !!input.boss && !bossCamDebug.off && !!m && hide < 0.02 && (input.squeeze ?? 0) < 0.05 && !this.shot && (input.rear ?? 0) < 0.5;
     const guided = !tube && input.guide !== undefined && input.guide !== null && this.sinceLook > CAMERA.guide.afterLook && !this.shot && !bossOn;
+    this.guideHeld = guided && input.guideHold === true;
     if (guided) {
       const diff = wrapAngle((input.guide as number) - this.yaw);
       this.yaw = wrapAngle(this.yaw + Math.sign(diff) * Math.min(Math.abs(diff), (input.guideFrame?.rate ?? CAMERA.guide.rate) * step));
@@ -1758,7 +1779,7 @@ export class CameraRig {
     // (look input included) stops at the side, `out` rad toward the front where that arm is clear, else straight at the side.
     // P2-168: eased at `yawRate` as the limit moves with a turning rat; look input into the wall is undone at once.
     // P7-231: never while the player owns the yaw (look input since the stick was last pushed): look always wins.
-    if (this.overOn && input.facing !== undefined && !this.shot && (wallCamDebug.old || !this.lookOwn)) {
+    if (this.overOn && input.facing !== undefined && !this.shot && (wallCamDebug.old || !this.owned)) {
       const O = CAMERA.overlook;
       const diff = wrapAngle(this.overlookYaw(this.yaw, input.feet, input.facing) - this.yaw);
       const d = Math.min(Math.abs(diff), Math.max(this.lookYaw, Math.min(O.yawRate * step, Math.abs(diff) * (1 - Math.exp(-step / O.yawTau)))) + (step > 0 ? 0 : Math.abs(diff)));
@@ -2502,7 +2523,7 @@ export class CameraRig {
         this.swingBack = false;
       }
       // P7-231: none of the swings below turn a yaw the player owns (look input since the stick was last pushed).
-      const own = !wallCamDebug.old && this.lookOwn;
+      const own = !wallCamDebug.old && this.owned;
       const side = !own && (this.overOn || (this.backOn && still));
       const prefer = side && f !== undefined ? [[f + H + o, f - H - o], [f + H, f - H]].map((g) => g.map(wrapAngle)) : null;
       // P4-076: a still rat with its back to a wall (not the ledge overlook) may also get the views from behind its side, along
@@ -2721,7 +2742,7 @@ export class CameraRig {
     // below); its weight is judged on this step's elevation and the lens opens with it.
     {
       const T = CAMERA.tipOut;
-      const on = !wallCamDebug.old && !tipOutDebug.off && pullAllowed && this.lookOwn && input.facing !== undefined;
+      const on = !wallCamDebug.old && !tipOutDebug.off && pullAllowed && this.owned && input.facing !== undefined;
       const x = Math.min(1, Math.max(0, (elevation - T.from) / (T.full - T.from)));
       // Only toward room: a wall close ahead of the rat along the view (the 45 cm nook between the den's corner and the
       // shrine dais) would fill a tipped frame with an unlit wall face, so the weight fades out as the free run there
@@ -3015,7 +3036,7 @@ export class CameraRig {
         // P7-231: a camera the player turned into a wall (high over a rat in a corner) is never held at the cap with the rat
         // sinking off the bottom: the view tips down past the cap just as far as the feet ring needs to stay inside the
         // anchoring limit. Without look input the cap holds while the back to a wall swing takes the camera to the side.
-        if (!wallCamDebug.old && this.lookOwn && input.facing !== undefined && hide < 0.02 && sq < 0.05) {
+        if (!wallCamDebug.old && this.owned && input.facing !== undefined && hide < 0.02 && sq < 0.05) {
           const a = CAMERA.anchor;
           const th = Math.tan((this.fov * Math.PI) / 360);
           this.anchorQ.copy(s.quaternion).invert();
@@ -3531,7 +3552,7 @@ export class CameraRig {
     if (step <= 0) return;
     // P5-029: none in a boss fight (the boss plan picks a yaw whose arm is clear).
     // P7-231: nor while the player owns the yaw (CAMERA.wallPull (1)).
-    if (this.shot || hide > 0.02 || sq > 0.05 || this.rearS > 0.5 || (this.dropOn && !m?.supported) || follow === 'off' || this.follow.lookIdle < W.idle || this.bossS > 0.5 || (!wallCamDebug.old && this.lookOwn)) {
+    if (this.shot || hide > 0.02 || sq > 0.05 || this.rearS > 0.5 || (this.dropOn && !m?.supported) || follow === 'off' || this.follow.lookIdle < W.idle || this.bossS > 0.5 || (!wallCamDebug.old && this.owned)) {
       this.swingTo = null;
       this.swingBack = false;
       return;

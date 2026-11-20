@@ -5,8 +5,8 @@
 //        on the hall side and standing in it did nothing). The rat is put in the middle of the ring, standing still: the ambush
 //        must start and step 1 must complete there (within the ambush lines' 12 s cap). Shot ring_m20_staff.
 //   m27  M27 from cp_window (on Mori's sill after the reveal, the leave step current). The plank lies from the window unit to the
-//        sill; the marker is on its foot on the unit. Shot ring_m27_sill: the player's own camera at rat height on the sill,
-//        facing the way back, the plank in view. Then by input only (move and sneak, never jump): along the plank onto the
+//        sill; the marker is on its foot on the unit. Shot ring_m27_sill: the player's own camera on the sill, turned by the
+//        mission's camera hint to look back toward the window unit (P7-179: yaw within 0.2 of -0.8), the plank in view. Then by input only (move and sneak, never jump): along the plank onto the
 //        window unit (never in the air on the way), off its south end onto roof D: the leave step done. Shots
 //        ring_m27_plank (half way along it) and ring_m27_unit.
 // Timing: lockstep, every wait a game condition with a timeout in sim seconds; shots hold the sim.
@@ -89,6 +89,19 @@ try {
     note(`on the sill ${fmt(p0)}, ring ${r ? fmt(r.pos) : 'none'}, hint "${ui().hud && ui().hud.tracker ? ui().hud.tracker.hint : ''}"`);
     // The marker on the plank's foot on the window unit (west of the sill, up at the unit's top).
     if (!r || r.pos[0] > 36.8 || r.pos[0] < 36.2 || Math.abs(r.pos[1] - 1.18) > 0.05) return fail(`the ring is not on the plank's foot: ${r ? fmt(r.pos) : 'none'}`);
+    // P7-179: the sill's camera hint: the view looks back toward the window unit (yaw about -0.8, north west: the plank and its foot's ring in frame),
+    // not along the wall (about 0 or PI); the plank landed with Denki's line.
+    await S.until('the camera turned to the way out', () => Math.abs(D.region('cameraYaw') + 0.8) < 0.2, 3).catch(() => null);
+    const camYaw = D.region('cameraYaw');
+    note(`sill camera yaw ${camYaw.toFixed(3)}`);
+    summary.sillYaw = +camYaw.toFixed(3);
+    if (Math.abs(camYaw + 0.8) > 0.2) return fail(`the sill camera does not face the way out: yaw ${camYaw.toFixed(3)} (want about -0.8)`);
+    if (!raised('plank_across')) return fail('no plank_across (the plank never landed)');
+    await S.shot('ring_m27_sill_line');
+    // Once Denki's line is off screen (the subtitle tilt gone) the view the player has on the sill.
+    await S.until("Denki's line off screen", () => !document.querySelector('.subtitle-box:not([hidden])'), 6).catch(() => null);
+    await S.waitSim(0.6);
+    if (Math.abs(D.region('cameraYaw') + 0.8) > 0.2) return fail(`the sill camera turned away from the way out: yaw ${D.region('cameraYaw').toFixed(3)}`);
     await S.shot('ring_m27_sill');
     let air = null;
     const watch = () => {
