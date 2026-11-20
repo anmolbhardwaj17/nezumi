@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# P7-197: the ship build (npm run build:ship)
+dist-ship/
 .DS_Store
 *.tmp
 # verification output (the dashboard reads it from disk)

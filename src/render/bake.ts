@@ -555,7 +555,9 @@ export function createBakeHook(quality: () => QualityPreset, search: string): Re
   const keepOriginals = new URLSearchParams(search).get('bakeab') === '1';
   // The files are small (about 130 KB a region and time): fetch and inflate them while the page is idle, so a region build
   // does not wait on the network (`loadBakeFile` keeps one promise per file).
-  if (!urlOff && typeof window !== 'undefined') {
+  // P7-197: not in a ship build: there every file crosses the network, so each region loads only its own (the region
+  // manager's background preload of the next region fetches it early); all of them at boot cost the first load 4 MB.
+  if (!__SHIP__ && !urlOff && typeof window !== 'undefined') {
     const prefetch = (): void => {
       for (const url of Object.values(FILES)) void loadBakeFile(url).catch(() => undefined);
     };

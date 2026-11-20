@@ -526,7 +526,9 @@ export function checkProbeFile(root: THREE.Object3D, built: { colliders: Paramet
 /** The build hook (main.ts adds it): loads the region's probe file for its time of day and checks it is fresh. */
 export function createProbeHook(search: string): RegionBuildHook {
   const off = readProbesOff(search);
-  if (!off && typeof window !== 'undefined') {
+  // P7-197: not in a ship build: there every file crosses the network, so each region loads only its own (the region
+  // manager's background preload of the next region fetches it early); all of them at boot cost the first load 4 MB.
+  if (!__SHIP__ && !off && typeof window !== 'undefined') {
     const prefetch = (): void => {
       for (const url of Object.values(FILES)) void loadProbeFile(url).catch(() => undefined);
     };

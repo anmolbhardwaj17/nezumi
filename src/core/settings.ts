@@ -1,4 +1,5 @@
 import { DEFAULT_MOVE_PRESET, isMovePresetName, type MovePresetName } from '../actors/player/movePresets';
+import { probeGpu, weakGpu } from '../render/gpuProbe';
 
 /**
  * Player settings model. Pure data plus a small store that persists to localStorage (always inside try/catch, it can
@@ -238,13 +239,15 @@ export class SettingsStore {
     private readonly storage: Pick<Storage, 'getItem' | 'setItem'> | null = null,
     private readonly osReducedMotion: () => boolean = prefersReducedMotion,
     private readonly touchFirst: () => boolean = coarsePointer,
+    /** P7-197: true when the boot GPU probe says the GPU is weak (src/render/gpuProbe.ts). Asked only on a first run. */
+    private readonly weakGpu: () => boolean = () => false,
   ) {}
 
   /**
    * Reads saved settings; safe to call when storage is missing or throws. P7-263: Reduce motion starts on when the OS asks
    * for reduced motion and no saved file has an answer for it yet (the first run); a saved choice, either way, wins.
    * P7-007: on a phone or tablet (a coarse primary pointer) the first run starts on the Low preset (the mobile profile holds
-   * 30 fps there, Medium does not); a saved preset wins.
+   * 30 fps there, Medium does not); a saved preset wins. P7-197: the same for a weak GPU (the boot probe).
    */
   load(): Settings {
     let saved = false;
@@ -263,7 +266,7 @@ export class SettingsStore {
       this.value = defaultSettings();
     }
     if (!saved && this.osReducedMotion()) this.value.access.reduceMotion = true;
-    if (!savedQuality && this.touchFirst()) this.value.graphics.quality = 'low';
+    if (!savedQuality && (this.touchFirst() || this.weakGpu())) this.value.graphics.quality = 'low';
     return this.get();
   }
 
@@ -364,5 +367,16 @@ function browserStorage(): Storage | null {
   }
 }
 
+/**
+ * P7-197: the first run's GPU probe. Debug and automated pages (verify) keep the fixed defaults so runs repeat, unless the
+ * page asks with `gpuprobe=1`.
+ */
+export function firstRunWeakGpu(): boolean {
+  if (typeof location === 'undefined' || typeof navigator === 'undefined') return false;
+  const q = new URLSearchParams(location.search);
+  if (q.get('gpuprobe') !== '1' && (q.has('debug') || navigator.webdriver === true)) return false;
+  return weakGpu(probeGpu());
+}
+
 /** Shared store for the running game. */
-export const settings = new SettingsStore(browserStorage());
+export const settings = new SettingsStore(browserStorage(), prefersReducedMotion, coarsePointer, firstRunWeakGpu);

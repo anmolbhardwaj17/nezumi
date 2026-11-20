@@ -2,9 +2,11 @@
 import '@fontsource/rajdhani/500.css';
 import '@fontsource/rajdhani/600.css';
 import '@fontsource/rajdhani/700.css';
-import '@fontsource/noto-sans-jp/japanese-500.css';
-import '@fontsource/noto-sans-jp/japanese-700.css';
-import '@fontsource/noto-sans-jp/latin-700.css';
+// P7-197: Noto Sans JP in its unicode-range slices (124 small files per weight), not the one 1 MB Japanese file per weight:
+// the browser fetches only the slices of the glyphs on screen (the title seal, a sign's word). Canvas text waits for its own
+// glyphs (`document.fonts.load(font, text)`: signage draw.ts, inkScreen.ts, cutsceneView.ts), so nothing draws in a fallback.
+import '@fontsource/noto-sans-jp/500.css';
+import '@fontsource/noto-sans-jp/700.css';
 
 /** Resolves once the title fonts are loaded, or after a timeout so boot never hangs on fonts. */
 export async function loadUiFonts(timeoutMs = 4000): Promise<void> {

@@ -237,6 +237,21 @@ describe('P2B-025 camera raindrops setting', () => {
     expect(new SettingsStore(chose, () => false, () => true).load().graphics.quality).toBe('high');
   });
 
+  it('P7-197: a weak GPU starts on Low on the first run; a saved preset wins and the probe is not asked', () => {
+    const mem = (): { getItem: (k: string) => string | null; setItem: (k: string, v: string) => void } => {
+      const data: Record<string, string> = {};
+      return { getItem: (k) => data[k] ?? null, setItem: (k, v) => void (data[k] = v) };
+    };
+    expect(new SettingsStore(mem(), () => false, () => false, () => true).load().graphics.quality).toBe('low');
+    expect(new SettingsStore(mem(), () => false, () => false, () => false).load().graphics.quality).toBe('medium');
+    const chose = mem();
+    new SettingsStore(chose, () => false, () => false, () => true).setQuality('high');
+    let asked = 0;
+    const probe = (): boolean => (asked++, true);
+    expect(new SettingsStore(chose, () => false, () => false, probe).load().graphics.quality).toBe('high');
+    expect(asked).toBe(0);
+  });
+
   it('P7-263: Reduce motion follows the OS preference on the first run only', () => {
     const mem = (): { getItem: (k: string) => string | null; setItem: (k: string, v: string) => void; data: Record<string, string> } => {
       const data: Record<string, string> = {};

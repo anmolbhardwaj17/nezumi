@@ -211,7 +211,8 @@ Notes: `harness/state/knowledge/verify-scripts-and-harness-tooling.md`; stills, 
 - TECH: "npm scripts (must exist after P0)", "Conventions".
 - VERIFY: "Levels", "shoot.mjs behaviour", "Scenario options", "Speed (P2-044)", "Debug API contract (`window.__nezumi`)", "Autopilot rules (anti-cheat for our own bot)", "Perf probes", "Light check (automatic)", "Final gate".
 - Also: `CLAUDE.md` (the loop), `.claude/agents/verifier.md` when changing what the verifier runs.
-- Source: `harness/bin/verify.mjs`, `browser.mjs`, `shoot.mjs`, `lib.mjs`, `task.mjs`, `freshreport.mjs`, `sweep.mjs`, `snapshot.mjs`, `lightcheck.mjs`, `lookproof.mjs`, `pageretry.mjs`, `budgetwait.mjs`, `scenariowatch.mjs`, `hangdiag.mjs`, `waitpredicate.mjs`, `shotretry.mjs`, `cliguard.mjs`, `gallery.mjs`, `dashboard.mjs`, `playcopy.mjs`, `gatecheck.mjs`, `gateretry.mjs`, `propaudit.mjs`, `elevenlabs.mjs`, `elevenlabsLib.mjs`, `audiocheck.mjs`, `listening.mjs`; `harness/verify/scenarios.json`, `quick.json`, `shared_paths.json`, `scripts/`; `src/debug/api.ts`.
+- Ship build (P7-197): `build/shipPlugin.mjs`, `src/web/shipPlan.ts`, `swSource.ts`, `swRegister.ts`, `src/render/gpuProbe.ts`; ARCH rows in "Tooling (outside `src/`)" and "Key art presentation" (the `src/web/` rows).
+- Source: `harness/bin/verify.mjs`, `browser.mjs`, `shoot.mjs`, `lib.mjs`, `task.mjs`, `freshreport.mjs`, `sweep.mjs`, `snapshot.mjs`, `lightcheck.mjs`, `lookproof.mjs`, `pageretry.mjs`, `budgetwait.mjs`, `scenariowatch.mjs`, `hangdiag.mjs`, `waitpredicate.mjs`, `shotretry.mjs`, `cliguard.mjs`, `gallery.mjs`, `dashboard.mjs`, `playcopy.mjs`, `shipcheck.mjs` (ship build smoke, P7-197), `gatecheck.mjs`, `gateretry.mjs`, `propaudit.mjs`, `elevenlabs.mjs`, `elevenlabsLib.mjs`, `audiocheck.mjs`, `listening.mjs`; `harness/verify/scenarios.json`, `quick.json`, `shared_paths.json`, `scripts/`; `src/debug/api.ts`.
 
 ## Assets and ingest
 Notes: `harness/state/knowledge/assets-and-ingest.md`

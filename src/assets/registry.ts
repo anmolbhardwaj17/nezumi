@@ -36,6 +36,16 @@ export interface AssetManifest {
   models?: Record<string, ManifestModel>;
 }
 
+/**
+ * P7-197: a ship build renames the manifest by its content (`assets/manifest-<hash>.json`) and names it in a meta tag of
+ * index.html (src/web/shipPlan.ts MANIFEST_META); the verify and dev builds have no tag and keep `assets/manifest.json`.
+ */
+function manifestPath(): string {
+  const meta = typeof document === 'undefined' ? null : document.querySelector('meta[name="nezumi-asset-manifest"]');
+  const v = meta?.getAttribute('content') ?? '';
+  return /^assets\/[A-Za-z0-9._-]+\.json$/.test(v) ? v : 'assets/manifest.json';
+}
+
 const PLACEHOLDER_SIZE = 128;
 const FALLBACK_HINT: PlaceholderHint = { color: '#1f2533', pattern: 'noise', scale: 1 };
 
@@ -74,7 +84,7 @@ export class AssetRegistry {
   async init(baseUrl = './'): Promise<void> {
     this.baseUrl = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
     try {
-      const res = await fetch(`${this.baseUrl}assets/manifest.json`, { cache: 'no-cache' });
+      const res = await fetch(`${this.baseUrl}${manifestPath()}`, { cache: 'no-cache' });
       if (res.ok) this.setManifest((await res.json()) as Partial<AssetManifest>);
     } catch {
       /* no manifest: placeholders only */

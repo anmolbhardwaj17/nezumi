@@ -123,8 +123,11 @@ import { createTouchControls } from './ui/touch/touchControls';
 import { NO_TOUCH_HUD } from './ui/touch/contextButtons';
 import { createFullscreenOffer } from './ui/touch/fullscreenOffer';
 import { installNoZoom } from './ui/touch/noZoom';
+import { registerServiceWorker } from './web/swRegister';
 
 async function boot(): Promise<void> {
+  // P7-197: the ship build's service worker (repeat visits download no asset bytes); none in verify and dev builds.
+  registerServiceWorker(__SHIP__, import.meta.env.BASE_URL, location.search);
   const gameRoot = document.getElementById('game-root') as HTMLElement;
   const hudRoot = document.getElementById('hud-root') as HTMLElement;
   const uiRoot = document.getElementById('ui-root') as HTMLElement;
@@ -1861,7 +1864,8 @@ async function boot(): Promise<void> {
   // Seeded randomness (P2-093): debug, verify and automated pages keep the fixed seed so every run draws the same numbers;
   // a player's game gets a new stream per boot.
   if (!new URLSearchParams(location.search).has('debug') && navigator.webdriver !== true) seedGameRandom(Date.now() >>> 0);
-  if (new URLSearchParams(location.search).has('debug')) {
+  // P7-197: a ship build (`npm run build:ship`, __SHIP__) has no debug API at all: the whole block folds away at build time.
+  if (!__SHIP__ && new URLSearchParams(location.search).has('debug')) {
     overlay = createInputOverlay(input, inputOverlayWanted(location.search, navigator.webdriver === true));
     // P2-101: `move=<preset>` starts the page on a movement preset (debug only, not saved); the tuning panel opens with F8.
     const urlMove = new URLSearchParams(location.search).get('move');

@@ -1,0 +1,196 @@
+/**
+ * P7-197: the pure rules of the ship build (`npm run build:ship`, build/shipPlugin.mjs): hashed names for the delivered asset
+ * files, the cache rules file, which region or mission each asset belongs to, and the download size report.
+ * No file system here: the plugin does the reading and writing, so these rules are unit tested (shipPlan.test.ts).
+ */
+
+/** Hash part of a file name: 8 base64url characters after a dash, like Vite's own `index-CBRVFA5l.js`. */
+export const HASH_LEN = 8;
+/** A content hashed file under assets/ (Vite's chunks and our renamed public files). The service worker caches these for good. */
+export const HASHED_ASSET_RE = /^assets\/(?:[^?#]+\/)?[^/?#]+-[A-Za-z0-9_-]{8}\.[A-Za-z0-9]+$/;
+
+/** True when a path relative to the site base is a content hashed asset (safe to cache for ever). */
+export const isHashedAsset = (rel: string): boolean => HASHED_ASSET_RE.test(rel);
+
+/** `assets/textures/tex_a.webp` + hash -> `assets/textures/tex_a-<hash>.webp`. */
+export function hashedName(rel: string, hash: string): string {
+  if (hash.length !== HASH_LEN) throw new Error(`hash must be ${HASH_LEN} characters: ${hash}`);
+  const slash = rel.lastIndexOf('/');
+  const dot = rel.lastIndexOf('.');
+  if (dot <= slash) return `${rel}-${hash}`;
+  return `${rel.slice(0, dot)}-${hash}${rel.slice(dot)}`;
+}
+
+/** First 6 bytes of a digest as 8 base64url characters. */
+export function hashFromDigest(digest: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < 6; i++) bin += String.fromCharCode(digest[i] ?? 0);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_');
+}
+
+/** The manifest fields that name a file (registry.ts reads `path` and `normal`). */
+export const MANIFEST_FILE_FIELDS = ['path', 'normal'] as const;
+
+type ManifestSection = Record<string, Record<string, unknown>>;
+export interface ShipManifest {
+  images?: ManifestSection;
+  audio?: ManifestSection;
+  models?: ManifestSection;
+  [k: string]: unknown;
+}
+
+/** Every file the manifest names (relative to the site base), each once. */
+export function manifestFiles(m: ShipManifest): string[] {
+  const out = new Set<string>();
+  for (const sec of [m.images, m.audio, m.models]) {
+    for (const e of Object.values(sec ?? {})) {
+      for (const k of MANIFEST_FILE_FIELDS) {
+        const v = e[k];
+        if (typeof v === 'string' && v) out.add(v);
+      }
+    }
+  }
+  return [...out];
+}
+
+/** A copy of the manifest with every file name swapped through `rename` (unknown names are kept). */
+export function rewriteManifest(m: ShipManifest, rename: ReadonlyMap<string, string>): ShipManifest {
+  const sec = (s: ManifestSection | undefined): ManifestSection | undefined => {
+    if (!s) return s;
+    const o: ManifestSection = {};
+    for (const [id, e] of Object.entries(s)) {
+      const c = { ...e };
+      for (const k of MANIFEST_FILE_FIELDS) {
+        const v = c[k];
+        if (typeof v === 'string' && rename.has(v)) c[k] = rename.get(v);
+      }
+      o[id] = c;
+    }
+    return o;
+  };
+  const out: ShipManifest = { ...m };
+  if (m.images) out.images = sec(m.images);
+  if (m.audio) out.audio = sec(m.audio);
+  if (m.models) out.models = sec(m.models);
+  return out;
+}
+
+/** The meta tag index.html carries in a ship build: the hashed asset manifest's name (registry.ts reads it). */
+export const MANIFEST_META = 'nezumi-asset-manifest';
+
+/**
+ * Cloudflare Pages `_headers` (P7-199 deploys there): hashed files cache for a year, the page and the service worker are
+ * checked every visit so a new build is seen at once and a stale worker never pins an old one.
+ */
+export function headersFile(): string {
+  return [
+    '/*',
+    '  X-Content-Type-Options: nosniff',
+    '  Referrer-Policy: strict-origin-when-cross-origin',
+    '/',
+    '  Cache-Control: no-cache',
+    '/index.html',
+    '  Cache-Control: no-cache',
+    '/sw.js',
+    '  Cache-Control: no-cache',
+    '/assets/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+  ].join('\n');
+}
+
+// ---- size report ---------------------------------------------------------------------------------------------------------
+
+/** Labels of request `used_by` entries that mean the title, its menus and the loading screens. */
+const MENU_TAGS = new Set(['title', 'index.html', 'loading', 'menu']);
+
+export interface BucketContext {
+  /** Story region ids (harness/data/regions.json). */
+  regions: ReadonlySet<string>;
+  /** Mission id -> its region ids (harness/data/missions.json). */
+  missionRegions: ReadonlyMap<string, readonly string[]>;
+}
+
+/**
+ * Where an asset's bytes are counted: `region:<id>` for a region it is placed in, `mission:<Mxx>` for a mission's own files
+ * (voices, cutscene art), `menu` for the title and loading screens, `core` for files any scene may play (the rat, the HUD).
+ * Voice ids carry their mission (`vo_M01_003`). Requests name their users in `used_by`.
+ */
+export function assetBuckets(id: string, usedBy: readonly string[] | undefined, ctx: BucketContext): string[] {
+  const out = new Set<string>();
+  const vo = /^vo_(M\d\d)_/.exec(id);
+  if (vo?.[1]) out.add(`mission:${vo[1]}`);
+  for (const raw of usedBy ?? []) {
+    const u = raw.trim();
+    if (ctx.regions.has(u)) out.add(`region:${u}`);
+    else if (/^M\d\d$/.test(u)) out.add(ctx.missionRegions.has(u) ? `mission:${u}` : 'core');
+    else if (/^conn_/.test(u)) out.add('region:connectors');
+    else if (MENU_TAGS.has(u) && !/_test_/.test(id)) out.add('menu');
+  }
+  if (id === 'keyart_title') out.add('menu');
+  if (out.size === 0) out.add('core');
+  return [...out];
+}
+
+export interface SizeRow {
+  name: string;
+  js: number;
+  bake: number;
+  images: number;
+  audio: number;
+}
+export const rowTotal = (r: SizeRow): number => r.js + r.bake + r.images + r.audio;
+
+export interface SizeReport {
+  /** The page itself: entry JS, CSS, index.html, the page head files and the asset manifest. */
+  boot: SizeRow;
+  menu: SizeRow;
+  core: SizeRow;
+  regions: SizeRow[];
+  missions: SizeRow[];
+  /** Fonts load by need (a Japanese face only when Japanese text shows). */
+  fontsBytes: number;
+  /** Every file in the output. */
+  totalBytes: number;
+  totalFiles: number;
+  /** Boot + menu + den: the title and the den hub (what `harness/bin/shipcheck.mjs` visit 1 measures over the wire). */
+  firstLoadBytes: number;
+}
+
+/** The printed table (MB). Missions fold into one row per chapter of ten to keep it short. */
+export function formatSizeReport(r: SizeReport): string {
+  const head = `${'part'.padEnd(18)}${'js'.padStart(7)}${'bake'.padStart(7)}${'images'.padStart(7)}${'audio'.padStart(7)}${'total'.padStart(7)}`;
+  const fmt = (row: SizeRow): string => {
+    const cells = [row.js, row.bake, row.images, row.audio, rowTotal(row)].map((b) => (b / 1_000_000).toFixed(1).padStart(7)).join('');
+    return `${row.name.padEnd(18)}${cells}`;
+  };
+  const chapters = new Map<string, SizeRow>();
+  for (const m of r.missions) {
+    const n = Number(m.name.slice(1));
+    const key = `missions ch${Math.min(5, Math.max(1, Math.ceil(n / 10)))}`;
+    const c = chapters.get(key) ?? {
+      name: key,
+      js: 0,
+      bake: 0,
+      images: 0,
+      audio: 0,
+    };
+    c.js += m.js;
+    c.bake += m.bake;
+    c.images += m.images;
+    c.audio += m.audio;
+    chapters.set(key, c);
+  }
+  return [
+    'Download size per region (MB; a region row is everything that region places, shared files counted in each)',
+    head,
+    fmt(r.boot),
+    fmt(r.menu),
+    fmt(r.core),
+    ...r.regions.map(fmt),
+    ...[...chapters.values()].map(fmt),
+    `fonts (by need)   ${(r.fontsBytes / 1_000_000).toFixed(1).padStart(7)}`,
+    `all files         ${(r.totalBytes / 1_000_000).toFixed(1).padStart(7)}  (${r.totalFiles} files)`,
+    `FIRST LOAD estimate (boot + menu + den; files, before compression): ${(r.firstLoadBytes / 1_000_000).toFixed(1)} MB`,
+  ].join('\n');
+}
