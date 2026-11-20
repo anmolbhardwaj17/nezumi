@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T10:13:08.264Z",
+  "updated": "2026-11-20T10:43:04.727Z",
   "phases": [
     {
       "id": "P0",
@@ -23971,11 +23971,15 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-20T09:57:54.803Z",
-      "started": "2026-11-20T10:13:08.263Z"
+      "started": "2026-11-20T10:13:08.263Z",
+      "done": "2026-11-20T10:43:04.711Z",
+      "summary": "Every heard-rain reading dropped by exactly 0.60 across 67bb4b33 (intended P7-355 RAIN_TRIM; P7-195 buses do not move them). Floors x0.6 with comments: koban_look windows and door 0.15 to 0.09; rooftops_look open roof 0.3 to 0.18, canopy and tank 0.2 to 0.12; kujo_look_storm roof 0.3 to 0.18 (was also failing on HEAD), skylight 0.1 to 0.06. A missing layer still fails. flakecheck 3/3 each (builder and verifier), quick OK. Verifier PASS on 8fc9454f.",
+      "verified": "Verifier PASS snapshot 8fc9454f",
+      "commit": "8fc9454f"
     },
     {
       "id": "P7-380",
