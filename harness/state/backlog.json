@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T13:52:11.883Z",
+  "updated": "2026-11-20T14:08:40.341Z",
   "phases": [
     {
       "id": "P0",
@@ -23961,7 +23961,9 @@
       "kind": "tooling",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P7-381 verifier: quality_live_rain takes its first-Low geometry read before the region's transient geometry settles (lab sheds about 11 in the first 8 s); read the baseline after a settle so Low-again is a tight compare."
+      ],
       "created": "2026-11-20T09:16:15.865Z"
     },
     {
@@ -24020,13 +24022,17 @@
       "agent": "builder",
       "priority": 4,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Flake noted (low usage rule, not a task): gonzo_cam failed once in quick with 'page/browser has been closed' while another project's quick run shared the Mac; passed on --only rerun."
       ],
       "created": "2026-11-20T11:23:28.301Z",
-      "started": "2026-11-20T13:17:10.417Z"
+      "started": "2026-11-20T13:17:10.417Z",
+      "done": "2026-11-20T14:08:40.322Z",
+      "summary": "BuiltRegion.onQuality from RegionRuntime.setQuality: Kurosawa ParapetSpray built on High and freed on Low; kujo_facility and facility_lab sprinkler streaks and the kujo dock rain column built once at High count and drawn by preset. quality_live_rain Low>High>Low: kurosawa spray false/true/false, kujo streaks 544/3366/544, lab 555/3360/555, textures back to start. Lab geometry drop 243 to 233 is post-load settling, not the switch (control run without a switch shows the same). quality_live_switch, preset_grade ok; verifier's own quick OK 44 scenarios (gonzo_cam flake from a shared machine passed). Verifier PASS on 1968c4c9.",
+      "verified": "Verifier PASS snapshot 1968c4c9",
+      "commit": "1968c4c9"
     },
     {
       "id": "P7-382",
