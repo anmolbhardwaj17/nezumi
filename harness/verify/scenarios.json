@@ -4068,6 +4068,23 @@
    "_note": "P7-195: the ship mix. Master RMS -24 to -14 dBFS and peak under -1 dBFS in six views (den hub, M09 street in heavy rain, M02 kitchen with the cook, M40 drains flood, FIGHTLAB fight, CH1_end cutscene with voiced lines), every bus quoted; the music and ambience buses drop 6 dB or more under a dialogue and are back within 1.5 s; each slider at 0 puts its bus under -60 dBFS; P7-162: no storm_drains loop plays after the region is left."
   },
   {
+   "name": "audio_quit_loops",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "script": "harness/verify/scripts/audio_quit_loops.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P7-380: quit to title from the storm drains flood (M40 phase 3, the flood rush loop on): no sfx loop and no ambience loop plays under the title, the mixer has no region, the flood rush logs its loop:stop. Quotes the loops before and after."
+  },
+  {
    "name": "audio_reverb",
    "lockstep": true,
    "quality": "medium",

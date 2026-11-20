@@ -60,8 +60,8 @@ export interface SoundLike {
 export interface AudioDeps {
   /** URL of a delivered file, or null when there is none yet (then sfx blip and a voice line chatters). */
   urlFor: (id: string) => string | null;
-  /** Creates a sound for a URL. Default: Howler, loaded on first use. */
-  createSound?: (url: string, opts: { loop: boolean; volume: number }) => Promise<SoundLike | null>;
+  /** Creates a sound for a URL that plays into mix bus `opts.bus` (P7-380). Default: Howler for the voice bus, buffers (`fileSound.ts`) for the rest. */
+  createSound?: (url: string, opts: { loop: boolean; volume: number; bus: MixBus }) => Promise<SoundLike | null>;
   /** Audio context for blips. Default: a lazily created AudioContext once the user has interacted with the page. */
   context?: () => AudioContext | null;
   /** Sim seconds, for the probe's one-shots and log (P2B-011). Default: wall seconds. */
@@ -128,6 +128,7 @@ const AWAY_FADE_OUT = 0.2;
 const AWAY_FADE_IN = 0.15;
 
 import { VoiceCache } from './voiceCache';
+import { createFileSound } from './fileSound';
 
 /** P7-357: a voice that is stopped fades out over this long (s), so a cut never clicks. */
 export const VOICE_STOP_FADE = 0.06;
@@ -338,10 +339,21 @@ export class AudioBus {
     this.ambience.setConditions(time, weather, low);
   }
 
-  /** P2B-012: quit to title: every ambience loop stops. */
+  /**
+   * P2B-012: quit to title: every ambience loop stops. P7-380: and every sfx loop a region or a mission started (the drains'
+   * flood rush): quitting does not leave the region, so nothing else would stop them.
+   */
   stopAmbience(): void {
     this.ambience.stopAll();
     this.ambienceShots.setRegion(null, []);
+    this.stopAllLoops();
+  }
+
+  /** P7-380: every `sfx:play` loop stops (the same path as a loop `stop`: logged, its occlusion released). Returns the ids. */
+  stopAllLoops(): string[] {
+    const ids = [...this.loops.keys()];
+    for (const id of ids) this.stopLoop(id);
+    return ids;
   }
 
   /**
@@ -369,7 +381,7 @@ export class AudioBus {
     const url = this.deps.urlFor(p.id);
     if (url) {
       this.stats.files++;
-      void this.sound(url, false, heard).then((snd) => {
+      void this.sound(url, false, heard, 'ambience').then((snd) => {
         if (!snd) return;
         snd.volume(heard);
         snd.play();
@@ -672,7 +684,7 @@ export class AudioBus {
       this.foleyFile(id, url, gain * occ.gain, { cutoff: occ.cutoff, send, rate, ...(opts.surface ? { surface: opts.surface } : {}) });
     } else if (url) {
       this.stats.files++;
-      void this.sound(url, false, gain).then((s) => {
+      void this.sound(url, false, gain, this.channelOf(id)).then((s) => {
         if (!s) return;
         s.volume(gain * occ.gain);
         s.rate?.(rate);
@@ -925,7 +937,7 @@ export class AudioBus {
           snd?.volume(h);
         },
       };
-      void this.sound(url, true, gain).then((s) => {
+      void this.sound(url, true, gain, channel).then((s) => {
         snd = s;
         if (!s) return;
         if (stopped) return s.stop();
@@ -1333,21 +1345,30 @@ export class AudioBus {
     return this.musicPlayer.retimePiece(id, index);
   }
 
-  private sound(url: string, loop: boolean, volume: number): Promise<SoundLike | null> {
-    const key = `${url}|${loop}`;
+  private sound(url: string, loop: boolean, volume: number, bus: MixBus): Promise<SoundLike | null> {
+    const key = `${url}|${loop}|${bus}`;
     let p = this.cache.get(key);
     if (!p) {
-      p = this.makeSound(url, loop, volume);
+      p = this.makeSound(url, loop, volume, bus);
       this.cache.set(key, p);
     }
     return p;
   }
 
-  /** Makes the sound of a file (Howler by default); null on any failure. */
-  private makeSound(url: string, loop: boolean, volume: number): Promise<SoundLike | null> {
-    // P7-195: Howler's one master gain plays into the voice bus (the only delivered files are voice lines).
-    const route = this.master && !this.deps.context ? { ctx: this.master.ctx, input: this.output(this.master.ctx, 'voice'), send: this.reverb.input(this.master.ctx) } : undefined;
-    return (this.deps.createSound ? this.deps.createSound(url, { loop, volume }) : defaultCreateSound(url, { loop, volume }, route)).catch(() => null);
+  /**
+   * Makes the sound of a file for mix bus `bus`; null on any failure. P7-380: Howler has one master gain, so it plays the voice
+   * lines (into the voice bus); every other file (sfx, ambience) is decoded and played by `fileSound.ts` into its own bus.
+   */
+  private makeSound(url: string, loop: boolean, volume: number, bus: MixBus = 'voice'): Promise<SoundLike | null> {
+    if (this.deps.createSound) return this.deps.createSound(url, { loop, volume, bus }).catch(() => null);
+    const fileCtx = bus !== 'voice' ? this.getContext() : null;
+    if (fileCtx && typeof fileCtx.createBufferSource === 'function') {
+      return createFileSound(fileCtx, url, { loop, volume }, { input: this.output(fileCtx, bus), send: this.reverb.input(fileCtx), sendGain: 0.25, decode: this.deps.decode ?? decodeFile }).catch(() => null);
+    }
+    // P7-195: Howler's one master gain plays into the voice bus.
+    const live = this.master && !this.deps.context ? this.master.ctx : null;
+    const route = live ? { ctx: live, input: this.output(live, 'voice'), send: this.reverb.input(live) } : undefined;
+    return defaultCreateSound(url, { loop, volume }, route).catch(() => null);
   }
 
   /**
