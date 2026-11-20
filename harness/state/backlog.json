@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T09:57:54.848Z",
+  "updated": "2026-11-20T10:12:52.765Z",
   "phases": [
     {
       "id": "P0",
@@ -17946,14 +17946,18 @@
       "agent": "builder",
       "priority": 4,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Planner P7 batch: done in the same builder run as P7-195 (audio mix)."
       ],
       "created": "2026-11-06T07:45:24.804Z",
       "order": 300,
-      "started": "2026-11-20T09:16:38.559Z"
+      "started": "2026-11-20T09:16:38.559Z",
+      "done": "2026-11-20T10:12:52.749Z",
+      "summary": "Storm drains flood rush loop stop moved from dispose to onLeave: audio_mix shows 1 loop:stop and no loop left in combat_lab. Sleepers read zones with noiseMasking so a source-only zone masks only noises made inside it (new sleeper test fails on old code). Verifier PASS on 9ba8d9bc, M40 ok.",
+      "verified": "Verifier PASS snapshot 9ba8d9bc",
+      "commit": "9ba8d9bc"
     },
     {
       "id": "P6-054",
@@ -19615,12 +19619,16 @@
       "agent": "builder",
       "priority": 4,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-10T20:46:17.902Z",
       "order": 310,
-      "started": "2026-11-20T09:16:38.603Z"
+      "started": "2026-11-20T09:16:38.603Z",
+      "done": "2026-11-20T10:12:52.687Z",
+      "summary": "Mix buses (src/audio/mixBus.ts, BUS_TRIM music 5, sfx 6, voice 1.8, chatter 1.8, ambience 3.5, reverb 4; rain trim 0.6 kept): game about 10 to 15 dB louder (views -32..-35 to -17..-22 dBFS). audio_mix 6 views: master RMS -16.9 to -21.5, peak -2.4 to -6.3. Dialogue ducks music 8 dB and ambience 9 dB, back in 0.6 and 1.2 s; barks and hub lines duck too. Each slider at 0 gives -120 dBFS. Footsteps over rain 1.4 to 6.1 dB. Page hide/show (P7-352) still works. Verifier PASS on 9ba8d9bc: audio scenarios ok, M40 and M02 ok, quick fresh ok. Gains in decisions.md for Anmol to retune by ear.",
+      "verified": "Verifier PASS snapshot 9ba8d9bc",
+      "commit": "9ba8d9bc"
     },
     {
       "id": "P7-196",
