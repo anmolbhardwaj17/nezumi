@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T16:38:34.387Z",
+  "updated": "2026-11-20T16:53:00.449Z",
   "phases": [
     {
       "id": "P0",
@@ -18113,12 +18113,15 @@
       "agent": "content-writer",
       "priority": 4,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-06T23:05:14.841Z",
       "order": 70,
-      "started": "2026-11-20T16:38:34.330Z"
+      "started": "2026-11-20T16:38:34.330Z",
+      "done": "2026-11-20T16:53:00.371Z",
+      "summary": "M46_120 to M46_140 reworded: cages stand forward between the stacks (z 31.2 to 33.4, stern 28.2), not aft. M46.json and voice.json updated; vo_M46_120/130/140 flagged as redo with the new text. Self-check: JSON parses, triggers.mjs M46 OK, typecheck, tests and verify --quick OK, 0 em dashes.",
+      "commit": "baae3491"
     },
     {
       "id": "P6-059",
@@ -18784,12 +18787,15 @@
       "agent": "content-writer",
       "priority": 4,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-10T03:26:36.451Z",
       "order": 80,
-      "started": "2026-11-20T16:38:34.387Z"
+      "started": "2026-11-20T16:38:34.387Z",
+      "done": "2026-11-20T16:53:00.432Z",
+      "summary": "New CH5_den_tetsu_post (CH5_170 to CH5_190, Tetsu at peace after M50) plays before the Made Rat line via one DEN_CHAPTER_LINES row (chapter 5, after M50). chapter5Flow tests cover before and after M50; vo_CH5_170/180/190 registered. Self-check: typecheck, tests (src/hub 140) and verify --quick OK, 0 em dashes.",
+      "commit": "baae3491"
     },
     {
       "id": "P7-169",
