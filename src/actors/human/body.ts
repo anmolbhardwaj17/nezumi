@@ -360,6 +360,9 @@ export interface BodyOpts {
   shirtDetail?: number;
   trouserShade?: Shade;
   trouserDetail?: number;
+  /** P7-170: a wet or rubber sheen 0..1 on the shirt and sleeves, and on the trousers (`PartOpts.sheen`). */
+  shirtSheen?: number;
+  trouserSheen?: number;
 }
 
 const LEG_ROWS: Profile = [
@@ -414,7 +417,7 @@ export function body(P: HumanParts, o: BodyOpts): BodyOut {
     // back when a seated man bent his spine.
     torsoChain,
     undefined,
-    { crease: cloth, shade: o.trouserShade, detail: o.trouserDetail },
+    { crease: cloth, shade: o.trouserShade, detail: o.trouserDetail, sheen: o.trouserSheen },
   );
   for (const side of ['L', 'R'] as const) {
     const s = side === 'L' ? 1 : -1;
@@ -433,7 +436,7 @@ export function body(P: HumanParts, o: BodyOpts): BodyOut {
       const knee = Math.exp(-(((y - 0.47) / 0.04) ** 2));
       return { y, rx, rz, cx, cz: 0.006 * knee * (ls < 1 ? 1 : 0.5) };
     });
-    P.add(tg, o.trouser, loft(legLevels, { n: 18, step: 0.05, domeTop: 0.02, capBottom: true, domeN: 3 }), legChain(side), undefined, { crease: cloth, shade: o.trouserShade, detail: o.trouserDetail });
+    P.add(tg, o.trouser, loft(legLevels, { n: 18, step: 0.05, domeTop: 0.02, capBottom: true, domeN: 3 }), legChain(side), undefined, { crease: cloth, shade: o.trouserShade, detail: o.trouserDetail, sheen: o.trouserSheen });
     // Ankle between the hem and the shoe.
     if (o.ankle !== false) P.add('matte', o.sock ?? o.skin, loft([{ y: o.hemY + 0.02, rx: 0.036, rz: 0.04, cx }, { y: 0.1, rx: 0.035, rz: 0.041, cx }, { y: 0.075, rx: 0.036, rz: 0.044, cx }], { n: 14, domeBottom: 0.01 }), legChain(side), undefined, { detail: 0.3 });
     // Arm: sleeve first, then skin below the sleeve.
@@ -443,7 +446,7 @@ export function body(P: HumanParts, o: BodyOpts): BodyOut {
     const armLv = (ys: readonly number[], k: number): LoftLevel[] => ys.map((y) => shoulderLevel(b, s, y, k));
     const sleeveEnd = Math.max(o.sleeveEnd, 0.88);
     const sleeveYs = [...SHOULDER_TOP_YS, ...ARM_YS].filter((y) => y > sleeveEnd + 0.012);
-    P.add(sg === 'gloss' ? 'gloss' : 'matte', sleeve, loft(armLv([...sleeveYs, sleeveEnd], loose), { n: 16, step: 0.05, domeTop: 0.014, domeN: 3, capBottom: o.sleeveEnd > 0.88, domeBottom: o.sleeveEnd > 0.88 ? 0 : 0.01 }), armChain(side), undefined, { crease: cloth, shade: o.shirtShade, detail: o.shirtDetail });
+    P.add(sg === 'gloss' ? 'gloss' : 'matte', sleeve, loft(armLv([...sleeveYs, sleeveEnd], loose), { n: 16, step: 0.05, domeTop: 0.014, domeN: 3, capBottom: o.sleeveEnd > 0.88, domeBottom: o.sleeveEnd > 0.88 ? 0 : 0.01 }), armChain(side), undefined, { crease: cloth, shade: o.shirtShade, detail: o.shirtDetail, sheen: o.shirtSheen });
     if (o.sleeveEnd > 0.88) {
       const skinYs = ARM_YS.filter((y) => y < o.sleeveEnd);
       P.add('matte', o.skin, loft(armLv([o.sleeveEnd + 0.012, ...skinYs], 1), { n: 16, step: 0.05, domeBottom: 0.012, domeN: 3 }), armChain(side), undefined, { detail: 0.3 });
@@ -455,7 +458,7 @@ export function body(P: HumanParts, o: BodyOpts): BodyOut {
     const [rx, rz] = T(y);
     return { y, rx, rz };
   });
-  P.add(sg, o.shirt, loft(tl, { n: 26, step: 0, domeTop: 0.028, domeN: 3, capBottom: true }), torsoChain, undefined, { crease: cloth, shade: o.shirtShade, detail: o.shirtDetail });
+  P.add(sg, o.shirt, loft(tl, { n: 26, step: 0, domeTop: 0.028, domeN: 3, capBottom: true }), torsoChain, undefined, { crease: cloth, shade: o.shirtShade, detail: o.shirtDetail, sheen: o.shirtSheen });
   head(P, o.skin, { ...hs, neck: hs.neck * b.neck });
   return { torso: T, build: b, head: hs };
 }

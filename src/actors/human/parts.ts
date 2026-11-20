@@ -23,12 +23,31 @@ export interface HumanPart {
   shade?: Shade;
   /** Cloth that wrinkles at the elbow, knee or hip: the vertex gets a crease strength for the fragment shader. */
   crease: boolean;
+  /** P7-170: a wet or rubbery sheen 0..1 (the slicker, the waders, rubber gloves): lowers the roughness in the shader, see `packDetail`. */
+  sheen?: number;
 }
 
 export interface PartOpts {
   detail?: number;
   shade?: Shade;
   crease?: boolean;
+  sheen?: number;
+}
+
+/**
+ * P7-170: the per part `detail.x` vertex value. Without a sheen it is the grain strength itself (0 to 2). With one, it is
+ * `-(steps * 4 + detail)`, `steps` the sheen in tenths (1 to 10): the cloth shader reads a negative value back with `unpackDetail`
+ * (same formula in GLSL). Wet cloth keeps its body in one matte material, so no extra draw call.
+ */
+export function packDetail(detail: number, sheen = 0): number {
+  const steps = Math.round(Math.min(1, Math.max(0, sheen)) * 10);
+  return steps > 0 ? -(steps * 4 + Math.min(3.99, Math.max(0, detail))) : detail;
+}
+
+export function unpackDetail(x: number): { detail: number; sheen: number } {
+  if (x >= 0) return { detail: x, sheen: 0 };
+  const steps = Math.floor(-x / 4 + 1e-4);
+  return { detail: -x - steps * 4, sheen: steps / 10 };
 }
 
 /** Build wide changes applied when the arrays are finished: a forward stoop of the upper body and a bowed head. */
@@ -598,7 +617,7 @@ export class HumanParts {
 
   add(group: PartGroup, color: number, geo: THREE.BufferGeometry, bind: Bind, tag?: 'shoe', opts: PartOpts = {}): this {
     if (geo.getAttribute('normal') === undefined) geo.computeVertexNormals();
-    this.parts.push({ group, geo, color: new THREE.Color(color), bind, tag, detail: opts.detail ?? (group === 'matte' ? 1 : 0), shade: opts.shade, crease: opts.crease ?? false });
+    this.parts.push({ group, geo, color: new THREE.Color(color), bind, tag, detail: opts.detail ?? (group === 'matte' ? 1 : 0), shade: opts.shade, crease: opts.crease ?? false, sheen: opts.sheen });
     return this;
   }
 
@@ -646,7 +665,7 @@ export class HumanParts {
           color[o * 3] = tmpCol.r;
           color[o * 3 + 1] = tmpCol.g;
           color[o * 3 + 2] = tmpCol.b;
-          detail[o * 2] = p.detail;
+          detail[o * 2] = packDetail(p.detail, p.sheen);
           detail[o * 2 + 1] = aux.crease;
           rest[o * 3] = tmpP.x;
           rest[o * 3 + 1] = tmpP.y;

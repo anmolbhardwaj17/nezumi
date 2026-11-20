@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BODY, type HumanVariant, type HumanVariantId } from './params';
 import { type FinishOpts, type FinishedHuman, HumanParts, bend, type LoftLevel, type PartGroup, type V3, type Shade, ballGeo, boxGeo, cylBetween, cylGeo, domeRing, loft, pchip, ringLoft, roundRectRing, tubeGeo } from './parts';
 import { WAND, addHeldItem, bodyLamp } from './items';
@@ -166,7 +167,7 @@ function band(P: HumanParts, color: number, y: number, h: number, grow = 0.006, 
 }
 
 /** Cloth panel: an open arc with gentle folds that grow toward the hem. */
-function panel(P: HumanParts, color: number, lv: LoftLevel[], arc: [number, number], bind: Bind, amp: number, freq: number, phase = 0, n = 14, grow = 0, shade?: Shade, detail = 1): void {
+function panel(P: HumanParts, color: number, lv: LoftLevel[], arc: [number, number], bind: Bind, amp: number, freq: number, phase = 0, n = 14, grow = 0, shade?: Shade, detail = 1, sheen = 0): void {
   const fixed = grow ? lv.map((l) => ({ ...l, rx: l.rx + grow, rz: l.rz + grow })) : lv;
   P.add(
     'matte',
@@ -179,7 +180,7 @@ function panel(P: HumanParts, color: number, lv: LoftLevel[], arc: [number, numb
     }),
     bind,
     undefined,
-    { shade, detail },
+    { shade, detail, sheen },
   );
 }
 
@@ -1080,6 +1081,43 @@ function gloveCuff(P: HumanParts, B: BodyOut, side: 'L' | 'R', color: number, lo
 }
 
 /**
+ * P7-170 (portrait_human_kujo_staff): a thick rubber gauntlet that reads soft, not as a stiff tube: wide and bunched over the
+ * sleeve under the tape, slack folds that wander round the forearm (lumpy, a little off centre level to level), snug at the wrist.
+ * The folds are shaded darker in their valleys; satin rubber (matte with a sheen), so the rim lights give a soft sheen, no hot line.
+ */
+function softGauntlet(P: HumanParts, B: BodyOut, side: 'L' | 'R', color: number): void {
+  const s = side === 'L' ? 1 : -1;
+  const ax = s * BODY.shoulderX;
+  // [y, loose (x the arm), extra (m), wobble x, wobble z]: the top tucked under the tape, the slack folds, the wrist.
+  const rows: ReadonlyArray<readonly [number, number, number, number, number]> = [
+    [1.032, 1.14, 0.003, 0, 0],
+    [1.015, 1.16, 0.005, 0, 0],
+    [0.995, 1.17, 0.006, 0, 0],
+    [0.98, 1.25, 0.011, -0.002, 0.002],
+    [0.964, 1.2, 0.007, 0.001, -0.001],
+    [0.947, 1.23, 0.01, 0.002, 0.003],
+    [0.93, 1.15, 0.006, -0.001, 0.001],
+    [0.913, 1.15, 0.009, -0.002, -0.002],
+    [0.897, 1.08, 0.005, 0.001, 0.001],
+    [0.882, 1.07, 0.006, 0.001, 0.002],
+    [0.868, 1.04, 0.003, 0, 0],
+    [0.858, 1.02, 0.001, 0, 0],
+  ];
+  const lv: LoftLevel[] = rows.map(([y, k, g, wx, wz]) => {
+    const [rx, rz] = armAt(y, B.build.arm);
+    return { y, rx: rx * k + g, rz: rz * k + g, cx: ax + s * wx, cz: armBend(y) + wz };
+  });
+  // Slack folds: a few broad lumps round the arm that turn with height (never one even ring).
+  const radial = (a: number, t: number): number => 1 + (0.03 * Math.sin(a * 3 + t * 7 + s) + 0.022 * Math.sin(a * 5 - t * 11)) * smooth((t - 0.15) / 0.2) * smooth((0.95 - t) / 0.25);
+  const shade: Shade = (p, _n, c) => {
+    const a = Math.atan2(p.x - ax, p.z);
+    const fold = Math.sin(p.y * 330 + Math.sin(a * 2 + s) * 2.2);
+    c.multiplyScalar(1 - 0.28 * smooth((fold - 0.2) / 0.8) * smooth((p.y - 0.87) / 0.04));
+  };
+  P.add('matte', color, loft(lv, { n: 18, step: 0, radial }), armChain(side), undefined, { detail: 0.3, shade, sheen: 0.5 });
+}
+
+/**
  * P3-012: a flat strap (webbing) along a path over the body: `w` wide and `t` thick, its face turned out from `inner(p)` (a
  * point inside the body under each path point), a box section swept along a Catmull-Rom curve through the points.
  */
@@ -1142,6 +1180,11 @@ interface KujoSuit {
   noCuff?: boolean;
   sole?: number;
   build?: Partial<BodyOpts['build']>;
+  /** P7-170: a wet sheen on the top (the dock worker's slicker) and on the suit's legs (his rubber waders). */
+  topSheen?: number;
+  suitSheen?: number;
+  /** P7-170: soft rubber gauntlets (folds, bunched at the wrist) instead of the exterminator's smooth flared cuff. */
+  softCuff?: boolean;
 }
 
 function kujoSuit(P: HumanParts, k: KujoSuit): BodyOut {
@@ -1172,6 +1215,8 @@ function kujoSuit(P: HumanParts, k: KujoSuit): BodyOut {
     shirtDetail: 1.35,
     trouserShade: k.shade,
     trouserDetail: 1.35,
+    shirtSheen: k.topSheen,
+    trouserSheen: k.suitSheen,
   });
   for (const side of ['L', 'R'] as const) {
     const s = side === 'L' ? 1 : -1;
@@ -1188,15 +1233,16 @@ function kujoSuit(P: HumanParts, k: KujoSuit): BodyOut {
     if (k.covers) P.add('matte', 0xe6e7e2, loft([{ y: 0.15, rx: 0.056, rz: 0.065, cx }, { y: 0.135, rx: 0.064, rz: 0.074, cx }, { y: 0.115, rx: 0.066, rz: 0.08, cx, cz: 0.012 }, { y: 0.1, rx: 0.062, rz: 0.084, cx, cz: 0.022 }], { n: 22, step: 0, radial: (a) => 1 + 0.07 * Math.sin(a * 11) }), legChain(side), undefined, { detail: 1.6 });
     // The coverall bloused over the boot tops.
     legCuff(P, side, 0.38, 0.104, 0.108, k.cuff, 0.055, 0.016);
-    if (!k.noCuff) gloveCuff(P, B, side, k.glove, 1.18, k.gloveGroup);
+    if (k.softCuff) softGauntlet(P, B, side, k.glove);
+    else if (!k.noCuff) gloveCuff(P, B, side, k.glove, 1.18, k.gloveGroup);
   }
   return B;
 }
 
 /** P6-013: the coverall's stand collar and the zip down the front (the exterminator, the hazmat staff). */
-function kujoFront(P: HumanParts, B: BodyOut, suit: number, zip: number): void {
+function kujoFront(P: HumanParts, B: BodyOut, suit: number, zip: number, sheen = 0): void {
   const Tt = B.torso;
-  P.add('matte', suit, loft([{ y: 1.43, rx: 0.1, rz: 0.09, cz: -0.012 }, { y: 1.47, rx: 0.106, rz: 0.098, cz: -0.016 }, { y: 1.5, rx: 0.098, rz: 0.094, cz: -0.014 }], { arc: [0.3, Math.PI * 2 - 0.6], n: 24, step: 0.01 }), bone('chest'), undefined, { detail: 1.3 });
+  P.add('matte', suit, loft([{ y: 1.43, rx: 0.1, rz: 0.09, cz: -0.012 }, { y: 1.47, rx: 0.106, rz: 0.098, cz: -0.016 }, { y: 1.5, rx: 0.098, rz: 0.094, cz: -0.014 }], { arc: [0.3, Math.PI * 2 - 0.6], n: 24, step: 0.01 }), bone('chest'), undefined, { detail: 1.3, sheen });
   P.add('matte', zip, loft(levelsDown(1.42, 1.05, 0.04, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.003, rz: rz + 0.003 }; }), { n: 2, arc: [-0.025, 0.05], step: 0 }), torsoChain, undefined, { detail: 0 });
 }
 
@@ -1304,7 +1350,7 @@ function kujoStaff(P: HumanParts, v: HumanVariant): void {
   const tape = 0xc49a1e;
   const rubber = 0x141517;
   const shade = dirt(1.1, 0.12, { color: 0xb4b8ac, amount: 0.14, scale: 30, seed: 4 });
-  const B = kujoSuit(P, { suit, cuff: suitDark, shade, skin: 0xc49270, glove: 0x55595e, boot: rubber, bootRim: 0x0e0f10, covers: false, sleeveEnd: 0.95 });
+  const B = kujoSuit(P, { suit, cuff: suitDark, shade, skin: 0xc49270, glove: 0x55595e, boot: rubber, bootRim: 0x0e0f10, covers: false, sleeveEnd: 0.95, softCuff: true });
   const Tt = B.torso;
   for (const side of ['L', 'R'] as const) {
     // Yellow tape round each glove top, sealing it to the sleeve, and round the suit gathered over each boot.
@@ -1353,6 +1399,14 @@ function kujoStaff(P: HumanParts, v: HumanVariant): void {
   // Under the chin, in front of the hood's collar, back to the start.
   rim.push([0.05, 1.468, 0.098], [0, 1.462, 0.106], [-0.05, 1.468, 0.098], at(1.49, 0.04, -e));
   P.add('matte', tape, tubeGeo(rim, 0.0055, 60, 6), hd, undefined, { detail: 0 });
+  // P7-170: the clear shield inside the rim (the `glass` third draw, see `HumanVariant.fx`): its edges tucked under the rim, bowed
+  // out in front of the nose; the mask's filter comes through it at the bottom.
+  {
+    const e2 = e + 0.03;
+    const gl = (y: number, g: number): LoftLevel => skullLevel(y, g);
+    const bow = (a: number): number => 1 + 0.12 * Math.cos(a) ** 2;
+    P.add('fx', 0xc4d0d6, loft([gl(1.636, 0.026), gl(1.61, 0.026), gl(1.575, 0.028), gl(1.54, 0.03), gl(1.51, 0.034), gl(1.484, 0.04)], { arc: [-e2, 2 * e2], n: 16, step: 0.012, radial: bow }), hd, undefined, { detail: 0 });
+  }
   // His dark hair at the forehead, under the hood's edge (the face shows through the clear shield).
   band(P, 0x1a1512, 1.628, 0.02, 0.006);
   // The half mask over the nose and mouth: a dark rubber shell, one large round filter at the front with a yellow rim and a grille.
@@ -1370,8 +1424,9 @@ function kujoStaff(P: HumanParts, v: HumanVariant): void {
  * on tan soles, a coil of rope over the left shoulder. A weathered face with a goatee. Bare hands.
  */
 function dockWorker(P: HumanParts, v: HumanVariant): void {
-  const yellow = 0xae7f1c;
-  const yellowDark = 0x8c6614;
+  // P7-170: a little more saturated than P6-050's 0xae7f1c, so the harbor's wet darkening and warm lamps keep it yellow, not tan.
+  const yellow = 0xbc8a12;
+  const yellowDark = 0x98700e;
   const navy = 0x262b44;
   const navyDark = 0x1c2034;
   const brass = 0x9a7a3a;
@@ -1392,6 +1447,8 @@ function dockWorker(P: HumanParts, v: HumanVariant): void {
     sole: 0x8a6a44,
     covers: false,
     sleeveEnd: 0.9,
+    topSheen: SLICKER_SHEEN,
+    suitSheen: WADER_SHEEN,
     build: { belly: 1.0, waist: 1.3, chest: 1.26 },
     head: { jaw: 1.18, chin: 0.004, brow: 1.15, nose: 1.1, cheek: 1.14, lips: 0.9, hollow: 0.2, neck: 1.25 },
   });
@@ -1400,16 +1457,16 @@ function dockWorker(P: HumanParts, v: HumanVariant): void {
   for (const side of ['L', 'R'] as const) wristBand(P, B, side, 0.868, 0.912, 0x7f7c74, 0.006, 1.08, 'matte', 1.2);
   // The coat open at the front: the navy bib (and the shirt above it) between the coat's two front edges, the big collar.
   const bibArc = 0.3;
-  P.add('matte', navy, loft(levelsDown(1.44, 0.97, 0.04, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.004, rz: rz + 0.004 }; }), { n: 6, arc: [-bibArc, bibArc * 2], step: 0 }), torsoChain, undefined, { shade: navyShade, detail: 1 });
+  P.add('matte', navy, loft(levelsDown(1.44, 0.97, 0.04, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.004, rz: rz + 0.004 }; }), { n: 6, arc: [-bibArc, bibArc * 2], step: 0 }), torsoChain, undefined, { shade: navyShade, detail: 1, sheen: WADER_SHEEN });
   for (const s of [1, -1]) {
     const a0 = s === 1 ? bibArc - 0.02 : -bibArc - 0.06;
-    P.add('matte', yellow, loft(levelsDown(1.43, 1.04, 0.04, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.009, rz: rz + 0.009 }; }), { n: 3, arc: [a0, 0.08], step: 0 }), torsoChain, undefined, { shade: coatShade, detail: 1 });
+    P.add('matte', yellow, loft(levelsDown(1.43, 1.04, 0.04, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.009, rz: rz + 0.009 }; }), { n: 3, arc: [a0, 0.08], step: 0 }), torsoChain, undefined, { shade: coatShade, detail: 1, sheen: SLICKER_SHEEN });
     // The bib's brass buckles at its top corners, the straps up under the coat.
     const bx = s * 0.04;
     strap(P, navyDark, [bx, 1.34, onTorso(B, bx, 1.34, 0.006)], [s * 0.05, 1.43, onTorso(B, s * 0.05, 1.43, 0.006)], 0.02, 0.004, bone('chest'));
     P.add('gloss', brass, boxGeo([0.024, 0.02, 0.006], [bx, 1.335, onTorso(B, bx, 1.335, 0.009)], [-0.05, s * 0.2, 0], 0.003), bone('chest'), undefined, { detail: 0 });
   }
-  kujoFront(P, B, yellow, navyDark);
+  kujoFront(P, B, yellow, navyDark, SLICKER_SHEEN);
   // Snaps down the coat's left front edge.
   for (const y of [1.36, 1.26, 1.16, 1.08]) button(P, brass, [0.066, y, onTorso(B, 0.066, y, 0.011)], y > 1.2 ? bone('chest') : bone('spine'), 0.0058);
   // The coat's skirt to the knee in four panels that swing with the thighs, open at the front over the waders, a vent at the back.
@@ -1418,10 +1475,10 @@ function dockWorker(P: HumanParts, v: HumanVariant): void {
     return { y, rx: Math.max(rx + g, x), rz: Math.max(rz + g, z) };
   };
   const lv: LoftLevel[] = [skirt(1.06, 0.01, 0, 0), skirt(0.98, 0.016, 0.226, 0.152), skirt(0.9, 0.02, 0.246, 0.166), skirt(0.78, 0.022, 0.256, 0.176), skirt(0.66, 0.024, 0.264, 0.182), skirt(0.55, 0.024, 0.272, 0.188)];
-  panel(P, yellow, lv, [0.3, 1.46], longFlapChain('coatFL'), 0.016, 7, 0, 14, 0, coatShade, 1.2);
-  panel(P, yellow, lv, [-1.76, 1.46], longFlapChain('coatFR'), 0.016, 7, 2.1, 14, 0.002, coatShade, 1.2);
-  panel(P, yellowDark, lv, [Math.PI / 2 + 0.1, 1.38], longFlapChain('coatBL'), 0.018, 6, 0.7, 12, 0.003, coatShade, 1.2);
-  panel(P, yellowDark, lv, [-Math.PI + 0.04, 1.38], longFlapChain('coatBR'), 0.018, 6, 1.9, 12, 0.004, coatShade, 1.2);
+  panel(P, yellow, lv, [0.3, 1.46], longFlapChain('coatFL'), 0.016, 7, 0, 14, 0, coatShade, 1.2, SLICKER_SHEEN);
+  panel(P, yellow, lv, [-1.76, 1.46], longFlapChain('coatFR'), 0.016, 7, 2.1, 14, 0.002, coatShade, 1.2, SLICKER_SHEEN);
+  panel(P, yellowDark, lv, [Math.PI / 2 + 0.1, 1.38], longFlapChain('coatBL'), 0.018, 6, 0.7, 12, 0.003, coatShade, 1.2, SLICKER_SHEEN);
+  panel(P, yellowDark, lv, [-Math.PI + 0.04, 1.38], longFlapChain('coatBR'), 0.018, 6, 1.9, 12, 0.004, coatShade, 1.2, SLICKER_SHEEN);
   // A big flap pocket on each front panel.
   for (const s of [1, -1]) {
     const a = s * 0.78;
@@ -1432,11 +1489,11 @@ function dockWorker(P: HumanParts, v: HumanVariant): void {
     const out = 0.012;
     const pos = (yy: number, d: number): V3 => [(rx + d) * Math.sin(a), yy, (rz + d) * Math.cos(a)];
     const chain = longFlapChain(s === 1 ? 'coatFL' : 'coatFR');
-    P.add('matte', yellow, boxGeo([0.11, 0.12, 0.008], pos(y, out), [0, yaw, 0], 0.004), chain, undefined, { shade: coatShade, detail: 1.2 });
-    P.add('matte', yellowDark, boxGeo([0.118, 0.034, 0.01], pos(y + 0.064, out + 0.004), [0.12, yaw, 0], 0.004), chain, undefined, { detail: 1 });
+    P.add('matte', yellow, boxGeo([0.11, 0.12, 0.008], pos(y, out), [0, yaw, 0], 0.004), chain, undefined, { shade: coatShade, detail: 1.2, sheen: SLICKER_SHEEN });
+    P.add('matte', yellowDark, boxGeo([0.118, 0.034, 0.01], pos(y + 0.064, out + 0.004), [0.12, yaw, 0], 0.004), chain, undefined, { detail: 1, sheen: SLICKER_SHEEN });
   }
-  // The rope coil over his left shoulder and across to the right hip, clear of the coat.
-  shoulderCoil(P, B, [0x8a6e48, 0x6e5636, 0x93774e, 0x7a603e, 0x8a6e48], 0.0145, 0.026, 0.011);
+  // P7-170: the coil of rope hung on his right shoulder and down his chest (as in the portrait), clear of the coat.
+  ropeCoil(P, B, [0x8a6440, 0x76532f, 0x926c46, 0x6f4e2c, 0x84603c, 0x7c5834]);
   // Dark hair under the hat, the white hard hat (shell, ridge, a front peak), the hood up over it, the drawcord toggles.
   hair(P, { color: 0x221c18, crown: 0.0, volume: -0.002, front: 1.632, sideburn: 1.574, ear: 1.6, nape: 1.545, grow: 0.004, n: 24 });
   const hd = bone('head');
@@ -1444,14 +1501,95 @@ function dockWorker(P: HumanParts, v: HumanVariant): void {
   P.add('matte', 0xcfccc2, loft([{ y: 1.622, rx: 0.104, rz: 0.118 }, { y: 1.652, rx: 0.104, rz: 0.118 }, { y: 1.674, rx: 0.093, rz: 0.106 }, { y: 1.688, rx: 0.07, rz: 0.08 }], { n: 26, step: 0.012, capBottom: true, domeTop: 0.008, domeN: 3 }), hd, undefined, { detail: 0 });
   P.add('matte', 0xc6c3b8, loft([{ y: 1.628, rx: 0.106, rz: 0.12 }, { y: 1.62, rx: 0.114, rz: 0.142, cz: 0.012 }, { y: 1.614, rx: 0.116, rz: 0.15, cz: 0.016 }, { y: 1.611, rx: 0.11, rz: 0.144, cz: 0.014 }], { n: 16, arc: [-1.15, 2.3], step: 0 }), hd, undefined, { detail: 0 });
   const hood = (y: number, rx: number, rz: number, cz = 0): LoftLevel => ({ y, rx, rz, cz });
-  P.add('matte', yellow, loft([hood(1.672, 0.118, 0.13), hood(1.692, 0.1, 0.112)], { n: 22, step: 0, domeTop: 0.022, domeN: 3 }), hd, undefined, { shade: coatShade, detail: 1.2 });
-  P.add('matte', yellow, loft([hood(1.676, 0.118, 0.13), hood(1.645, 0.126, 0.138), hood(1.612, 0.13, 0.142), hood(1.58, 0.122, 0.132), hood(1.545, 0.11, 0.118, 0.004), hood(1.515, 0.1, 0.108, 0.002), hood(1.5, 0.098, 0.106, -0.006)], { arc: [1.2, Math.PI * 2 - 2.4], n: 22, step: 0.015 }), hd, undefined, { shade: coatShade, detail: 1.2 });
-  P.add('matte', yellow, loft([hood(1.505, 0.1, 0.106, -0.008), hood(1.47, 0.12, 0.118, -0.012), hood(1.44, 0.138, 0.128, -0.012)], { arc: [0.7, Math.PI * 2 - 1.4], n: 20, step: 0.015 }), neckChain, undefined, { detail: 1.2 });
+  P.add('matte', yellow, loft([hood(1.672, 0.118, 0.13), hood(1.692, 0.1, 0.112)], { n: 22, step: 0, domeTop: 0.022, domeN: 3 }), hd, undefined, { shade: coatShade, detail: 1.2, sheen: SLICKER_SHEEN });
+  P.add('matte', yellow, loft([hood(1.676, 0.118, 0.13), hood(1.645, 0.126, 0.138), hood(1.612, 0.13, 0.142), hood(1.58, 0.122, 0.132), hood(1.545, 0.11, 0.118, 0.004), hood(1.515, 0.1, 0.108, 0.002), hood(1.5, 0.098, 0.106, -0.006)], { arc: [1.2, Math.PI * 2 - 2.4], n: 22, step: 0.015 }), hd, undefined, { shade: coatShade, detail: 1.2, sheen: SLICKER_SHEEN });
+  P.add('matte', yellow, loft([hood(1.505, 0.1, 0.106, -0.008), hood(1.47, 0.12, 0.118, -0.012), hood(1.44, 0.138, 0.128, -0.012)], { arc: [0.7, Math.PI * 2 - 1.4], n: 20, step: 0.015 }), neckChain, undefined, { detail: 1.2, sheen: SLICKER_SHEEN });
   for (const s2 of [1, -1]) {
     P.add('matte', 0x2a2a2c, cylBetween([s2 * 0.07, 1.505, 0.075], [s2 * 0.072, 1.455, 0.098], 0.0022, 0.0022, 5), hd, undefined, { detail: 0 });
     P.add('gloss', 0x1b1c1f, cylBetween([s2 * 0.072, 1.458, 0.097], [s2 * 0.073, 1.44, 0.104], 0.006, 0.006, 8), hd, undefined, { detail: 0 });
   }
   void v;
+}
+
+/** P7-170: the dock worker's wet slicker and rubber waders (`PartOpts.sheen`): shiny run-off streaks, never one even plastic shine. */
+const SLICKER_SHEEN = 0.85;
+const WADER_SHEEN = 0.55;
+
+/**
+ * P7-170: a laid rope (three strands): a closed tube through `points` whose surface bulges along three strands twisting down
+ * the rope (one strand crossing every `pitch` m along any line), the grooves shaded darker by a per vertex colour. The twist
+ * is matched to the loop's length so the seam closes.
+ */
+function ropeGeo(points: V3[], r: number, seg: number, pitch: number): THREE.BufferGeometry {
+  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p[0], p[1], p[2])), true);
+  const radial = 6;
+  const t = new THREE.TubeGeometry(curve, seg, r, radial, true);
+  const pos = t.getAttribute('position') as THREE.BufferAttribute;
+  const turns = Math.max(1, Math.round(curve.getLength() / pitch));
+  const col = new Float32Array(pos.count * 3);
+  const c = new THREE.Vector3();
+  const v = new THREE.Vector3();
+  for (let j = 0; j <= seg; j++) {
+    const u = j / seg;
+    curve.getPointAt(u % 1, c);
+    for (let k = 0; k <= radial; k++) {
+      const i = j * (radial + 1) + k;
+      const w = Math.cos(3 * (k / radial) * Math.PI * 2 - Math.PI * 2 * turns * u);
+      v.fromBufferAttribute(pos, i).sub(c).multiplyScalar(1 + 0.13 * w);
+      pos.setXYZ(i, c.x + v.x, c.y + v.y, c.z + v.z);
+      const f = 0.8 + 0.2 * w;
+      col[i * 3] = f;
+      col[i * 3 + 1] = f;
+      col[i * 3 + 2] = f;
+    }
+  }
+  t.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  t.deleteAttribute('normal');
+  t.deleteAttribute('uv');
+  const g = mergeVertices(t, 1e-6);
+  t.dispose();
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * P7-170 (portrait_human_dock_worker): a coil of thick rope hung on the right shoulder, as in the portrait: each loop goes over
+ * the shoulder by the collar and hangs down the front of the right chest to the belly, between the chest's middle and the arm (so
+ * the swinging arm stays clear). The loops are bunched where they hang from the shoulder and fan out below (turned a little each
+ * way, each one stacked further off the coat), so the holes and the dark gaps between them show: separate turns of laid rope.
+ */
+function ropeCoil(P: HumanParts, B: BodyOut, colors: readonly number[]): void {
+  const Tt = B.torso;
+  const r = 0.012;
+  const top = new THREE.Vector3(-0.112, 1.49, -0.006);
+  const n = colors.length;
+  // The coat's front at (x, y): the torso ellipse plus the coat's thickness.
+  const front = (x: number, y: number): number => {
+    const [rx, rz] = Tt(Math.min(1.44, Math.max(0.95, y)));
+    return rz * Math.sqrt(Math.max(0.04, 1 - Math.min(0.96, (x / (rx + 0.012)) ** 2))) + 0.012;
+  };
+  for (let k = 0; k < n; k++) {
+    const f = n > 1 ? k / (n - 1) : 0;
+    const fan = (f - 0.5) * 0.3 + (k % 2 ? 0.035 : -0.025);
+    const hw = 0.094 + 0.007 * (k % 3);
+    const hh = 0.165 + 0.01 * k;
+    const off = 0.026 + k * 1.3 * r;
+    const pts: V3[] = [];
+    const N = 26;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      // In the loop's own plane: from the top (a = 0) round to the bottom (a = pi); then turned about the top by `fan`.
+      const lu = hw * Math.sin(a) * (0.75 + 0.25 * (1 - Math.cos(a)) / 2);
+      const lv = -hh * (1 - Math.cos(a));
+      const x = top.x + lu * Math.cos(fan) - lv * Math.sin(fan);
+      const y = top.y + lu * Math.sin(fan) + lv * Math.cos(fan);
+      // Hanging down the front, stacked off the coat (a little more at the bottom, where the loops sag out); over the shoulder at the top.
+      const hang = front(x, y) + off * (0.8 + 0.4 * smooth((1.38 - y) / 0.3));
+      const over = smooth((y - 1.415) / 0.06);
+      pts.push([x, y, lerp(hang, top.z + (k - n / 2) * 0.006, over)]);
+    }
+    P.add('matte', colors[k] as number, ropeGeo(pts, r, 40, 0.1), torsoChain, undefined, { detail: 0.5 });
+  }
 }
 
 /**

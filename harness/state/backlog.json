@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T15:50:24.699Z",
+  "updated": "2026-11-20T16:26:54.904Z",
   "phases": [
     {
       "id": "P0",
@@ -18830,11 +18830,12 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-11-10T04:36:04.111Z",
-      "order": 60
+      "order": 60,
+      "started": "2026-11-20T15:50:39.761Z"
     },
     {
       "id": "P7-171",
@@ -24118,6 +24119,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-20T15:45:28.219Z"
+    },
+    {
+      "id": "P7-386",
+      "phase": "P7",
+      "title": "Harbor warehouse grade: the dock worker's yellow slicker and cardboard read tan under the warm lamps (M46 lane); check the region grade or lamp colour",
+      "desc": "",
+      "accept": [
+        "M46 lane shot shows the slicker yellow; huecheck harbor ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-20T16:26:54.904Z"
     }
   ]
 }

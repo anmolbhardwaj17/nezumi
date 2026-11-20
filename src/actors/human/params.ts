@@ -109,8 +109,8 @@ export interface HumanVariant {
   toeOut: number;
   /** Extra weight in the walk: more hip drop and a slower, heavier cadence (multiplier on cycle time). */
   heavy: number;
-  /** Third draw group: Mori's flashlight beam, the jogger's reflective strips. */
-  fx: 'beam' | 'reflect' | null;
+  /** Third draw group: Mori's flashlight beam, the jogger's reflective strips, P7-170 the hazmat staff's clear face shield (`glass`). */
+  fx: 'beam' | 'reflect' | 'glass' | null;
   /** P3-011: an ambient walker (the pachinko customer): no perception, no hearing, no HUD eye, no cone, no barks. */
   ambient?: boolean;
   /** P3-011: never goes to sweep up a spill of steel balls (the bagman: not his job). Everyone else does (P3-009). */
@@ -475,7 +475,8 @@ export const HUMAN_VARIANTS: Record<HumanVariantId, HumanVariant> = {
     idle: { post: { pelvisPitch: 0.01, spinePitch: 0.02, chestPitch: 0.01, headPitch: 0.05 }, legL: [0.05, BODY.ankleY, 0], legR: [-0.04, BODY.ankleY, 0] },
     toeOut: 0.12,
     heavy: 1.06,
-    fx: null,
+    // P7-170: the clear face shield is the third draw (a see-through glass mesh, no shadow).
+    fx: 'glass',
     barkChapter: 5,
     breath: { sfx: 'sfx_hazmat_breath_filter', every: 3, heard: 5 },
   },

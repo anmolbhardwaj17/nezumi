@@ -3069,3 +3069,7 @@ The flat grey band in M18 shots was the roof walkway's south mid rail (2.5 cm st
 ## 2026-11-20 P7-166 cat crown fur and no grey patches
 - Decision: the crown and forehead grow tufted locks (`headZone` `top`, lifted and grouped by a noise so the top outline breaks up), scaled per look by `CatLookDef.fur.crown` (kitten 1.45 for the portrait's fluffy head). The body mesh under the jaw, chin, bib, ruff and the eye sockets takes the same up lifted normal as the locks on it.
 - Why: the crown read as a bald dome next to furry cheeks, and the body under the locks faced down and shaded grey between the pale locks. Lifting the base normals matches the shading with no new draw call and no triangles; the 40k budget stays full, head locks take from the body.
+
+## 2026-11-20 Human shield glass and wet cloth (P7-170)
+The Kujo staff's face shield is real glass: a fourth part group is not added; the existing `fx` third draw takes a `'glass'` material (transparent, no shadow), so the human is 3 draws (the budget allows 3). The dock worker's wet slicker uses a per part sheen packed into the cloth shader's `detail` attribute instead of a new material, so he stays at 2 draws.
+Why: P6-050 review asked for glass and a wet slicker; the brief allowed glass only at one extra draw at most, and a clearcoat material would have cost a draw per human.

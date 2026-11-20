@@ -64,7 +64,7 @@ describe('Chapter 5 humans (P6-013)', () => {
     });
   }
 
-  it('one skinned body each with every bone, skin weights summing to one, the sockets', () => {
+  it('one skinned body each (plus the shield glass) with every bone, skin weights summing to one, the sockets', () => {
     for (const id of CH5_HUMAN_IDS) {
       const m = model(id);
       let meshes = 0;
@@ -76,7 +76,8 @@ describe('Chapter 5 humans (P6-013)', () => {
         const w = mesh.geometry.getAttribute('skinWeight');
         for (let i = 0; i < w.count; i += 97) expect(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i)).toBeCloseTo(1, 4);
       });
-      expect(meshes, id).toBe(1);
+      // P7-170: the hazmat staff's clear shield is a second skinned mesh on the same skeleton (the `glass` draw).
+      expect(meshes, id).toBe(m.variant.fx === 'glass' ? 2 : 1);
       for (const s of ['handL', 'handR', 'head', 'footL', 'footR', 'back'] as const) expect(m.sockets[s]).toBeDefined();
     }
   });

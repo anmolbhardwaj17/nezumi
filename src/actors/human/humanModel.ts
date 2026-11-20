@@ -93,6 +93,8 @@ function addCloth(mat: THREE.MeshStandardMaterial, id: HumanVariantId, face: boo
         '#include <color_fragment>',
         `#include <color_fragment>
         float dt = vDetail.x;
+        float hSheen = 0.0;
+        if (dt < 0.0) { float sSteps = floor(-dt * 0.25 + 1e-4); dt = -dt - sSteps * 4.0; hSheen = sSteps * 0.1; }
         bool isFace = dt > 1.75;
         diffuseColor.rgb *= clothGrain(vRest, isFace ? 0.2 : min(dt, 1.0));
         if (vDetail.y > 0.01) diffuseColor.rgb *= creaseBands(vRest, vDetail.y);
@@ -102,10 +104,46 @@ function addCloth(mat: THREE.MeshStandardMaterial, id: HumanVariantId, face: boo
           float sm2 = smoothstep(0.5, 0.64, sn + 0.22 * (1.0 - smoothstep(0.2, 1.3, vRest.y)));
           diffuseColor.rgb = mix(diffuseColor.rgb, uStainC * (0.75 + 0.5 * sn), sm2 * stainK * 0.65);
         }
-        ${face ? 'if (isFace) diffuseColor.rgb = facePaint(diffuseColor.rgb, vRest);' : ''}`,
+        ${face ? 'if (isFace) diffuseColor.rgb = facePaint(diffuseColor.rgb, vRest);' : ''}
+        float hWet = 0.0;
+        if (hSheen > 0.0) {
+          // P7-170: wet vinyl and rubber: run-off streaks (long down the body, narrow across) and drying patches vary the shine, so
+          // it never reads as one even plastic. Vinyl does not soak up water, so the colour stays (a hint darker in the streaks).
+          float run = vnoise(vec3(vRest.x * 55.0, vRest.y * 7.0, vRest.z * 55.0));
+          float blot = vnoise(vRest * 16.0 + 7.3);
+          hWet = clamp(0.35 + 0.9 * run * (0.45 + 0.75 * blot), 0.0, 1.0);
+          diffuseColor.rgb *= 1.0 - hSheen * 0.05 * hWet;
+        }`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        if (hSheen > 0.0) roughnessFactor = mix(roughnessFactor, min(roughnessFactor, mix(0.62, 0.24, hWet)), hSheen);`,
       );
   };
-  mat.customProgramCacheKey = () => `human-cloth-v3-${face ? id : 'x'}-${probeProgramKey()}`;
+  mat.customProgramCacheKey = () => `human-cloth-v4-${face ? id : 'x'}-${probeProgramKey()}`;
+}
+
+/** P7-170: the base opacity of a clear face shield (`HumanVariant.fx` 'glass'). */
+const GLASS_OPACITY = 0.16;
+
+/**
+ * P7-170: clear plastic glass for a face shield: nearly see-through face on, denser at grazing angles (a cheap Fresnel), and its
+ * highlights keep their strength (the specular light raises the alpha), so it reads as glass in a dark scene without hiding the face.
+ */
+function humanGlassMaterial(): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0, transparent: true, opacity: GLASS_OPACITY, depthWrite: false, side: THREE.DoubleSide });
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `float hFr = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)));
+      vec3 hSpec = reflectedLight.directSpecular + reflectedLight.indirectSpecular;
+      diffuseColor.a = clamp(max(diffuseColor.a * (1.0 + 2.6 * hFr * hFr * hFr), dot(hSpec, vec3(0.4))), 0.0, 0.9);
+      #include <opaque_fragment>`,
+    );
+  };
+  m.customProgramCacheKey = () => 'human-glass-v1';
+  return m;
 }
 
 /** A geometry of contiguous groups (vertex arrays copied, indices rebased to the slice). */
@@ -279,11 +317,15 @@ export class HumanModel {
       const mat =
         v.fx === 'beam'
           ? humanBeamMaterial()
-          : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.6, emissive: 0xc2d0e2, emissiveIntensity: 0.55 });
+          : v.fx === 'glass'
+            ? humanGlassMaterial()
+            : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.6, emissive: 0xc2d0e2, emissiveIntensity: 0.55 });
       this.disposables.push(geo, mat);
       fxMesh = new THREE.SkinnedMesh(geo, mat);
       fxMesh.name = `human:${id}:fx`;
-      fxMesh.castShadow = v.fx !== 'beam';
+      // A see-through group in the shadow pass would draw solid: only the reflective strips cast.
+      fxMesh.castShadow = v.fx === 'reflect';
+      if (v.fx === 'glass') fxMesh.renderOrder = 1;
       fxMesh.frustumCulled = false;
       this.rig.add(fxMesh);
       fxMesh.bind(skeleton);
@@ -407,6 +449,7 @@ export class HumanModel {
       m.transparent = f < 0.999;
       m.opacity = f;
     }
+    if (this.fxMesh && this.variant.fx === 'glass') (this.fxMesh.material as THREE.Material).opacity = GLASS_OPACITY * f;
   }
 
   get fadeValue(): number {
