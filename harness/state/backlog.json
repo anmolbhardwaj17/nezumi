@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T12:06:36.320Z",
+  "updated": "2026-11-20T12:13:17.099Z",
   "phases": [
     {
       "id": "P0",
@@ -23998,11 +23998,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-20T09:57:54.847Z",
-      "started": "2026-11-20T11:29:13.391Z"
+      "started": "2026-11-20T11:29:13.391Z",
+      "done": "2026-11-20T12:13:17.082Z",
+      "summary": "Quit to title: stopAmbience (title scene change only) now also runs stopAllLoops; audio_quit_loops title shows 0 loops (was flood_rush still playing). Delivered non-voice files play through createFileSound (WebAudio buffers) on their own sfx or ambience bus; voice stays on Howler and the voice bus (P7-357 sync unchanged). fileSound tests, src/audio 249 tests ok; audio_mix, audio_away, mission_intro ok. Quick ok except audio_regions, pre-existing from P7-195 ambience trim (P7-382). Verifier PASS on b8ca584a.",
+      "verified": "Verifier PASS snapshot b8ca584a",
+      "commit": "b8ca584a"
     },
     {
       "id": "P7-381",
