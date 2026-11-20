@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T08:07:54.756Z",
+  "updated": "2026-11-20T08:26:17.773Z",
   "phases": [
     {
       "id": "P0",
@@ -18557,16 +18557,17 @@
       "agent": "builder",
       "priority": 4,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "skipped",
+      "attempts": 1,
       "notes": [
         "Lane 2 task",
         "blocked: Agent stopped by a login error; lane 2 is off",
         "unblocked: Back to todo: the builder was stopped by a login error before reporting, and lane 2 is off (one agent at a time). Partial edit left uncommitted in .worktrees/lane2: harness/verify/scripts/m46_framing.js. Its 20-run flakecheck was stopped, so no result. Redo in the main checkout.",
-        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
+        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails).",
+        "skipped: Not reproducible: flakecheck m46_framing 20/20 at --load 4 on 77c229be (1039 s, empty bad-row list in every run). Likely removed by later fixes (P7-363 subtitle settle, P7-357 caption hold, P7-346/356 stall cap), not proven. No code change. If m46_framing fails at the P7 gate, the P6-072 logging names dt, subtitle age and camera; reopen then."
       ],
       "created": "2026-11-08T11:15:46.675Z",
-      "started": "2026-11-08T11:21:06.009Z",
+      "started": "2026-11-20T08:08:06.546Z",
       "order": 20
     },
     {
