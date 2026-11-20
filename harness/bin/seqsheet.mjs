@@ -8,7 +8,7 @@
 //   - CLI, to redraw from a report without running the game again:
 //       node harness/bin/seqsheet.mjs [--report harness/reports/latest.json] [--scenario move_proof] [--shots <dir>] [--out <dir>]
 //
-// Sheet spec: {name, title, subtitle?, times: [label per column], tile?: [w, h], rows: [{label, sub?, note?, shots: [shot
+// Sheet spec: {name, title, subtitle?, palette? (palette PNG), times: [label per column], tile?: [w, h], rows: [{label, labelSize?, sub?, note?, shots: [shot
 // names without .png], crop?: [x, y, w, h] fractions of the frame, gap?: true (space above the row)}], plot?: {kind:
 // 'path' | 'xy', title?, xLabel?, yLabel?, height?, series: [{label, color, pts: [[x, y], ...]}], marks?: [{x, y, r?,
 // label?}], bounds?: [x0, y0, x1, y1]}}. A missing shot draws an empty tile marked "missing".
@@ -142,7 +142,7 @@ export async function drawSheet(spec, dir, out = dir) {
   }
   for (const r of spec.rows) {
     if (r.gap) y += GAP;
-    const lines = [{ text: r.label, size: 24, bold: true, y: 34, color: r.color || FG }];
+    const lines = [{ text: r.label, size: r.labelSize ?? 24, bold: true, y: 34, color: r.color || FG }];
     if (r.sub) lines.push({ text: r.sub, size: 17, color: DIM, y: 60 });
     (Array.isArray(r.note) ? r.note : r.note ? [r.note] : []).forEach((n, i) => lines.push({ text: n, size: 15, y: 88 + i * 21 }));
     comps.push({ input: textSvg(LABEL_W, th, lines), left: 0, top: y });
@@ -154,7 +154,9 @@ export async function drawSheet(spec, dir, out = dir) {
   const H = y + 8;
   const file = path.join(out, `${spec.name}.png`);
   fs.mkdirSync(out, { recursive: true });
-  await sharp({ create: { width: W, height: H, channels: 3, background: BG } }).composite(comps).png().toFile(file);
+  // P7-187: `palette: true` writes a palette PNG (a 3D shot sheet of many rows stays near 2 MB instead of 6).
+  const img = sharp({ create: { width: W, height: H, channels: 3, background: BG } }).composite(comps);
+  await (spec.palette ? img.png({ palette: true, quality: 80, effort: 6 }) : img.png()).toFile(file);
   return file;
 }
 

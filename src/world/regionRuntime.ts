@@ -7144,6 +7144,16 @@ export class RegionRuntime {
         }),
       }));
     }
+    if ((cmd === 'fitCoverage' || cmd === 'fitSpots') && this.world) {
+      // Debug (P7-187 fit shoot): `fitCoverage` = the share of the camera's view each image id covers; `fitSpots {ids}` = where the
+      // ids sit in the built scene. Own chunk.
+      const world = this.world;
+      return import('../debug/fitProbe').then((m) =>
+        cmd === 'fitSpots'
+          ? m.fitSpots(world.scene, Array.isArray(a['ids']) ? (a['ids'] as string[]) : [])
+          : m.fitCoverage(world.scene, world.camera, { ...(typeof a['cols'] === 'number' ? { cols: a['cols'] } : {}), ...(typeof a['rows'] === 'number' ? { rows: a['rows'] } : {}) }),
+      );
+    }
     if (cmd === 'drawStats' && this.world) {
       // Debug (P2-119): draw calls and triangles of the next frame by pass (main, shadow, reflections) and by object.
       return captureDrawStats(this.world.scene, this.world.camera);

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T19:06:37.685Z",
+  "updated": "2026-11-20T19:45:50.554Z",
   "phases": [
     {
       "id": "P0",
@@ -19437,11 +19437,12 @@
       "agent": "builder",
       "priority": 4,
       "kind": "tooling",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-11-10T20:41:43.162Z",
-      "order": 110
+      "order": 110,
+      "started": "2026-11-20T19:06:56.151Z"
     },
     {
       "id": "P7-188",
@@ -24197,6 +24198,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-20T19:06:37.613Z"
+    },
+    {
+      "id": "P7-389",
+      "phase": "P7",
+      "title": "Extend fit_shoot.js to koban, gadoshita, rooftops, pachinko, sento, shotengai, back_alley, den (about 80 pending textures and decals), then art reviewer FIT RECHECK",
+      "desc": "",
+      "accept": [
+        "fit sheets per added region with ids labelled; art reviewer fit-pending count drops"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-20T19:45:50.554Z"
     }
   ]
 }

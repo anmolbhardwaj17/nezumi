@@ -3698,6 +3698,66 @@
    ]
   },
   {
+   "name": "fit_shoot_harbor",
+   "allOnly": true,
+   "query": "fitregion=harbor",
+   "brightOk": "fit close ups on pale surfaces (white tile, ceiling tile, frosted glass, paper, fur tufts) fill the frame (p05 up to 0.79)",
+   "darkOk": "storm night close ups of dark wet surfaces (tarp, wet concrete, hull) read dark by design; the day column is the bright look",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/fit_shoot.js",
+     "timeout": 600000
+    },
+    {
+     "sheets": true
+    }
+   ],
+   "_note": "P7-187 art fit shoot, harbor: every pending texture and decal of the harbor at rat height (rat 0.6 m, close 0.3 m, wide 1.2 m, close by day), each proven on screen by region('fitCoverage') (close view at least 4% of the frame or the run fails). Sheets fit_harbor_textures and fit_harbor_decals, one row per asset id, for the art reviewer's FIT RECHECK. Shots fit_harbor_<id>_<view>."
+  },
+  {
+   "name": "fit_shoot_kurosawa",
+   "allOnly": true,
+   "query": "fitregion=kurosawa",
+   "brightOk": "fit close ups on pale surfaces (white tile, ceiling tile, frosted glass, paper, fur tufts) fill the frame (p05 up to 0.79)",
+   "darkOk": "storm night close ups of dark wet surfaces (tarp, wet concrete, hull) read dark by design; the day column is the bright look",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/fit_shoot.js",
+     "timeout": 600000
+    },
+    {
+     "sheets": true
+    }
+   ],
+   "_note": "P7-187 art fit shoot, kurosawa_hq roof: same views and checks as fit_shoot_harbor. Sheets fit_kurosawa_textures and fit_kurosawa_decals."
+  },
+  {
+   "name": "fit_shoot_kujo",
+   "allOnly": true,
+   "query": "fitregion=kujo",
+   "brightOk": "fit close ups on pale surfaces (white tile, ceiling tile, frosted glass, paper, fur tufts) fill the frame (p05 up to 0.79)",
+   "darkOk": "storm night close ups of dark wet surfaces (tarp, wet concrete, hull) read dark by design; the day column is the bright look",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/fit_shoot.js",
+     "timeout": 600000
+    },
+    {
+     "sheets": true
+    }
+   ],
+   "_note": "P7-187 art fit shoot, kujo_facility: same views and checks as fit_shoot_harbor (night only, indoors). The sprinkler pool decal is staged with region('facility', {stage: {sprinklers: true}}). Sheets fit_kujo_textures and fit_kujo_decals."
+  },
+  {
    "name": "prefab_gallery",
    "perf": true,
    "steps": [

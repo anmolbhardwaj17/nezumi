@@ -220,4 +220,5 @@ Notes: `harness/state/knowledge/assets-and-ingest.md`
 - TECH: "Assets".
 - VERIFY: "Art bench (every delivered image in a real scene)".
 - STYLE: "AI image prompts (for Anmol to run in ChatGPT)", "Style anchors", "Technical tails", "ChatGPT workflow (written into the dashboard for Anmol)".
+- Art fit shoot (P7-187): `harness/verify/scripts/fit_shoot.js` (spot table per region), `src/debug/fitProbe.ts` (`region('fitCoverage')`, `region('fitSpots')`), scenarios `fit_shoot_harbor`, `fit_shoot_kurosawa`, `fit_shoot_kujo`, sheets `harness/reports/shots/fit_<region>_textures.png` and `_decals.png`; ARCH "fit_shoot.js".
 - Source: `harness/bin/assets.mjs`, `ingest.mjs`, `sync-ids.mjs`, `artcheck.mjs`, `glb.mjs`, `modelfixture.mjs`, `src/assets/registry.ts`, `placeholders.ts`, `ids.generated.ts` (generated, never edit), `src/world/artBench/plan.ts`, `src/world/regions/art_bench.ts`, `src/data/materials.json`, `public/assets/manifest.json`, `harness/requests/*.json`.
