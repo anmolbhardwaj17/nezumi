@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T18:17:50.006Z",
+  "updated": "2026-11-20T19:06:37.685Z",
   "phases": [
     {
       "id": "P0",
@@ -19319,14 +19319,18 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
       ],
       "created": "2026-11-10T12:58:24.522Z",
       "order": 100,
-      "started": "2026-11-20T18:17:50.006Z"
+      "started": "2026-11-20T18:17:50.006Z",
+      "done": "2026-11-20T19:06:37.665Z",
+      "summary": "New HideSpot.peek {yaw, elev, arm}: the camera rig adopts that framing once per hide and never re-solves (no bad-view cuts); inert for spots without peek. Only koban hide_ev_bucket sets it (yaw 3.03, elev 1.0, arm 2.6). Cuts while hidden 4 to 1 (entry only); officer torso in frame 44 of 44 within 3 m. m35_keypad counts peek cuts (fails above 1), negative control fails; m02_hide_fridge unchanged; M35 ok; quick ok. Verifier PASS on 99366311 with 4 peek frames and the sheet read.",
+      "verified": "Verifier PASS snapshot 99366311",
+      "commit": "99366311"
     },
     {
       "id": "P7-185",
@@ -24176,6 +24180,23 @@
         "From P7-179 verifier: sill hint view very steep (shows a lot of bare sill; lower pitch a little to show the plank's far end); arrival shot has the plank at the screen edge so the 0.5 s slide may go unnoticed."
       ],
       "created": "2026-11-20T18:02:38.345Z"
+    },
+    {
+      "id": "P7-388",
+      "phase": "P7",
+      "title": "M35 bucket hide held peek: rat only about 80 px (shorter arm or a brief outline); officer's head clipped at the top edge at the keypad (m35_keypad_f_33)",
+      "desc": "",
+      "accept": [
+        "m35_keypad ok with at most 1 cut; rat and officer read whole in f_27 to f_38"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-20T19:06:37.613Z"
     }
   ]
 }
