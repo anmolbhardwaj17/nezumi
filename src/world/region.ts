@@ -623,6 +623,8 @@ export interface BuiltRegion {
   lightFocus?(): { feet: THREE.Vector3; toCamera: THREE.Vector3 } | null;
   /** P6-018: the region is going, its bus still works (it is released right after): the last word, a loop it started stops here. */
   onLeave?(): void;
+  /** P7-381: the quality preset changed while the region runs (settings menu): what the region chose per preset at build time switches in place here. */
+  onQuality?(q: QualityPreset): void;
   /** Region specific debug commands (`debug.region(cmd, args)`). Returns a JSON-able result. */
   debugCommand?(cmd: string, args: unknown): unknown;
   /**

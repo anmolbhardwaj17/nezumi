@@ -937,8 +937,17 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     : null;
   if (rain && !stormy) rain.pin(0);
   const stormSky = stormy ? new StormSky(root, KUROSAWA_LOOK.flash.dome, KUROSAWA_LOOK.skyLift) : null;
-  const spray = stormy && ctx.quality.level !== 'low' ? new ParapetSpray(root) : null;
-  if (spray) disposers.push(() => spray.dispose());
+  // P7-381: built on Medium and High only; a live preset switch builds it, or frees it, in place (`onQuality`).
+  let spray: ParapetSpray | null = stormy && ctx.quality.level !== 'low' ? new ParapetSpray(root) : null;
+  disposers.push(() => spray?.dispose());
+  const setSprayPreset = (level: string): void => {
+    if (!stormy) return;
+    if (level !== 'low' && !spray) spray = new ParapetSpray(root);
+    else if (level === 'low' && spray) {
+      spray.dispose();
+      spray = null;
+    }
+  };
   const camPos = new THREE.Vector3();
 
   // ---- The hazards of Shiro's fight (P6-029): the state in `hazards.ts`, drawn by `hazardView.ts`, joined to the physics here.
@@ -1149,6 +1158,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     reverb: 'kitchen',
     ratNav: { min: [ARENA_BOUNDS.x0, ARENA_BOUNDS.z0], max: [ARENA_BOUNDS.x1, ARENA_BOUNDS.z1] },
     gnawables,
+    onQuality: (q) => setSprayPreset(q.level),
     onPhysics: (a) => {
       physApi = a;
       a.warm?.([lane.mesh]);
@@ -1198,6 +1208,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
           letters: [kuro.group.name, sawa.group.name],
         };
       }
+      // P7-381: the parapet spray: built on Medium and High, freed on Low.
+      if (cmd === 'spray') return { stormy, built: spray !== null, ...(spray ? { ...spray.info(), inScene: spray.mesh.parent === root } : {}) };
       if (cmd === 'storm') {
         if (!rain || !stormy) return { on: false };
         const a = (args ?? {}) as Record<string, unknown>;

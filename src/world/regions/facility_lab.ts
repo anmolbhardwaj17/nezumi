@@ -143,6 +143,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     evac: { route: [[-1.6, 0, -1.5], [-3.0, 0, -2.0], L.door], posts: L.posts },
     staff: (g) => g.archetype === 'kujo_staff',
     streaks: Math.round(ctx.quality.rainStreaks * 0.8),
+    streaksFor: (q) => Math.round(q.rainStreaks * 0.8),
   });
   // Sprinkler heads under the ceiling: a stub and a deflector at each head (real heads; the rain falls from them).
   const headMat = kit.surface({ color: 0xa8aeb2, roughness: 0.35, metalness: 0.8 });
@@ -228,13 +229,19 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     belts: [belt],
     onPhysics: (api) => set.onPhysics(api),
     onLeave: () => set.leave(),
+    onQuality: (q) => set.setPreset(q),
     stepActors: (dt, _humans, rat) => {
       ratFeet = rat;
       set.step(dt);
     },
     cutsceneStage: (args) => set.stage(args),
-    debugCommand: (cmd, args) =>
-      cmd === 'facility' ? set.debug(args, () => ({ conveyor: { id: belt.id, a: belt.a, b: belt.b, top: belt.top, halfWidth: belt.halfWidth, speed: 0.4, rubber: Number(conveyor.offset().toFixed(3)) } })) : undefined,
+    debugCommand: (cmd, args) => {
+      if (cmd !== 'facility') return undefined;
+      // P7-381: `{stage: {...}}` stages the set as a mission's restart does (the kujo region's command).
+      const st = (args as { stage?: unknown } | null)?.stage;
+      if (st) set.stage({ facility: st });
+      return set.debug(args, () => ({ conveyor: { id: belt.id, a: belt.a, b: belt.b, top: belt.top, halfWidth: belt.halfWidth, speed: 0.4, rubber: Number(conveyor.offset().toFixed(3)) } }));
+    },
     update: (t, dt) => {
       set.update(t, dt);
       conveyor.update(t, ratFeet, dt);

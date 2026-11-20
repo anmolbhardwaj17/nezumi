@@ -1587,6 +1587,7 @@ export class RegionRuntime {
     if (this.render.quality.level === level) return;
     this.render.setQuality(level);
     if (this.built) this.lastPuddleSwitch = setPuddlePreset(this.built.root, this.render.quality);
+    this.built?.onQuality?.(this.render.quality);
     if (this.world && this.sceneSetup) {
       this.render.setScene(this.world.scene, this.world.camera, this.sceneSetup);
       this.render.warm();

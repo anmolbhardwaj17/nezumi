@@ -6,6 +6,7 @@ import type { Gnawable } from '../../systems/gnaw';
 import type { Interactable } from '../../systems/interact';
 import type { RegionMaskingZone } from '../../systems/noiseWindows';
 import { buildCableBundle, buildValveWheel, type CableBundleView, type ValveWheelView, type WallRun } from '../prefabs/facilityKit';
+import { QUALITY_PRESETS, type QualityPreset } from '../../render/quality';
 import type { SurfaceKit } from '../prefabs/geom';
 import type { RegionPhysicsApi } from '../region';
 import { SprinklerRain, headsFor, type SprinklerHead } from '../sprinklerRain';
@@ -31,6 +32,8 @@ export interface FacilitySetSpec {
   staff?: (g: { id: string; archetype: string }) => boolean;
   /** Rain streaks over all the heads (the caller's share of its preset's rain budget). */
   streaks?: number;
+  /** P7-381: the same share for any preset (a live preset switch: `setPreset`); the rain is built for the highest. */
+  streaksFor?: (q: QualityPreset) => number;
   /** Heads, when the rooms' own grid is not what stands there. */
   heads?: readonly SprinklerHead[];
   /** False: the wires and the wheel are drawn but take no teeth and no paws (a mission that is not theirs). Default true. */
@@ -65,6 +68,7 @@ export class FacilitySet {
   private openedAt: number | null = null;
   private clock = 0;
   private rainEar = 0;
+  private readonly perHead: (n: number) => number;
   private staging = false;
 
   constructor(root: THREE.Object3D, kit: SurfaceKit, colliders: ColliderDesc[], private readonly spec: FacilitySetSpec) {
@@ -84,7 +88,9 @@ export class FacilitySet {
     }));
     this.interactables = [this.valveSpot()];
     this.heads = spec.heads ?? spec.rooms.flatMap((r) => headsFor(r));
-    this.rain = new SprinklerRain(this.heads, Math.max(10, Math.round((spec.streaks ?? 1200) / Math.max(1, this.heads.length))));
+    const perHead = (n: number): number => Math.max(10, Math.round(n / Math.max(1, this.heads.length)));
+    this.rain = new SprinklerRain(this.heads, perHead(spec.streaks ?? 1200), spec.streaksFor ? perHead(spec.streaksFor(QUALITY_PRESETS.high)) : undefined);
+    this.perHead = perHead;
     root.add(this.rain.object);
     this.masking = rainZones(spec.rooms, () => this.sprinkling);
   }
@@ -283,6 +289,11 @@ export class FacilitySet {
       default:
         return { ...snap, ...extra() };
     }
+  }
+
+  /** P7-381: a live preset switch: the rain's streaks a head for this preset (needs `spec.streaksFor`). */
+  setPreset(q: QualityPreset): void {
+    if (this.spec.streaksFor) this.rain.setPerHead(this.perHead(this.spec.streaksFor(q)));
   }
 
   /** The region goes (`BuiltRegion.onLeave`): the rain's loop stops with it. */

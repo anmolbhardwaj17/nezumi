@@ -4408,6 +4408,20 @@
    ]
   },
   {
+   "name": "quality_live_rain",
+   "quality": "low",
+   "_note": "P7-381: what regions chose per preset at build time now switches live. Boots with ?quality=low. kurosawa_hq storm: the parapet spray is not built on Low, built and throwing on High, freed again on Low. kujo_facility storm and facility_lab with the sprinklers staged: the sprinkler streaks follow the preset (kujo's dock rain column 140 > 320 > 140). Geometry and texture counts after High > Low are back to the first Low. Shots qlr_kurosawa_high, qlr_kujo_high.",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/quality_live_rain.js",
+     "timeout": 240000
+    }
+   ]
+  },
+  {
    "name": "ui_mobile",
    "steps": [
     {

@@ -154,19 +154,27 @@ export class SprinklerRain {
   private readonly wetBase: number;
   private readonly pools: WetPool[];
   private readonly wetMesh: THREE.InstancedMesh;
-  private readonly streaks: number;
-  private readonly splashes: number;
+  private streaks: number;
+  private splashes: number;
   private wet = 0;
   on = false;
+  private readonly headCount: number;
 
-  /** `perHead`: streaks a head (the preset's rain budget shared out by the caller). */
-  constructor(heads: readonly SprinklerHead[], perHead: number) {
+  /**
+   * `perHead`: streaks a head drawn (the preset's rain budget shared out by the caller). P7-381: `capPerHead` (default
+   * `perHead`) is what is built; a live preset switch changes the drawn share (`setPerHead`). The instances run head by head
+   * round and round (`i % heads`), so any prefix is an even spread over the heads.
+   */
+  constructor(heads: readonly SprinklerHead[], perHead: number, capPerHead = perHead) {
     this.object.name = 'sprinkler_rain';
+    this.headCount = Math.max(1, heads.length);
     this.streaks = Math.max(1, heads.length * perHead);
     this.splashes = Math.max(1, Math.round(this.streaks * 0.3));
+    const capStreaks = Math.max(this.streaks, heads.length * capPerHead);
+    const capSplashes = Math.max(this.splashes, Math.round(capStreaks * 0.3));
     const quad = new THREE.PlaneGeometry(1, 1);
     quad.translate(0, -0.5, 0);
-    this.streakG = instanced(quad, heads, this.streaks);
+    this.streakG = instanced(quad, heads, capStreaks);
     this.streakMat = new THREE.ShaderMaterial({
       vertexShader: STREAK_VERT,
       fragmentShader: STREAK_FRAG,
@@ -179,7 +187,7 @@ export class SprinklerRain {
     streaks.renderOrder = 10;
     const flat = new THREE.PlaneGeometry(1, 1);
     flat.rotateX(-Math.PI / 2);
-    this.splashG = instanced(flat, heads, this.splashes);
+    this.splashG = instanced(flat, heads, capSplashes);
     this.splashMat = new THREE.ShaderMaterial({
       vertexShader: SPLASH_VERT,
       fragmentShader: SPLASH_FRAG,
@@ -233,6 +241,18 @@ export class SprinklerRain {
     this.writePools();
   }
 
+  /** P7-381: a live preset switch: `perHead` streaks a head drawn from now (at most what was built), at once when raining. */
+  setPerHead(perHead: number): void {
+    const capS = (this.streakG.getAttribute('aHead') as THREE.BufferAttribute).count;
+    const capP = (this.splashG.getAttribute('aHead') as THREE.BufferAttribute).count;
+    this.streaks = Math.max(1, Math.min(capS, Math.round(this.headCount * perHead)));
+    this.splashes = Math.max(1, Math.min(capP, Math.round(this.streaks * 0.3)));
+    if (this.on) {
+      this.streakG.instanceCount = this.streaks;
+      this.splashG.instanceCount = this.splashes;
+    }
+  }
+
   stop(): void {
     this.on = false;
     this.streakG.instanceCount = 0;
@@ -253,8 +273,8 @@ export class SprinklerRain {
     if (this.wet !== was) this.writePools();
   }
 
-  info(): { on: boolean; streaks: number; splashes: number; wet: number } {
-    return { on: this.on, streaks: this.streakG.instanceCount, splashes: this.splashG.instanceCount, wet: Number(this.wet.toFixed(3)) };
+  info(): { on: boolean; streaks: number; splashes: number; wet: number; want: number; built: number } {
+    return { on: this.on, want: this.streaks, built: (this.streakG.getAttribute('aHead') as THREE.BufferAttribute).count, streaks: this.streakG.instanceCount, splashes: this.splashG.instanceCount, wet: Number(this.wet.toFixed(3)) };
   }
 
   dispose(): void {

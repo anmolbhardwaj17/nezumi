@@ -114,8 +114,10 @@ export interface RainColumnSpec {
   top: number;
   /** The surface the rain lands on (a function for a floor that floods). */
   floor: number | (() => number);
-  /** Streaks in the column. */
+  /** Streaks drawn in the column. */
   count: number;
+  /** P7-381: streaks built (default `count`): a live preset switch changes the drawn count up to this (`setCount`). */
+  cap?: number;
   /** How far the column spreads out by the floor (m, each side). */
   spread?: number;
 }
@@ -150,13 +152,16 @@ class RainColumn {
   private readonly col: Float32Array;
   private readonly attr: THREE.BufferAttribute;
   private readonly colAttr: THREE.BufferAttribute;
+  /** Streaks drawn now (the geometry's draw range; the rest sit built and idle). */
+  drawn: number;
 
   constructor(
     readonly spec: RainColumnSpec,
     material: THREE.Material,
     seed: number,
   ) {
-    const n = spec.count;
+    const n = Math.max(spec.count, spec.cap ?? 0);
+    this.drawn = Math.min(spec.count, n);
     const spread = spec.spread ?? 0.08;
     for (let i = 0; i < n; i++) {
       const h = (k: number): number => hashUnit(i * 7 + k, seed);
@@ -192,6 +197,7 @@ class RainColumn {
     this.colAttr.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('color', this.colAttr);
     geo.setIndex(idx);
+    geo.setDrawRange(0, this.drawn * 6);
     // Bounds of the whole fall (the streaks move inside it every frame).
     const floor = typeof spec.floor === 'number' ? spec.floor : spec.floor();
     geo.boundingBox = new THREE.Box3(new THREE.Vector3(spec.x - spec.w / 2 - spread - 0.05, floor - 0.4, spec.z - spec.d / 2 - spread - 0.05), new THREE.Vector3(spec.x + spec.w / 2 + spread + 0.05, spec.top + 0.05, spec.z + spec.d / 2 + spread + 0.05));
@@ -212,7 +218,7 @@ class RainColumn {
     const H = Math.max(0.05, top - floor);
     const hw = STORM_RAIN.width / 2;
     const p = this.pos;
-    for (let i = 0; i < this.streaks.length; i++) {
+    for (let i = 0; i < this.drawn; i++) {
       const s = this.streaks[i] as Streak;
       // The drop's head falls from the top to the floor and starts again (its own phase and speed).
       const fall = (((t * s.speed) / H + s.phase) % 1) * H;
@@ -247,6 +253,12 @@ class RainColumn {
     }
     this.attr.needsUpdate = true;
     if (cam) this.colAttr.needsUpdate = true;
+  }
+
+  /** P7-381: draw `n` of the built streaks (at most the capacity). */
+  setCount(n: number): void {
+    this.drawn = Math.max(0, Math.min(this.streaks.length, Math.round(n)));
+    this.mesh.geometry.setDrawRange(0, this.drawn * 6);
   }
 
   dispose(): void {
@@ -307,6 +319,13 @@ export class DrainStorm {
       if (s.practical) setStealthIntensity(s.light, s.light.intensity);
     }
     this.update(0, null, false);
+  }
+
+  /** P7-381: a live preset switch: the drawn streaks of the column `id` (at most what it was built with). */
+  setColumnCount(id: string, n: number): void {
+    const c = this.columns.find((x) => x.spec.id === id);
+    if (!c) return;
+    c.setCount(n);
   }
 
   /** The lightning's level now (0..1): for what a region draws with the flash itself (P6-020: the dock's sky). */
@@ -428,7 +447,7 @@ export class DrainStorm {
       flashes: this.flashes,
       rumbles: this.rumbles,
       lastRumble: this.lastRumble,
-      columns: this.columns.map((c) => ({ id: c.spec.id, count: c.spec.count, shown: c.mesh.visible })),
+      columns: this.columns.map((c) => ({ id: c.spec.id, count: c.drawn, shown: c.mesh.visible })),
       lights: this.lights.map((L) => ({ name: L.spec.light.name, base: L.base, drawn: Math.round(L.spec.light.intensity * 1000) / 1000, gem: typeof L.spec.light.userData['stealthIntensity'] === 'number' ? (L.spec.light.userData['stealthIntensity'] as number) : null })),
     };
   }

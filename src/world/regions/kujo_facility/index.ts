@@ -105,9 +105,12 @@ import {
   cctvDrawnFrom,
   type Rack,
 } from './layout';
+import { QUALITY_PRESETS, type QualityPreset } from '../../../render/quality';
 import { texAnisotropy } from '../../../render/textureQuality';
 
 const ID = 'kujo_facility';
+/** P6-020 + P7-381: the streaks of the dock's rain column for a preset (a live switch redraws it). */
+const dockStreaks = (q: QualityPreset): number => Math.min(320, Math.round(q.rainStreaks * 0.2));
 
 /**
  * The Kujo Pest Control facility, part 1 (regions.json "kujo_facility", P6-015): the vent route, the lab, the decon corridor with
@@ -1290,7 +1293,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     const lights: StormLightSpec[] = fills.map((light) => ({ light, gain: KUJO_LOOK.flash.fill }));
     return new DrainStorm(root, {
       // P6-020: the rain past the open roll door, seen over the leveller from the dock.
-      columns: [{ id: 'kujo_dock_rain', x: (APRON.x0 + APRON.x1) / 2, z: APRON.z1 + 1.9, w: 10, d: 3.2, top: 7, floor: YARD.y, count: Math.min(320, Math.round(ctx.quality.rainStreaks * 0.2)) }],
+      columns: [{ id: 'kujo_dock_rain', x: (APRON.x0 + APRON.x1) / 2, z: APRON.z1 + 1.9, w: 10, d: 3.2, top: 7, floor: YARD.y, count: dockStreaks(ctx.quality), cap: dockStreaks(QUALITY_PRESETS.high) }],
       lights,
       sky: { material: skyPane, base: KUJO_LOOK.sky.base, gain: KUJO_LOOK.flash.sky },
       thunder: 'sfx_amb_thunder_far',
@@ -1351,6 +1354,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       part2.onPhysics(a);
     },
     onLeave: () => part2.set.leave(),
+    onQuality: (q) => {
+      part2.set.setPreset(q);
+      storm?.setColumnCount('kujo_dock_rain', dockStreaks(q));
+    },
     stepActors: (dt, humans, rat) => part2.step(dt, humans, rat),
     update: (t, dt, _look, camera) => {
       storm?.update(t, camera ? camPos.copy(camera.position) : null, lightMotionCalm.force ?? lightMotionCalm.on, atmosphereClock.hold ?? t);

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T13:16:57.411Z",
+  "updated": "2026-11-20T13:52:11.883Z",
   "phases": [
     {
       "id": "P0",
@@ -24020,10 +24020,13 @@
       "agent": "builder",
       "priority": 4,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
-      "created": "2026-11-20T11:23:28.301Z"
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "Flake noted (low usage rule, not a task): gonzo_cam failed once in quick with 'page/browser has been closed' while another project's quick run shared the Mac; passed on --only rerun."
+      ],
+      "created": "2026-11-20T11:23:28.301Z",
+      "started": "2026-11-20T13:17:10.417Z"
     },
     {
       "id": "P7-382",

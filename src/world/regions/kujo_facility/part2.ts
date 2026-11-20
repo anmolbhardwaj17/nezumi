@@ -259,6 +259,7 @@ export function buildPart2(K: KujoKit): Part2 {
     evac: { route: EVAC_ROUTE, posts: DOCK_POSTS },
     staff: (g) => g.archetype === 'kujo_staff',
     streaks: Math.round(ctx.quality.rainStreaks * 0.8),
+    streaksFor: (q) => Math.round(q.rainStreaks * 0.8),
     heads,
     live: K.live,
     onCages: (instant) => K.onCages(instant),
