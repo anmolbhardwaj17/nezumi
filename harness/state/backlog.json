@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T02:11:52.879Z",
+  "updated": "2026-11-20T03:05:30.218Z",
   "phases": [
     {
       "id": "P0",
@@ -19654,12 +19654,16 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-10T20:46:17.902Z",
       "order": 50,
-      "started": "2026-11-20T02:11:52.879Z"
+      "started": "2026-11-20T02:11:52.879Z",
+      "done": "2026-11-20T03:05:30.200Z",
+      "summary": "npm run build:ship -> dist-ship/ (mode ship, __SHIP__): hashed files and manifest, per-region size report (first-load estimate 25.0 MB; measured over the wire 20.96 MB, title at 5.04 MB), hand-written service worker (network-first page, cache-first hashed assets, version = index hash, updateViaCache none), dist-ship/_headers (no-cache index and sw.js, immutable /assets/*), debug hooks out (0 __nezumi in dist-ship; dist/ keeps them for verify), weak-GPU first run on Low, Noto Sans JP split 2.1 to 0.95 MB. shipcheck.mjs: repeat visit 0 asset bytes (227 from SW), offline title ok, smoke title-den-M01 0 console errors. Verifier PASS on d5b6b84a: shipcheck OK, Japanese glyphs fine in 3 shots, tests 5863 ok, quick fresh ok. Follow-up P7-372.",
+      "verified": "Verifier PASS snapshot d5b6b84a",
+      "commit": "d5b6b84a"
     },
     {
       "id": "P7-198",
@@ -23772,6 +23776,25 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-20T01:30:29.272Z"
+    },
+    {
+      "id": "P7-372",
+      "phase": "P7",
+      "title": "Service worker: prune old build caches on activate; prefetch the opening (7.98 MB) during the title so New Game streams less",
+      "desc": "",
+      "accept": [
+        "after two ship builds only the current cache remains (shipcheck); New Game to M01 bytes quoted before and after"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "From P7-197 verifier: first-load estimate sits at exactly 25.0 MB (wire 20.96); give the budget margin. INEFFECTIVE_DYNAMIC_IMPORT warnings for M01/M02 dialogue JSON; boot js 10.3 MB chunk warning."
+      ],
+      "created": "2026-11-20T02:58:12.290Z"
     }
   ]
 }
