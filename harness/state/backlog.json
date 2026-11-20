@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T04:38:54.597Z",
+  "updated": "2026-11-20T05:45:16.541Z",
   "phases": [
     {
       "id": "P0",
@@ -21403,11 +21403,15 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T04:28:46.488Z",
-      "started": "2026-11-20T04:38:54.546Z"
+      "started": "2026-11-20T04:38:54.546Z",
+      "done": "2026-11-20T05:45:16.466Z",
+      "summary": "New ShotDef.key.side swings the shot key off axis (validated, max 1.6). M01_outro s1 scale 0.5 side 0.7; M01 s2, M02 s1, s2 scale 0.6 side -0.9; grade and region lights unchanged. White fur now shaded, bowl glare gone. huecheck p7253cut 6/6 ok (shots via shoot --script p7_253_cuts.js, not a named scenario); outro_ch12 M01, M02 ok. Verifier PASS on b8236571 with before/after sheets read; M01, M02 missions ok.",
+      "verified": "Verifier PASS snapshot b8236571",
+      "commit": "b8236571"
     },
     {
       "id": "P7-270",
@@ -22762,13 +22766,17 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P7-324 verifier: den west room floor in den_night_spawn leans slightly purple-pink (unchanged from before); check while working in the west corner."
       ],
       "created": "2026-11-17T02:29:25.310Z",
-      "started": "2026-11-20T04:38:54.597Z"
+      "started": "2026-11-20T04:38:54.597Z",
+      "done": "2026-11-20T05:45:16.525Z",
+      "summary": "Prop-side den fixes: wardrobe paler dyes and unlit trim on obi and hem; hatch hinges larger pale steel knuckles with pin caps; the white floor sheen was the hatch towel, now woven cloth; west slab tint 0xd0d6de to 0xc8dacf (mauve shadow gone, cast 0.029 to 0.026). Den night and past_night rebaked, probes fresh. den_night_views and den_medium_dpr2 ok (217.7/256 MB, 60 fps), M01 and M02 ok, quick fresh ok. Verifier PASS on b8236571.",
+      "verified": "Verifier PASS snapshot b8236571",
+      "commit": "b8236571"
     },
     {
       "id": "P7-327",
@@ -23825,6 +23833,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-20T04:14:18.736Z"
+    },
+    {
+      "id": "P7-374",
+      "phase": "P7",
+      "title": "Den polish from P7-269/P7-326: far west garments low contrast on brick, hatch cloth ochre bands thin (reads as rug), M02 outro s2 chopstick wraps still glow slightly",
+      "desc": "",
+      "accept": [
+        "den west far view and M02 outro s2 read clean by eye"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-20T05:45:16.424Z"
     }
   ]
 }
