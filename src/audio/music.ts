@@ -172,10 +172,13 @@ export const MOOD_TARGETS: Record<MusicMood, Record<MusicLayer, LayerTarget>> = 
 export const SCENE_FADE_IN = 1.5;
 export const SCENE_FADE_OUT = 1;
 
-/** Voice duck: -6 dB, in over 0.12 s, back over 0.4 s. Stinger duck of the ambience: -3 dB, in 0.05 s, back 0.5 s. */
-export const VOICE_DUCK = { db: -6, attack: 0.12, release: 0.4 } as const;
-/** P7-355: the rain layers' own duck under a voice line (`rainMix.ts`). */
-const RAIN_DUCK_SPEC = RAIN_DUCK;
+/**
+ * Voice duck of the music (P7-195: -8 dB, in over 0.12 s, back over 0.6 s; was -6 and 0.4 s). Stinger duck of the ambience:
+ * -3 dB, in 0.05 s, back 0.5 s.
+ */
+export const VOICE_DUCK = { db: -8, attack: 0.12, release: 0.6 } as const;
+/** P7-195: the whole ambience bus ducks under a voice or chatter line by the rain duck of P7-355 (-9 dB, 0.25 s in, 1.2 s back). */
+export const AMBIENCE_VOICE_DUCK = RAIN_DUCK;
 export const STINGER_DUCK = { db: -3, attack: 0.05, release: 0.5 } as const;
 /** A dialogue line with no end event (a stop) stops ducking after its seconds times 2 plus 1 s. */
 const LINE_SAFETY = (sec: number): number => Math.max(2, sec * 2 + 1);
@@ -434,9 +437,9 @@ export class MusicDirector {
   private serial = 0;
   private readonly voiceDuck = new Duck(VOICE_DUCK);
   private readonly stingerDuck = new Duck(STINGER_DUCK);
-  private readonly rainDuck = new Duck(RAIN_DUCK_SPEC);
-  /** P7-355: a line spoken outside a dialogue (a hub line) holds the rain duck until then. */
-  private rainUntil = 0;
+  private readonly ambienceVoiceDuck = new Duck(AMBIENCE_VOICE_DUCK);
+  /** P7-355: a line spoken outside a dialogue (a hub line, a bark) holds the voice ducks until then (P7-195: the music's too). */
+  private speechUntil = 0;
   private lineUntil = 0;
   private lineOn = false;
   private cardWas = false;
@@ -486,6 +489,7 @@ export class MusicDirector {
   /** The music duck now (linear) and in dB. */
   duckDb(now = this.now): number {
     this.expireLine(now);
+    this.voiceDuck.set(this.lineOn || now < this.speechUntil, now);
     return this.voiceDuck.db(now);
   }
   duckGain(now = this.now): number {
@@ -504,23 +508,27 @@ export class MusicDirector {
     return Math.pow(10, this.ambienceDuckDb(now) / 20);
   }
 
-  /** P7-355: the rain duck now (linear): down while a dialogue line or any spoken line plays, back up after. */
-  rainDuckGain(now = this.now): number {
+  /** P7-195 (P7-355 for the rain): the ambience's voice duck now (linear): down while a dialogue line or any spoken line plays, back up after. */
+  ambienceVoiceDuckGain(now = this.now): number {
     this.expireLine(now);
-    this.rainDuck.set(this.lineOn || now < this.rainUntil, now);
-    return Math.pow(10, this.rainDuck.db(now) / 20);
+    this.ambienceVoiceDuck.set(this.lineOn || now < this.speechUntil, now);
+    return Math.pow(10, this.ambienceVoiceDuck.db(now) / 20);
+  }
+  /** P7-355's name for it (the rain layers duck with the whole ambience bus). */
+  rainDuckGain(now = this.now): number {
+    return this.ambienceVoiceDuckGain(now);
   }
 
-  /** P7-355: a line is spoken (a bark or a hub line has no dialogue event): the rain ducks for its length. */
-  rainSpeech(seconds: number): void {
-    this.rainUntil = Math.max(this.rainUntil, this.now + seconds + 0.4);
+  /** P7-355: a line is spoken (a bark or a hub line has no dialogue event): the voice ducks hold for its length. */
+  speech(seconds: number): void {
+    this.speechUntil = Math.max(this.speechUntil, this.now + seconds + 0.4);
   }
 
   /** A dialogue line is on (its `seconds` bound a line that never gets an end event) or ended. */
   voiceLine(on: boolean, seconds = 4): void {
     const now = this.now;
     this.lineOn = on;
-    if (!on) this.rainUntil = 0;
+    if (!on) this.speechUntil = 0;
     this.lineUntil = on ? now + LINE_SAFETY(seconds) : 0;
     this.voiceDuck.set(on, now);
   }

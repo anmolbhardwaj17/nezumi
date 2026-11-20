@@ -1,138 +1,257 @@
-// P2B-012 audio_mix: the ambience mixer in ramen_kitchen (night, rain). Page-side script (an async function body).
-// 1. By the fridge, then on the stove: the probe (debug.audio('state')) lists sfx_amb_fridge_hum, sfx_amb_pot_simmer and
-//    sfx_amb_rain_on_window; the fridge is at least 6 dB louder at the fridge than at the stove, the pot at least 6 dB
-//    louder at the stove; every loop's gain is its distance gain (from the camera) times the Ambience and master volumes.
-// 2. The Ambience slider (settings path audio.ambience) scales every loop's gain in proportion; at 0 the master meter
-//    reads under -80 dBFS (the rat stands still: no footsteps).
-// 3. A region swap cross-fades (the kitchen's loops leave while the street's come in), and quit to title stops them all.
-// Rules: the rat is placed with D.respawn (anchors), it never walks; fades are wall clock (0.8 s), waits poll the probe.
+// P7-195 audio_mix: the ship mix pass. Page-side script (an async function body). Reads every mix bus with the audio probe
+// (`audio('buses')`, `audio('meter')`; src/audio/mixBus.ts) in six views at the default sliders:
+//   1 den      the den hub between missions (mus_den_theme, the den's rain and drips)
+//   2 street   M09 in shotengai, night, heavy rain (the chapter 1 bed, the arcade's rain)
+//   3 kitchen  M02 from its first checkpoint: ramen_kitchen at night with the cook mopping
+//   4 drains   M40 from its phase 3 checkpoint: Gonzo's arena in the storm, flooded, the current and its flood rush loop on
+//   5 fight    FIGHTLAB: three Dobu-kai grunts against the fight bot (the fight layer, bites and hits)
+//   6 cutscene CH1_end from the den: mus_sakazuki under voiced dialogue lines
+// Rule: master RMS -24 to -14 dBFS and master peak under -1 dBFS in each view (three 1 s windows: RMS is their power mean,
+// peak their max). Each view also quotes every bus, and the footsteps against the ambience (a 1.2 s walk).
+// Ducking (in the den hub): a 3 line dialogue (CH1_intro_s8): the music bus and the ambience bus drop at least 6 dB (a 1 s
+// window inside the line, the bus before its duck gain against after it) and the ducks are back at 0 dB within 1.5 s after
+// the dialogue ends (1.5 s after the end the bus is within 0.5 dB of its input). The bus levels before the line are quoted.
+// Sliders (in the den hub): master, music, ambience, sfx, voice and chatter at 0 each put their bus (master: the master
+// meter) under -60 dBFS while that bus has sound in it; at the default the same bus reads over -60 dBFS.
+// P7-162: after the drains view the next mission loads combat_lab: no storm_drains loop is left playing (the flood rush
+// loop was stopped from `dispose`, after the region bus was released), and the log shows its loop:stop.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
 const note = (s) => log.push(`${S.clock().t.toFixed(2)}s ${s}`);
-const fail = (reason) => ({ ok: false, reason, log });
-const ui = () => D.ui('state');
 const st = () => D.audio('state');
-const dB = (a, b) => 20 * Math.log10(a / b);
-const r2 = (n) => Math.round(n * 100) / 100;
-const IDS = ['sfx_amb_fridge_hum', 'sfx_amb_pot_simmer', 'sfx_amb_rain_on_window'];
-const RADIUS = { sfx_amb_fridge_hum: 3.5, sfx_amb_pot_simmer: 3, sfx_amb_rain_on_window: 6 };
-// ambience.ts distanceGain: full inside 20 percent of the radius, (R/d - 1) / 4 after, 0 at R.
-const distGain = (d, r) => (d >= r ? 0 : d <= 0.2 * r ? 1 : Math.min(1, (r / d - 1) / 4));
-const loopsById = () => {
-  const out = {};
-  for (const l of st().loops) if (l.channel === 'ambience' && !l.leaving) out[l.id] = l;
-  return out;
+const mus = () => st().music;
+const ui = () => D.ui('state');
+const r1 = (n) => Math.round(n * 10) / 10;
+const BUSES = ['music', 'ambience', 'sfx', 'voice', 'chatter', 'reverb'];
+const rows = [];
+const metrics = { views: rows };
+const fail = (reason) => ({ ok: false, reason, log, metrics });
+// Rule misses are collected (every number is quoted even when one rule misses); staging errors return at once.
+const problems = [];
+const miss = (reason) => void problems.push(reason);
+const wallNow = () => performance.now() / 1000;
+const wall = (what, fn, sec) => S.until(what, fn, 600, { wallMs: sec * 1000, paused: true });
+const sleep = async (sec) => {
+  const w0 = performance.now();
+  await wall(`${sec} s of wall time`, () => performance.now() - w0 >= sec * 1000, sec + 10);
 };
-const settled = () => {
-  const ls = loopsById();
-  return IDS.every((id) => ls[id] && ls[id].fade >= 0.999) ? ls : null;
-};
+const pmean = (dbs) => 10 * Math.log10(dbs.reduce((a, d) => a + Math.pow(10, d / 10), 0) / dbs.length);
+const bed = () => mus().layers.find((l) => l.layer === 'bed' && !l.leaving);
+const quiet = () => !mus().voiceLine && !st().chatter.playing && mus().duckDb >= -0.01 && st().ambience.rainMix.duck >= 0.999;
 
-async function at(anchor) {
-  if (!D.respawn(anchor)) throw new Error(`no anchor ${anchor}`);
-  await S.waitSim(1.2);
-  const ls = await S.until(`the three kitchen loops fully in at ${anchor}`, settled, 6);
-  // One more short wait so the camera and the gains have settled after the fades.
-  await S.waitSim(0.3);
-  const s = st();
-  const vol = s.volumes.ambience * s.volumes.master;
-  const cur = loopsById();
-  for (const id of IDS) {
-    const l = cur[id];
-    // P2B-018: times the loop's level (its base gain, and the weather's rain for the rain on the window: 0.6 in rain).
-    // P7-355: a rain loop also plays at the rain trim, the stack cap and the voice duck (probe ambience.rainMix).
-    const rm = s.ambience.rainMix;
-    const rainK = l.rain !== null && l.rain !== undefined ? 0.6 * (rm ? rm.cap * rm.duck : 1) : 1;
-    const want = distGain(l.distance, RADIUS[id]) * vol * (l.level ?? 1) * rainK;
-    if (Math.abs(l.gain - want) > 0.002 + 0.02 * want) throw new Error(`${anchor}: ${id} gain ${l.gain} is not its distance gain ${r2(want)} (distance ${l.distance} m, volume ${vol})`);
+/** Three 1 s windows back to back: master RMS (power mean) and peak (max), each bus the same. */
+async function read3() {
+  const ms = [];
+  const bs = [];
+  for (let i = 0; i < 3; i++) {
+    await sleep(1.0);
+    ms.push(D.audio('meter'));
+    bs.push(D.audio('buses'));
   }
-  note(`${anchor}: listener (camera) ${JSON.stringify(s.ambience.listener.pos.map(r2))}; ${IDS.map((id) => `${id.replace('sfx_amb_', '')} ${cur[id].gain} at ${cur[id].distance} m pan ${cur[id].pan}`).join(', ')}`);
-  return cur || ls;
+  const buses = {};
+  for (const b of BUSES) buses[b] = { rms: r1(pmean(bs.map((x) => x[b].rmsDb))), peak: r1(Math.max(...bs.map((x) => x[b].peakDb))) };
+  return { rms: r1(pmean(ms.map((m) => m.rmsDb))), peak: r1(Math.max(...ms.map((m) => m.peakDb))), buses, windows: ms.map((m) => r1(m.rmsDb)) };
 }
 
+/** A 1.2 s walk: the sfx bus (footsteps) peak against the ambience bus RMS over the same window. */
+async function steps() {
+  if (!D.state().player) return null;
+  D.input('move', [0, 0.6]);
+  await sleep(1.2);
+  const b = D.audio('buses', { window: 1 });
+  D.input('move', [0, 0]);
+  return { sfxPeak: r1(b.sfx.peakDb), sfxRms: r1(b.sfx.rmsDb), ambRms: r1(b.ambience.rmsDb), over: r1(b.sfx.peakDb - b.ambience.rmsDb) };
+}
+
+async function view(name, extra = {}, opts = {}) {
+  // A mission's first lines come a few seconds in: give them the time to start, then wait for them to end.
+  if (opts.quiet !== false) await sleep(opts.settle ?? 0);
+  if (opts.quiet !== false) await wall(`no voice line in the ${name} view`, quiet, 40).catch(() => note(`${name}: a voice line was still on after 40 s`));
+  await sleep(1.3);
+  const r = await read3();
+  const s = opts.walk === false ? null : await steps();
+  const row = { view: name, rms: r.rms, peak: r.peak, windows: r.windows, buses: r.buses, steps: s, track: mus().track, ...extra };
+  rows.push(row);
+  note(`${name}: master rms ${r.rms} dBFS (windows ${r.windows.join(', ')}), peak ${r.peak}; ${BUSES.map((b) => `${b} ${r.buses[b].rms}/${r.buses[b].peak}`).join(', ')}; steps ${s ? `${s.sfxPeak} peak vs ambience ${s.ambRms} (${s.over} dB)` : 'none'}; track ${row.track}`);
+  return row;
+}
+
+async function startMission(id, opts = {}) {
+  await D.startMission(id, opts);
+  await S.until(`${id} running`, () => D.state().mission === id && D.mission('state').status === 'running', 30, { wallMs: 60000 });
+  await wall(`${id}: the bed in`, () => bed() && bed().mix > 0.99 && bed().playing, 20);
+}
+
+const setVol = (path, value) => D.ui('setting', { path: `audio.${path}`, value });
+
 try {
-  // The context runs (the key press before this script was a user gesture; the harness has the autoplay flag).
-  await S.until('a running AudioContext', () => st().context.created && st().context.state === 'running', 10);
-  await D.loadRegion('ramen_kitchen', { time: 'night', weather: 'rain' });
-  await S.waitSim(0.5);
-  if (st().ambience.region !== 'ramen_kitchen') return fail(`the mixer's region is ${st().ambience.region}`);
+  await S.until('a running AudioContext', () => st().context.created && st().context.state === 'running', 10, { paused: true, wallMs: 15000 });
+  await S.until('the title', () => ui().screen === 'title', 5, { paused: true, wallMs: 10000 });
+  const vols = st().volumes;
+  note(`default sliders ${JSON.stringify(vols)}; bus trims ${BUSES.map((b) => `${b} ${st().buses[b].trim}`).join(', ')}`);
 
-  // 1. By the fridge, then on the stove.
-  const fridge = await at('under_fridge');
-  const stove = await at('stove_top');
-  const fridgeDiff = dB(fridge.sfx_amb_fridge_hum.gain, stove.sfx_amb_fridge_hum.gain);
-  const potDiff = dB(stove.sfx_amb_pot_simmer.gain, fridge.sfx_amb_pot_simmer.gain);
-  note(`fridge hum ${r2(fridgeDiff)} dB louder at the fridge; pot ${r2(potDiff)} dB louder at the stove`);
-  if (!(fridge.sfx_amb_fridge_hum.gain > fridge.sfx_amb_pot_simmer.gain)) return fail('at the fridge the pot is louder than the fridge');
-  if (!(stove.sfx_amb_pot_simmer.gain > stove.sfx_amb_fridge_hum.gain)) return fail('at the stove the fridge is louder than the pot');
-  if (!(fridgeDiff >= 6)) return fail(`the fridge is only ${r2(fridgeDiff)} dB louder at the fridge than at the stove (want 6)`);
-  if (!(potDiff >= 6)) return fail(`the pot is only ${r2(potDiff)} dB louder at the stove than at the fridge (want 6)`);
-  for (const [spot, ls] of [['fridge', fridge], ['stove', stove]]) {
-    const order = IDS.slice().sort((a, b) => ls[a].distance / RADIUS[a] - ls[b].distance / RADIUS[b]);
-    const dg = (id) => ls[id].gain / (ls[id].level || 1) / (ls[id].rain !== null && ls[id].rain !== undefined ? 0.6 : 1);
-    for (let i = 1; i < order.length; i++) if (dg(order[i]) > dg(order[i - 1]) + 1e-4) return fail(`${spot}: distance gains out of order by distance: ${order.map((id) => `${id} ${r2(dg(id))}`).join(', ')}`);
-  }
+  // ---- 1. The den hub.
+  await D.ui('den', { enter: true });
+  await wall('the den hub playing mus_den_theme', () => mus().scene === 'den' && mus().track === 'mus_den_theme' && bed() && bed().mix > 0.99, 20);
+  await view('den');
 
-  // 2. The Ambience slider: half the volume halves every loop's gain; 0 is silence on the meter.
-  const before = ui().settings.audio.ambience;
-  if (before !== 0.7) return fail(`the Ambience setting starts at ${before}, want the default 0.7`);
-  const g0 = loopsById();
-  D.ui('setting', { path: 'audio.ambience', value: 0.35 });
-  await S.waitSim(0.3);
-  const g1 = loopsById();
-  for (const id of IDS) {
-    const k = g1[id].gain / g0[id].gain;
-    if (Math.abs(k - 0.5) > 0.02) return fail(`Ambience 0.35: ${id} gain went ${g0[id].gain} -> ${g1[id].gain} (x${r2(k)}), want x0.5`);
-  }
-  note(`Ambience 0.35: gains ${IDS.map((id) => g1[id].gain).join(', ')} (x0.5)`);
-  const loud = D.audio('meter');
-  D.ui('setting', { path: 'audio.ambience', value: 0 });
-  const wall0 = performance.now();
-  // P2B-013: the kitchen's reverb tail (RT60 0.7 s) rings on after the loops fall silent: the 1 s meter window starts
-  // 1.2 s after the change (the tail is then 100 dB down).
-  await S.until('2.2 s of wall time at Ambience 0', () => performance.now() - wall0 > 2200, 30);
-  const quiet = D.audio('meter');
-  const g2 = loopsById();
-  const other = D.audio('log').events.filter((e) => e.type === 'sfx:play' && !e.skipped && e.t > 0).length;
-  note(`meter: Ambience 0.35 rms ${r2(loud.rmsDb)} dBFS; Ambience 0 rms ${r2(quiet.rmsDb)} / peak ${r2(quiet.peakDb)} dBFS over ${r2(quiet.sec)} s; loop gains ${IDS.map((id) => g2[id].gain).join(', ')}; ${other} one-shots logged`);
-  if (!(loud.rmsDb > -90)) return fail(`the ambience is not heard at 0.35: meter ${r2(loud.rmsDb)} dBFS`);
-  if (IDS.some((id) => g2[id].gain !== 0)) return fail('Ambience 0 left a loop with a gain');
-  if (!(quiet.rmsDb < -80 && quiet.peakDb < -80)) return fail(`Ambience 0: the meter read rms ${r2(quiet.rmsDb)} / peak ${r2(quiet.peakDb)} dBFS, want under -80`);
-  D.ui('setting', { path: 'audio.ambience', value: before });
-
-  // 3. Swap to the street: the kitchen's loops fade out (leaving) while the street's fade in; then only the street's.
-  D.audio('log');
-  await D.loadRegion('shotengai', { time: 'night', weather: 'rain' });
-  let saw = null;
-  await S.until('the cross-fade (kitchen loops leaving, street loops coming in)', () => {
-    const ls = st().loops.filter((l) => l.channel === 'ambience');
-    const out = ls.filter((l) => l.leaving && l.region === 'ramen_kitchen');
-    const inn = ls.filter((l) => !l.leaving && l.region === 'shotengai');
-    if (out.length > 0 && inn.length > 0) saw = { out: out.map((l) => `${l.id} ${l.fade}`), inn: inn.map((l) => `${l.id} ${l.fade}`) };
-    return saw || (out.length === 0 && inn.length > 0 ? 'late' : null);
+  // ---- Ducking: a three line dialogue over the den's music and ambience. The drop is read on the bus itself: the same
+  // second of sound before the bus's duck gain (`preRmsDb`) and after it (`rmsDb`), so the music's own swell never counts.
+  const pre = D.audio('buses');
+  D.ui('say', { id: 'CH1_intro_s8' });
+  await wall('the voice ducks in', () => mus().voiceLine && mus().duckDb <= -7.99 && st().ambience.rainMix.duck <= 0.355, 4);
+  await sleep(1.1);
+  const during = D.audio('buses');
+  let wEnd = null;
+  await wall('the dialogue to end', () => {
+    if (!mus().voiceLine && wEnd === null) wEnd = wallNow();
+    return wEnd !== null;
+  }, 40);
+  let tMusic = null;
+  let tAmb = null;
+  await wall('both bus ducks back at 0 dB', () => {
+    const t = wallNow() - wEnd;
+    const b = D.audio('buses', { window: 0.05 });
+    if (tMusic === null && b.music.duckDb >= -0.1) tMusic = t;
+    if (tAmb === null && b.ambience.duckDb >= -0.1) tAmb = t;
+    return tMusic !== null && tAmb !== null;
   }, 5);
-  if (!saw) return fail('the swap did not overlap the two regions (no cross-fade seen)');
-  note(`cross-fade: out ${saw.out.join(', ')}; in ${saw.inn.join(', ')}`);
-  const wall1 = performance.now();
-  await S.until('the kitchen loops gone 1.2 s after the swap', () => performance.now() - wall1 > 1200 && st().loops.every((l) => l.region !== 'ramen_kitchen'), 30);
-  const street = st().loops.filter((l) => l.channel === 'ambience');
-  note(`shotengai: ${street.map((l) => `${l.id}${l.bed ? ' (bed)' : ''} ${l.gain}`).join(', ')}`);
-  if (!street.some((l) => l.id === 'sfx_amb_rain_glass_roof' && l.bed && l.pos === null)) return fail('shotengai: no rain bed on the arcade roof');
+  const wait15 = 1.5 - (wallNow() - wEnd);
+  if (wait15 > 0) await sleep(wait15);
+  const after = D.audio('buses', { window: 0.25 });
+  const row = (b) => ({
+    before: r1(pre[b].rmsDb),
+    during: r1(during[b].rmsDb),
+    duringPre: r1(during[b].preRmsDb),
+    drop: r1(during[b].preRmsDb - during[b].rmsDb),
+    back: r1(b === 'music' ? tMusic : tAmb),
+    after15: r1(after[b].preRmsDb - after[b].rmsDb),
+  });
+  const duck = { music: row('music'), ambience: row('ambience'), voice: { rms: r1(during.voice.rmsDb), overMusic: r1(during.voice.rmsDb - during.music.rmsDb), overAmbience: r1(during.voice.rmsDb - during.ambience.rmsDb) } };
+  metrics.duck = duck;
+  note(`duck: ${JSON.stringify(duck)}`);
+  for (const b of ['music', 'ambience']) {
+    const d = duck[b];
+    if (!(d.drop >= 6)) miss(`under the dialogue the ${b} bus dropped only ${d.drop} dB (${d.duringPre} before its duck, ${d.during} dBFS after; want 6)`);
+    if (!(d.back <= 1.5)) miss(`the ${b} duck took ${d.back} s to come back after the dialogue ended (want 1.5 s)`);
+    if (!(Math.abs(d.after15) <= 0.5)) miss(`1.5 s after the line the ${b} bus is still ${d.after15} dB under its input (want 0)`);
+  }
 
-  // Quit to title: every loop stops.
-  await S.key('Escape');
-  await S.until('the pause menu', () => ui().screen === 'pause', 3, { paused: true });
-  for (let i = 0; i < 10 && ui().pause.focus !== 'quit'; i++) await S.key('ArrowDown');
-  if (ui().pause.focus !== 'quit') return fail(`pause focus ${ui().pause.focus}`);
-  await S.key('Enter');
-  await S.until('the title', () => ui().screen === 'title', 3, { paused: true, wallMs: 10000 });
-  const t = st();
-  const stops = D.audio('log').events.filter((e) => e.type === 'ambience:stop').length;
-  note(`title: ${t.loops.length} loops, mixer region ${t.ambience.region}, ${stops} ambience:stop events`);
-  if (t.loops.length !== 0) return fail(`quit to title left ${t.loops.length} loops: ${t.loops.map((l) => l.id).join(', ')}`);
-  if (t.ambience.region !== null) return fail(`quit to title left the mixer on ${t.ambience.region}`);
-  return { ok: true, log };
+  // ---- Sliders at 0, in the den hub: each bus silent while its source plays, and heard at the default.
+  const sliders = {};
+  const busOf = (path) => (path === 'master' ? D.audio('meter') : D.audio('buses')[path]);
+  const feed = async (path) => {
+    // What makes sound on the bus for 1.3 s: music and ambience play by themselves; sfx: a hard landing every 0.25 s; voice: a voiced line; chatter: the same line with the voice files off.
+    if (path === 'sfx') {
+      const w0 = performance.now();
+      while (performance.now() - w0 < 1300) {
+        D.audio('emit', { id: 'sfx_rat_land_hard' });
+        await sleep(0.25);
+      }
+      return;
+    }
+    if (path === 'voice' || path === 'chatter') {
+      D.audio('voiceFiles', { on: path === 'voice' });
+      D.ui('say', { id: 'CH1_intro_s8' });
+      await wall('the line to start', () => mus().voiceLine, 4);
+      await sleep(1.3);
+      return;
+    }
+    await sleep(1.3);
+  };
+  for (const path of ['master', 'music', 'ambience', 'sfx', 'voice', 'chatter']) {
+    const v0 = st().volumes[path];
+    await feed(path);
+    const on = busOf(path);
+    if (path === 'voice' || path === 'chatter') D.ui('say', { stop: true });
+    setVol(path, 0);
+    await sleep(1.3); // the reverb tails and the old window out
+    await feed(path);
+    const off = busOf(path);
+    if (path === 'voice' || path === 'chatter') D.ui('say', { stop: true });
+    setVol(path, v0);
+    D.audio('voiceFiles', { on: true });
+    sliders[path] = { at: v0, on: r1(on.rmsDb), onPeak: r1(on.peakDb), zero: r1(off.rmsDb), zeroPeak: r1(off.peakDb) };
+    note(`slider ${path}: at ${v0} rms ${sliders[path].on} dBFS; at 0 rms ${sliders[path].zero} / peak ${sliders[path].zeroPeak} dBFS`);
+    await wall('the line gone', quiet, 10).catch(() => null);
+  }
+  metrics.sliders = sliders;
+  for (const [path, s] of Object.entries(sliders)) {
+    if (!(s.on > -60)) miss(`the ${path} bus read only ${s.on} dBFS at its default (the slider check needs sound on it)`);
+    if (!(s.zero < -60 && s.zeroPeak < -60)) miss(`the ${path} slider at 0 left its bus at rms ${s.zero} / peak ${s.zeroPeak} dBFS (want under -60)`);
+  }
+
+  // ---- 6. A cutscene with voiced dialogue (CH1_end from the den hub).
+  if (!D.ui('cutscene', { id: 'CH1_end' })) return fail('no CH1_end cutscene');
+  await wall('CH1_end playing mus_sakazuki with a line on', () => mus().scene === 'cutscene' && bed() && bed().mix > 0.99 && mus().voiceLine, 30);
+  await view('cutscene', {}, { quiet: false, walk: false });
+  // Dialogue clarity: 0.25 s windows over 8 s of the cutscene; while a line is heard (voice bus over -40 dBFS) the voice
+  // against the music and the ambience buses in the same window.
+  const talk = [];
+  for (let i = 0; i < 32 && mus().scene === 'cutscene'; i++) {
+    await sleep(0.25);
+    const b = D.audio('buses', { window: 0.25 });
+    if (b.voice.rmsDb > -40) talk.push({ music: b.voice.rmsDb - b.music.rmsDb, ambience: b.voice.rmsDb - b.ambience.rmsDb });
+  }
+  const med = (a) => (a.length ? a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)] : null);
+  const clarity = { windows: talk.length, overMusicMedian: r1(med(talk.map((t) => t.music)) ?? -99), overMusicMin: r1(Math.min(...talk.map((t) => t.music))), overAmbienceMedian: r1(med(talk.map((t) => t.ambience)) ?? -99) };
+  metrics.clarity = clarity;
+  note(`cutscene dialogue: ${JSON.stringify(clarity)} (dB the voice bus sits over each bus while a line is heard)`);
+  if (!(talk.length >= 4)) miss(`only ${talk.length} windows of talk in the cutscene`);
+  else if (!(clarity.overMusicMedian >= 6 && clarity.overAmbienceMedian >= 6)) miss(`the cutscene's voice sits only ${clarity.overMusicMedian} dB over the music and ${clarity.overAmbienceMedian} dB over the ambience (median; want 6)`);
+  D.ui('cutscene', { skip: true });
+  await wall('the cutscene to end', () => mus().scene !== 'cutscene', 20);
+
+  // ---- 2. The street: M09 in shotengai, night, heavy rain.
+  await startMission('M09');
+  await view('street', { region: D.state().region, weather: st().ambience.conditions?.weather }, { settle: 4 });
+
+  // ---- 3. The kitchen with the cook: M02 from its first checkpoint.
+  await startMission('M02', { checkpoint: 1 });
+  await view('kitchen', { region: D.state().region }, { settle: 4 });
+
+  // ---- 4. The drains flood: M40 from phase 3 (the arena flooded, valve B's current and its flood rush).
+  await startMission('M40', { checkpoint: 3 });
+  D.region('health', { refill: true });
+  if (!st().loops.some((l) => l.id === 'sfx_amb_arena_flood_rush')) D.region('arena', { op: 'valve', id: 'valve_b', open: true });
+  await wall('the flood rush loop on', () => st().loops.some((l) => l.id === 'sfx_amb_arena_flood_rush'), 10);
+  await view('drains', { region: D.state().region, weather: st().ambience.conditions?.weather }, { walk: false, settle: 4 });
+  D.region('health', { refill: true });
+  const drainLoops = st().loops.filter((l) => l.channel === 'sfx').map((l) => l.id);
+  D.audio('log');
+
+  // ---- 5. A fight: FIGHTLAB in combat_lab (P7-162: the drains' loops must be gone once it loads).
+  await startMission('FIGHTLAB');
+  await sleep(1.2);
+  const left = st().loops.filter((l) => drainLoops.includes(l.id) || /arena|flood|drain/.test(l.id)).map((l) => l.id);
+  const stops = D.audio('log').events.filter((e) => e.type === 'loop:stop' && e.id === 'sfx_amb_arena_flood_rush').length;
+  metrics.drainsLeave = { before: drainLoops, after: left, floodRushStops: stops };
+  note(`left storm_drains: its sfx loops before ${JSON.stringify(drainLoops)}; still playing in combat_lab ${JSON.stringify(left)}; flood rush loop:stop events ${stops}`);
+  if (!drainLoops.includes('sfx_amb_arena_flood_rush')) return fail('the flood rush loop was not playing in the drains view');
+  if (left.length > 0) return fail(`after leaving storm_drains these loops still play: ${left.join(', ')}`);
+  if (stops < 1) return fail('no loop:stop for the flood rush loop when storm_drains was left');
+  await D.fightBot({ timeout: 0 });
+  D.region('health', { refill: true });
+  const t0 = D.events().at(-1)?.t ?? 0;
+  D.region('rivals', { op: 'spawn', rats: [{ id: 'grunt_1', anchor: 'grunt_n', aware: true }, { id: 'grunt_2', anchor: 'grunt_nw', aware: true }, { id: 'grunt_3', anchor: 'grunt_ne', aware: true }] });
+  await S.until('fight:start', () => D.events().some((e) => e.t > t0 && e.type === 'fight:start'), 15);
+  await wall('the fight layer in', () => mus().layers.some((l) => l.layer === 'fight' && !l.leaving && l.mix > 0.99 && l.playing), 5);
+  const bot = D.fightBot({ timeout: 60 });
+  await view('fight', {}, { quiet: false, walk: false });
+  const b = await bot;
+  note(`fight bot: ok ${b.ok}, ${b.sim?.toFixed?.(2)} s`);
+
+  // ---- The table and the rules.
+  note(`TABLE view | master rms | master peak | ${BUSES.join(' | ')} (rms/peak dBFS) | steps peak vs ambience rms`);
+  for (const r of rows) note(`TABLE ${r.view} | ${r.rms} | ${r.peak} | ${BUSES.map((x) => `${r.buses[x].rms}/${r.buses[x].peak}`).join(' | ')} | ${r.steps ? `${r.steps.sfxPeak} vs ${r.steps.ambRms}` : '-'}`);
+  for (const r of rows) {
+    if (!(r.rms >= -24 && r.rms <= -14)) miss(`${r.view}: master RMS ${r.rms} dBFS (want -24 to -14)`);
+    if (!(r.peak < -1)) miss(`${r.view}: master peak ${r.peak} dBFS (want under -1)`);
+  }
+  if (rows.length !== 6) miss(`${rows.length} views measured (want 6)`);
+  if (problems.length > 0) return fail(problems.join('; '));
+  return { ok: true, log, metrics };
 } catch (e) {
   return fail(String(e && e.message ? e.message : e));
 }

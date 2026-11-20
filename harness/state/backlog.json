@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T09:16:15.925Z",
+  "updated": "2026-11-20T09:57:54.848Z",
   "phases": [
     {
       "id": "P0",
@@ -17946,13 +17946,14 @@
       "agent": "builder",
       "priority": 4,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Planner P7 batch: done in the same builder run as P7-195 (audio mix)."
       ],
       "created": "2026-11-06T07:45:24.804Z",
-      "order": 300
+      "order": 300,
+      "started": "2026-11-20T09:16:38.559Z"
     },
     {
       "id": "P6-054",
@@ -19614,11 +19615,12 @@
       "agent": "builder",
       "priority": 4,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-11-10T20:46:17.902Z",
-      "order": 310
+      "order": 310,
+      "started": "2026-11-20T09:16:38.603Z"
     },
     {
       "id": "P7-196",
@@ -23948,6 +23950,40 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-20T09:16:15.865Z"
+    },
+    {
+      "id": "P7-379",
+      "phase": "P7",
+      "title": "koban_look (rain on door glass 0.126 < 0.15) and rooftops_look (canopy 0.186 < 0.2) fail on HEAD: re-derive floors for the P7-355 rain trim like P7-375",
+      "desc": "",
+      "accept": [
+        "measure before and after 67bb4b33; floors x0.6 with comment; both pass 3 of 3; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-20T09:57:54.803Z"
+    },
+    {
+      "id": "P7-380",
+      "phase": "P7",
+      "title": "Quit to title keeps a region sfx loop playing (storm drains flood rush under the title); delivered Howler sfx would land on the voice bus",
+      "desc": "",
+      "accept": [
+        "quit to title from storm drains: no loop plays (probe quoted); Howler sfx routed to the sfx bus; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-20T09:57:54.847Z"
     }
   ]
 }

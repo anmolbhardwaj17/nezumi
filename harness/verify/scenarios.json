@@ -4034,6 +4034,23 @@
    ]
   },
   {
+   "name": "audio_ambience_mix",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "script": "harness/verify/scripts/audio_ambience_mix.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P2B-012 (named audio_mix until P7-195): the ambience mixer in ramen_kitchen: distance gains, the Ambience slider, the cross-fade to the street and quit to title."
+  },
+  {
    "name": "audio_mix",
    "lockstep": true,
    "steps": [
@@ -4045,9 +4062,10 @@
     },
     {
      "script": "harness/verify/scripts/audio_mix.js",
-     "timeout": 150000
+     "timeout": 480000
     }
-   ]
+   ],
+   "_note": "P7-195: the ship mix. Master RMS -24 to -14 dBFS and peak under -1 dBFS in six views (den hub, M09 street in heavy rain, M02 kitchen with the cook, M40 drains flood, FIGHTLAB fight, CH1_end cutscene with voiced lines), every bus quoted; the music and ambience buses drop 6 dB or more under a dialogue and are back within 1.5 s; each slider at 0 puts its bus under -60 dBFS; P7-162: no storm_drains loop plays after the region is left."
   },
   {
    "name": "audio_reverb",

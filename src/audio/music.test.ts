@@ -457,20 +457,40 @@ describe('the Chapter 2 finale sting (P3-046)', () => {
 });
 
 describe('music director: ducks and stingers (P2B-016)', () => {
-  it('a dialogue line ducks the music 6 dB and it is back at 0 dB within 0.5 s after the line ends', () => {
+  it('P7-195: a dialogue line ducks the music 8 dB and it is back at 0 dB 0.6 s after the line ends', () => {
     const r = rig();
     run(r, 3, mission(['patrol']));
     expect(r.d.duckDb()).toBe(0);
     r.d.voiceLine(true, 3);
     r.clock.t += VOICE_DUCK.attack;
-    expect(r.d.duckDb()).toBeCloseTo(-6, 6);
-    expect(r.d.duckGain()).toBeCloseTo(Math.pow(10, -6 / 20), 6);
+    expect(r.d.duckDb()).toBeCloseTo(-8, 6);
+    expect(r.d.duckGain()).toBeCloseTo(Math.pow(10, -8 / 20), 6);
     r.clock.t += 2;
     r.d.voiceLine(false);
-    r.clock.t += 0.2;
-    expect(r.d.duckDb()).toBeLessThan(-0.5);
     r.clock.t += 0.3;
+    expect(r.d.duckDb()).toBeLessThan(-0.5);
+    r.clock.t += 0.31;
     expect(r.d.duckDb()).toBe(0);
+  });
+
+  it('P7-195: a spoken line with no dialogue event (a bark, a hub line) ducks the music and the ambience for its length', () => {
+    const r = rig();
+    r.d.speech(2);
+    r.d.duckDb();
+    r.d.ambienceVoiceDuckGain();
+    r.clock.t += 0.3;
+    expect(r.d.duckDb()).toBeCloseTo(-8, 6);
+    expect(r.d.ambienceVoiceDuckGain()).toBeCloseTo(Math.pow(10, -9 / 20), 6);
+    // Held for the line and 0.4 s more, then the releases (0.6 s and 1.2 s).
+    r.clock.t = 2.39;
+    expect(r.d.duckDb()).toBeCloseTo(-8, 6);
+    r.clock.t = 2.41;
+    r.d.duckDb();
+    r.d.ambienceVoiceDuckGain();
+    r.clock.t = 2.41 + 0.61;
+    expect(r.d.duckDb()).toBe(0);
+    r.clock.t = 2.41 + 1.21;
+    expect(r.d.ambienceVoiceDuckGain()).toBe(1);
   });
 
   it('P7-355: the rain ducks 9 dB under a dialogue line or a spoken line, and comes back over about a second after', () => {
@@ -487,7 +507,7 @@ describe('music director: ducks and stingers (P2B-016)', () => {
     expect(r.d.rainDuckGain()).toBeLessThan(1);
     r.clock.t += 1;
     expect(r.d.rainDuckGain()).toBe(1);
-    r.d.rainSpeech(2); // a hub line has no dialogue event
+    r.d.speech(2); // a hub line has no dialogue event
     r.d.rainDuckGain();
     r.clock.t += 0.3;
     expect(r.d.rainDuckGain()).toBeCloseTo(Math.pow(10, -9 / 20), 6);
@@ -501,8 +521,8 @@ describe('music director: ducks and stingers (P2B-016)', () => {
     const r = rig();
     r.d.voiceLine(true, 2);
     r.clock.t = 4.9;
-    expect(r.d.duckDb()).toBeCloseTo(-6, 6);
-    r.clock.t = 5.0 + 0.41;
+    expect(r.d.duckDb()).toBeCloseTo(-8, 6);
+    r.clock.t = 5.0 + 0.61;
     expect(r.d.duckDb()).toBe(0);
   });
 
@@ -518,21 +538,21 @@ describe('music director: ducks and stingers (P2B-016)', () => {
     events.emit('dialogue:line', { speaker: 'ginko', text: 'Hm.', index: 0, total: 1, seconds: 2 });
     t = 3.5;
     const g1 = bus.probeState().music.layers.find((l) => l.layer === 'bed')?.gain as number;
-    expect(20 * Math.log10(g1 / g0)).toBeCloseTo(-6, 1);
+    expect(20 * Math.log10(g1 / g0)).toBeCloseTo(-8, 1);
     events.emit('dialogue:end', { id: 'x' });
-    t = 4.0;
+    t = 4.2;
     expect(bus.probeState().music.duckDb).toBe(0);
     // A caught stinger (the guard's sfx id): the director plays it, no blip; the ambience ducks 3 dB, sfx do not.
     const blips = bus.stats.blips;
     events.emit('sfx:play', { id: 'sfx_stinger_fail', pos: [0, 0, 0] });
     expect(bus.stats.blips).toBe(blips);
-    t = 4.1;
+    t = 4.3;
     const m = bus.probeState().music;
     expect(m.stingers.map((s) => s.kind)).toEqual(['caught']);
     expect(m.ambienceDuckDb).toBeCloseTo(-3, 6);
     expect(m.duckDb).toBe(0);
     expect(bus.drainLog().events.some((e) => e.type === 'sfx:play' && e.id === 'sfx_stinger_fail')).toBe(true);
-    t = 4 + 1.9 + 0.6;
+    t = 4.2 + 1.9 + 0.6;
     expect(bus.probeState().music.ambienceDuckDb).toBe(0);
   });
 });

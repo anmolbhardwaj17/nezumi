@@ -679,10 +679,12 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   let floodRush = false;
   // On the current's lane, east of the middle toward the outflow slot (where the flood pours out).
   const FLOOD_RUSH_AT: Vec3Tuple = [ARENA.cx + 2.0, LOW_FLOOR_ARENA + 0.1, (ARENA_FLOW.min[1] + ARENA_FLOW.max[1]) / 2];
-  disposers.push(() => {
+  // P7-162: the flood rush loop stops in `onLeave` (the region bus still works there); a stop sent from `dispose` came
+  // after the bus was released and was dropped, so the loop played on in the next region.
+  const stopFloodRush = (): void => {
     if (floodRush) physApi?.bus.emit('sfx:play', { id: 'sfx_amb_arena_flood_rush', pos: FLOOD_RUSH_AT, loop: 'stop' });
     floodRush = false;
-  });
+  };
   const hazards = new ArenaHazards({
     emit: (type, data) => physApi?.bus.emit(type, data),
     rise: (r) => physApi?.bus.emit('water:rise', { rise: r }),
@@ -1046,6 +1048,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
         hazards.setLevel(level);
       },
     },
+    onLeave: () => stopFloodRush(),
     onPhysics: (api) => {
       physApi = api;
       // The boss brain (or a mission script) asks for a phase's hazards: phase 3 floods the middle and sinks the platforms.

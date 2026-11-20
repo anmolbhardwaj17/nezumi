@@ -1,6 +1,6 @@
 /**
  * The music director's Web Audio half (P2B-016, P2B-017). Each director voice that is heard gets a looping (or one-shot)
- * AudioBufferSourceNode into its own gain into the master bus: gain = envelope x voice duck x music x master volume. A
+ * AudioBufferSourceNode into its own gain into the music bus: gain = envelope x music x master volume (P7-195: the voice duck is on the bus). A
  * delivered file is fetched and decoded once per id (the mixer's own decode path, like the ambience), else the id's
  * procedural stem (`placeholderMusic.ts`) is rendered in idle slices of at most SLICE_MS; an id with neither is silent.
  * A layer of the bed's epoch starts with its playhead on the bed's bar grid (`syncOffset` from the epoch's start in
@@ -17,6 +17,11 @@ export interface MusicHost {
   urlFor: (id: string) => string | null;
   /** Music channel volume times master volume. */
   volume: () => number;
+  /**
+   * P7-195: where a stinger goes (the music bus after its voice duck, so a stinger is never ducked). Default `output`. The
+   * stems go to `output`, the music bus before its duck: the voice duck is a gain on the bus (`AudioBus.frame`), not on each stem.
+   */
+  stingerOutput?: (ctx: AudioContext) => AudioNode;
 }
 
 /** Time a stem render may take in one idle slice (ms); the clock is read between pieces. */
@@ -125,7 +130,8 @@ export class MusicPlayer {
     if (!ctx || typeof ctx.createBufferSource !== 'function') return;
     this.ensureCtx(ctx);
     const now = ctx.currentTime;
-    const vol = this.host.volume() * this.director.duckGain();
+    // P7-195: the voice duck is on the music bus (`AudioBus.frame`), not here.
+    const vol = this.host.volume();
     const voices = this.director.allVoices();
     const alive = new Set<number>();
     // The epoch is the bed's start (director time): a new bed resets the context time of bar 1.
@@ -315,7 +321,7 @@ export class MusicPlayer {
       src.buffer = buf;
       const g = ctx.createGain();
       g.gain.value = vol;
-      src.connect(g).connect(this.host.output(ctx));
+      src.connect(g).connect((this.host.stingerOutput ?? this.host.output)(ctx));
       src.start();
     };
     const url = this.host.urlFor(s.id);

@@ -37,7 +37,7 @@ function rig(volume = 0.56, rainDuck?: () => number) {
     volume: () => vol.v,
     now: () => t.now,
     log: (e) => log.push(`${e.type} ${e.id}`),
-    ...(rainDuck ? { rainDuck } : {}),
+    ...(rainDuck ? { voiceDuck: rainDuck } : {}),
   });
   const step = (sec: number, dt = 1 / 60): void => {
     for (let i = 0; i < Math.round(sec / dt); i++) {
@@ -428,7 +428,7 @@ describe('rain layers under a voice line (P7-355)', () => {
   const HUM: AmbienceSource = { id: 'sfx_amb_fridge_hum', pos: [1, 1, 0], radius: 4, gain: 0.5 };
   const STORM: AmbienceSource[] = [0, 1, 2, 3, 4, 5].map((i) => ({ id: `sfx_amb_rain_on_metal`, pos: [i, 1, -1], radius: 6, rain: true }));
 
-  it('the duck lowers the rain only, not the hum', () => {
+  it('P7-195: the voice duck lowers every loop, the rain and the hum alike', () => {
     let duck = 1;
     const { mixer, step } = rig(1, () => duck);
     mixer.setRegion('ramen_kitchen', [RAIN, HUM]);
@@ -440,7 +440,7 @@ describe('rain layers under a voice line (P7-355)', () => {
     duck = 0.35;
     step(0.1);
     expect(mixer.probeLoops().find((l) => l.id === RAIN.id)?.gain).toBeCloseTo(rain * 0.35, 4);
-    expect(mixer.probeLoops().find((l) => l.id === HUM.id)?.gain).toBeCloseTo(hum, 6);
+    expect(mixer.probeLoops().find((l) => l.id === HUM.id)?.gain).toBeCloseTo(hum * 0.35, 4);
     expect(mixer.rainMix().duck).toBeCloseTo(0.35, 4);
   });
 

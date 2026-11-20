@@ -18,6 +18,7 @@ import { LIMITER, MUSIC_LAYERS, MusicDirector, SCENE_FADE_IN, bossMix, limiterTr
 import { MusicPlayer, buildLimiter } from './musicPlayer';
 import { isStemId, stingerKindOf } from './placeholderMusic';
 import { noiseWindowSync } from '../systems/noiseWindows';
+import { BUS_TRIM, MIX_BUSES, gainDb, type MixBus } from './mixBus';
 import {
   EventRing,
   MeterWindow,
@@ -73,6 +74,23 @@ export interface AudioDeps {
   wallNow?: () => number;
 }
 
+/**
+ * P7-195: one mix bus of the context: the trim gain (where sources play in), on the ducked buses (music, ambience) the duck
+ * gain after it, and on debug pages the meter after the duck (`post`) and, on a ducked bus, before it (`pre`).
+ */
+interface BusTap {
+  analyser: AnalyserNode;
+  win: MeterWindow;
+  prevT: number | null;
+  buf: Float32Array<ArrayBuffer> | null;
+}
+interface BusNode {
+  gain: GainNode;
+  duck: GainNode | null;
+  post: BusTap | null;
+  pre: BusTap | null;
+}
+
 /** One loop that is playing, for the probe. */
 interface LoopEntry {
   stop: () => void;
@@ -98,6 +116,12 @@ const ONE_SHOT_MAX = 400;
 /** Analyser frame on the master bus (170 ms at 48 kHz) and how often the debug meter reads it. */
 const METER_FRAME = 8192;
 const METER_POLL_MS = 50;
+/** P7-195: the bus meters' analyser frame (85 ms at 48 kHz, longer than the 50 ms poll, so no sample is lost). */
+const BUS_METER_FRAME = 4096;
+/** P7-195: the buses with a voice duck gain. */
+const DUCKED: ReadonlySet<MixBus> = new Set<MixBus>(['music', 'ambience']);
+/** P7-195: a bus meter reading (after the duck), its trim, and on a ducked bus the duck now (dB) and the level before it. */
+export type BusReading = MeterReading & { trim: number; duckDb?: number; preRmsDb?: number; prePeakDb?: number };
 
 /** P7-352: the master fades to 0 over this long when the page leaves, and back up over `AWAY_FADE_IN` on return. */
 const AWAY_FADE_OUT = 0.2;
@@ -212,6 +236,9 @@ export class AudioBus {
   private meterBuf: Float32Array<ArrayBuffer> | null = null;
   private meterPrevT: number | null = null;
   private meterTimer: ReturnType<typeof setInterval> | null = null;
+  /** P7-195: the mix buses of the context (`busInput`): gain at the trim, the debug analyser and its meter window. */
+  private readonly buses = new Map<MixBus, BusNode>();
+  private busCtx: AudioContext | null = null;
   /** P2B-013/P2B-014: the Low preset (one shared reverb, loops re-tested every 0.5 s). */
   private low = false;
 
@@ -238,10 +265,10 @@ export class AudioBus {
 
   constructor(private readonly deps: AudioDeps) {
     const wall = deps.wallNow ?? ((): number => (typeof performance !== 'undefined' ? performance.now() / 1000 : 0));
-    this.reverb = new ReverbBus({ context: () => this.getContext(), output: (ctx) => this.output(ctx), now: wall, low: () => this.low });
+    this.reverb = new ReverbBus({ context: () => this.getContext(), output: (ctx) => this.output(ctx, 'reverb'), now: wall, low: () => this.low });
     this.occlusion = new OcclusionTracker({ now: wall, low: () => this.low, clock: () => (typeof performance !== 'undefined' ? performance.now() / 1000 : 0) });
     this.ambience = new AmbienceMixer({
-      backend: webAudioBackend({ context: () => this.getContext(), output: (ctx) => this.output(ctx), urlFor: (id) => deps.urlFor(id), send: (ctx) => this.reverb.input(ctx) }),
+      backend: webAudioBackend({ context: () => this.getContext(), output: (ctx) => this.output(ctx, 'ambience'), urlFor: (id) => deps.urlFor(id), send: (ctx) => this.reverb.input(ctx) }),
       // P2B-016: the ambience ducks 3 dB under a stinger.
       volume: () => this.volumes.ambience * this.volumes.master * this.musicDirector.ambienceDuckGain(),
       now: wall,
@@ -251,8 +278,8 @@ export class AudioBus {
       envelope: (name) => (name.startsWith('window:') ? (noiseWindowSync.envelope?.(name) ?? 0) : this.ambienceShots.envelope(name)),
       // P2B-027: rain swells and dips with the region's wind gusts (sim time, as the cloth sways).
       gust: (region) => windRainGainAt(region, this.now()),
-      // P7-355: the rain layers duck under a voice line.
-      rainDuck: () => this.musicDirector.rainDuckGain(),
+      // P7-195 (P7-355: the rain layers): every ambience loop ducks under a voice or chatter line.
+      voiceDuck: () => this.musicDirector.ambienceVoiceDuckGain(),
     });
     // P2B-026: a swell's peak goes in the log (the arcade's train light sweep peaks on it).
     this.ambienceShots = new OneShotScheduler(
@@ -266,7 +293,8 @@ export class AudioBus {
     });
     this.musicPlayer = new MusicPlayer(this.musicDirector, {
       context: () => this.getContext(),
-      output: (ctx) => this.output(ctx),
+      output: (ctx) => this.output(ctx, 'music'),
+      stingerOutput: (ctx) => this.musicAfterDuck(ctx),
       urlFor: (id) => deps.urlFor(id),
       volume: () => this.volumes.music * this.volumes.master,
     });
@@ -292,6 +320,7 @@ export class AudioBus {
     // P2B-016: the director reads the scene and the AI states in view; the player follows it.
     this.musicDirector.update(music);
     this.musicPlayer.sync();
+    this.applyBusDucks();
   }
 
   /**
@@ -347,7 +376,7 @@ export class AudioBus {
       });
       return;
     }
-    if (!this.playTake(p.id, heard, occ.cutoff, send, p.pos)) this.blip(p.id, heard, { cutoff: occ.cutoff, send });
+    if (!this.playTake(p.id, heard, occ.cutoff, send, p.pos, 'ambience')) this.blip(p.id, heard, { cutoff: occ.cutoff, send, bus: 'ambience' });
   }
 
   /**
@@ -355,7 +384,7 @@ export class AudioBus {
    * low-pass, panned from the camera, with its reverb send. False when there is no take or the context cannot play
    * buffers (the caller plays the blip).
    */
-  private playTake(id: string, heard: number, cutoff: number, send: number, pos: Vec3Tuple | null | undefined): boolean {
+  private playTake(id: string, heard: number, cutoff: number, send: number, pos: Vec3Tuple | null | undefined, bus: MixBus = 'sfx'): boolean {
     const ctx = this.getContext();
     if (!ctx) return true;
     const buf = oneShotClass(id) && typeof ctx.createBufferSource === 'function' && typeof ctx.createBuffer === 'function' ? oneShotBuffer(ctx, id) : null;
@@ -382,7 +411,7 @@ export class AudioBus {
       g.connect(pan);
       out = pan;
     }
-    out.connect(this.output(ctx));
+    out.connect(this.output(ctx, bus));
     const sg = this.sharedSend(ctx, send);
     if (sg) g.connect(sg);
     src.start();
@@ -653,8 +682,8 @@ export class AudioBus {
     // P5-052: a gameplay id plays its class take; an id with a fitting ambience one-shot take (drips, creatures, clutter,
     // steel balls, a far train, a bell, a mew) plays that; only an id nothing covers (or a test context) blips.
     else if (synth && this.playClass(id, synth, gain * occ.gain, occ.cutoff, send, opts.pos)) return;
-    else if (this.playTake(id, gain * occ.gain, occ.cutoff, send, opts.pos)) return;
-    else this.blip(id, gain * occ.gain, { cutoff: occ.cutoff, send });
+    else if (this.playTake(id, gain * occ.gain, occ.cutoff, send, opts.pos, this.channelOf(id))) return;
+    else this.blip(id, gain * occ.gain, { cutoff: occ.cutoff, send, bus: this.channelOf(id) });
   }
 
   /**
@@ -716,7 +745,7 @@ export class AudioBus {
       g.connect(pan);
       out = pan;
     }
-    out.connect(this.output(ctx));
+    out.connect(this.output(ctx, 'sfx'));
     const sg = this.sharedSend(ctx, send);
     if (sg) g.connect(sg);
     src.start();
@@ -796,7 +825,7 @@ export class AudioBus {
         head = lp;
       }
     }
-    head.connect(g).connect(this.output(ctx));
+    head.connect(g).connect(this.output(ctx, 'sfx'));
     // The send goes through one shared gain per level (a node less per sound: the graph is most of a step's cost).
     const sg = o.send && o.send > 0 ? this.sharedSend(ctx, o.send) : null;
     if (sg) g.connect(sg);
@@ -934,7 +963,7 @@ export class AudioBus {
           entry.gain = this.gainFor(id, base, entry.pos);
           if (!node) {
             const ctx = this.getContext();
-            if (ctx && canBuffer(ctx)) node = this.startBed(ctx, id, send);
+            if (ctx && canBuffer(ctx)) node = this.startBed(ctx, id, send, channel);
           }
           if (!node) return;
           node.gain.gain.value = Math.min(1.5, entry.gain * entry.occ.gain) * SFX_LOOP_MIX;
@@ -946,17 +975,17 @@ export class AudioBus {
       return;
     }
     // No buffers: a slow soft blip train stands in for the loop (each blip at the volumes, distance and occlusion of its moment).
-    this.blip(id, gain, { send });
+    this.blip(id, gain, { send, bus: channel });
     const entry: LoopEntry = { stop: () => clearInterval(timer), pos, base, gain, channel, occ: OPEN, send };
     const timer = setInterval(() => {
       entry.gain = this.gainFor(id, base, entry.pos);
-      if (entry.gain > 0.0005) this.blip(id, entry.gain * entry.occ.gain, { cutoff: entry.occ.cutoff, send });
+      if (entry.gain > 0.0005) this.blip(id, entry.gain * entry.occ.gain, { cutoff: entry.occ.cutoff, send, bus: channel });
     }, 280);
     this.loops.set(id, entry);
   }
 
   /** P5-052: an sfx loop's placeholder bed: the looping buffer, a low pass for occlusion, its gain and the reverb send. */
-  private startBed(ctx: AudioContext, id: string, send: number): { src: AudioBufferSourceNode; gain: GainNode; lp: BiquadFilterNode | null } {
+  private startBed(ctx: AudioContext, id: string, send: number, bus: MixBus): { src: AudioBufferSourceNode; gain: GainNode; lp: BiquadFilterNode | null } {
     const src = ctx.createBufferSource();
     src.buffer = placeholderBuffer(ctx, id);
     src.loop = true;
@@ -972,7 +1001,7 @@ export class AudioBus {
       src.connect(lp);
       head = lp;
     }
-    head.connect(gain).connect(this.output(ctx));
+    head.connect(gain).connect(this.output(ctx, bus));
     const sg = this.sharedSend(ctx, send);
     if (sg) gain.connect(sg);
     src.start();
@@ -1131,7 +1160,7 @@ export class AudioBus {
    */
   speak(line: SpokenLine): VoiceHandle {
     this.hushChatter();
-    this.musicDirector.rainSpeech(line.seconds); // P7-355
+    this.musicDirector.speech(line.seconds); // P7-355, P7-195: music and ambience duck under the line
     if (line.voice) {
       // P7-154: a delivered file that fails to load must not leave the line silent: the chatter takes over, unless another line has started.
       const v: VoiceHandle = this.voice(line.voice, () => {
@@ -1195,7 +1224,7 @@ export class AudioBus {
     const g = ctx.createGain();
     g.gain.value = level;
     src.connect(g);
-    g.connect(this.output(ctx));
+    g.connect(this.output(ctx, 'chatter'));
     const send = this.sharedSend(ctx, SEND.voice);
     if (send) g.connect(send);
     src.start(0, h.offset);
@@ -1267,7 +1296,7 @@ export class AudioBus {
     const g = ctx.createGain();
     g.gain.value = level;
     src.connect(g);
-    g.connect(this.output(ctx));
+    g.connect(this.output(ctx, 'chatter'));
     const send = this.sharedSend(ctx, SEND.voice);
     if (send) g.connect(send);
     src.start();
@@ -1316,7 +1345,8 @@ export class AudioBus {
 
   /** Makes the sound of a file (Howler by default); null on any failure. */
   private makeSound(url: string, loop: boolean, volume: number): Promise<SoundLike | null> {
-    const route = this.master && !this.deps.context ? { ctx: this.master.ctx, input: this.master.input, send: this.reverb.input(this.master.ctx) } : undefined;
+    // P7-195: Howler's one master gain plays into the voice bus (the only delivered files are voice lines).
+    const route = this.master && !this.deps.context ? { ctx: this.master.ctx, input: this.output(this.master.ctx, 'voice'), send: this.reverb.input(this.master.ctx) } : undefined;
     return (this.deps.createSound ? this.deps.createSound(url, { loop, volume }) : defaultCreateSound(url, { loop, volume }, route)).catch(() => null);
   }
 
@@ -1324,7 +1354,7 @@ export class AudioBus {
    * A soft synthesized blip. Skipped quietly until the page has had a user gesture (browsers block audio before).
    * P2B-014: a cutoff under 20 kHz puts a low-pass after it (behind a wall); P2B-013: `send` feeds the reverb's input.
    */
-  private blip(id: string, gain: number, o: { cutoff?: number; send?: number } = {}): void {
+  private blip(id: string, gain: number, o: { cutoff?: number; send?: number; bus?: MixBus } = {}): void {
     const ctx = this.getContext();
     if (!ctx) return;
     const p = blipFor(id);
@@ -1347,7 +1377,7 @@ export class AudioBus {
       osc.connect(lp);
       head = lp;
     }
-    head.connect(g).connect(this.output(ctx));
+    head.connect(g).connect(this.output(ctx, o.bus ?? 'sfx'));
     const sendIn = o.send && o.send > 0 ? this.reverb.input(ctx) : null;
     if (sendIn && o.send) {
       const sg = ctx.createGain();
@@ -1364,7 +1394,66 @@ export class AudioBus {
    * muted), then an AnalyserNode for the probe's meter, then the speakers. Made once per context; a fake context in tests
    * without these nodes plays straight to its destination.
    */
-  private output(ctx: AudioContext): AudioNode {
+  private output(ctx: AudioContext, bus?: MixBus): AudioNode {
+    const master = this.masterInput(ctx);
+    return bus ? this.busInput(ctx, bus, master) : master;
+  }
+
+  /**
+   * P7-195: a mix bus of the context: a gain at the bus trim into the master bus, and on debug pages an analyser for the
+   * probe's bus meter. A fake context without gain nodes plays straight into the master.
+   */
+  private busInput(ctx: AudioContext, bus: MixBus, master: AudioNode): AudioNode {
+    if (this.busCtx !== ctx) {
+      this.buses.clear();
+      this.busCtx = ctx;
+    }
+    const have = this.buses.get(bus);
+    if (have) return have.gain;
+    try {
+      if (typeof ctx.createGain !== 'function') return master;
+      const gain = ctx.createGain();
+      gain.gain.value = BUS_TRIM[bus];
+      // The voice duck of the music and the ambience is one gain on the bus (`frame` sets it), after the trim.
+      const duck = DUCKED.has(bus) ? ctx.createGain() : null;
+      if (duck) gain.connect(duck).connect(master);
+      else gain.connect(master);
+      const tap = (node: AudioNode): BusTap | null => {
+        if (!this.deps.meter || typeof ctx.createAnalyser !== 'function') return null;
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = BUS_METER_FRAME;
+        node.connect(analyser);
+        return { analyser, win: new MeterWindow(1), prevT: null, buf: null };
+      };
+      this.buses.set(bus, { gain, duck, post: tap(duck ?? gain), pre: duck ? tap(gain) : null });
+      return gain;
+    } catch {
+      return master;
+    }
+  }
+
+  /** P7-195: the music bus after its voice duck (stingers are never ducked). */
+  private musicAfterDuck(ctx: AudioContext): AudioNode {
+    this.output(ctx, 'music');
+    const b = this.busCtx === ctx ? this.buses.get('music') : undefined;
+    return b?.duck ?? b?.gain ?? this.output(ctx);
+  }
+
+  /** P7-195: the voice ducks of the music and ambience buses follow the director (once a frame; a 10 ms smoothing, no zipper). */
+  private applyBusDucks(): void {
+    const ctx = this.busCtx;
+    if (!ctx) return;
+    const set = (bus: MixBus, g: number): void => {
+      const d = this.buses.get(bus)?.duck;
+      if (!d) return;
+      if (typeof d.gain.setTargetAtTime === 'function') d.gain.setTargetAtTime(g, ctx.currentTime, 0.01);
+      else d.gain.value = g;
+    };
+    set('music', this.musicDirector.duckGain());
+    set('ambience', this.musicDirector.ambienceVoiceDuckGain());
+  }
+
+  private masterInput(ctx: AudioContext): AudioNode {
     if (this.master?.ctx === ctx) return this.master.input;
     try {
       if (typeof ctx.createAnalyser !== 'function') throw new Error('no analyser');
@@ -1397,7 +1486,7 @@ export class AudioBus {
     this.meterTimer = setInterval(() => this.pollMeter(), METER_POLL_MS);
   }
 
-  /** Reads the analyser's newest samples into the 1 s window (only the ones new since the last poll). */
+  /** Reads the analyser's newest samples into the 1 s window (only the ones new since the last poll); P7-195: each bus's too. */
   private pollMeter(): void {
     const m = this.master;
     if (!m?.analyser || m.ctx.state !== 'running') return;
@@ -1407,6 +1496,44 @@ export class AudioBus {
     const n = newSamples(this.meterPrevT, t, m.ctx.sampleRate, buf.length);
     this.meterPrevT = t;
     this.meterWin.add(buf, n, t);
+    if (this.busCtx !== m.ctx) return;
+    const poll = (tp: BusTap | null): void => {
+      if (!tp) return;
+      const bb = (tp.buf ??= new Float32Array(tp.analyser.fftSize));
+      tp.analyser.getFloatTimeDomainData(bb);
+      const k = newSamples(tp.prevT, t, m.ctx.sampleRate, bb.length);
+      tp.prevT = t;
+      tp.win.add(bb, k, t);
+    };
+    for (const b of this.buses.values()) {
+      poll(b.post);
+      poll(b.pre);
+    }
+  }
+
+  /**
+   * P7-195: RMS and peak dBFS of each mix bus (after its trim, before the master limiter) over the last `windowSec` (at most
+   * 1 s; floor -120), and its trim. A bus nothing has played into yet reads the floor.
+   */
+  busMeters(windowSec = 1): Record<MixBus, BusReading> {
+    const m = this.master;
+    const running = !!m?.analyser && m.ctx.state === 'running';
+    if (m && running) this.pollMeter();
+    const read = (tp: BusTap | null | undefined): MeterReading => (m && running && tp ? tp.win.read(m.ctx.currentTime, m.ctx.sampleRate, windowSec) : { rmsDb: -120, peakDb: -120, sec: 0, samples: 0 });
+    const out = {} as Record<MixBus, BusReading>;
+    for (const name of MIX_BUSES) {
+      const b = this.busCtx === m?.ctx ? this.buses.get(name) : undefined;
+      const r = read(b?.post);
+      const row: BusReading = { ...r, rmsDb: r4(r.rmsDb), peakDb: r4(r.peakDb), sec: r4(r.sec), trim: r4(b ? b.gain.gain.value : BUS_TRIM[name]) };
+      if (b?.duck) {
+        const p = read(b.pre);
+        row.duckDb = r4(gainDb(b.duck.gain.value));
+        row.preRmsDb = r4(p.rmsDb);
+        row.prePeakDb = r4(p.peakDb);
+      }
+      out[name] = row;
+    }
+    return out;
   }
 
   /** RMS and peak dBFS of the master bus over the last 1 s (floor -120: no context, suspended, or silence). */
@@ -1467,6 +1594,7 @@ export class AudioBus {
       occlusion: this.occlusion.stats(),
       music: this.musicProbe(),
       meter: this.meter(),
+      buses: this.busMeters(), // P7-195
       muted: this.muted,
       // P7-352: the away machine and what the master bus is set to now (0 while away and while waking to come back).
       away: { phase: this.away.phase, reasons: this.away.reasons, master: this.master?.gain ? r4(this.master.gain.gain.value) : null, voiceHeld: this.currentVoice?.held ?? false, voicePos: this.currentVoice?.position?.() ?? null },

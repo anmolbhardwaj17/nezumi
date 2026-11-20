@@ -92,13 +92,14 @@ export class MeterWindow {
     while (this.chunks.length > 0 && (this.chunks[0] as MeterChunk).t <= now - this.windowSec) this.chunks.shift();
   }
 
-  /** The reading over the window that ends at `now` (context seconds). */
-  read(now: number, sampleRate: number): MeterReading {
+  /** The reading over the window that ends at `now` (context seconds); P7-195: `last` reads only the newest `last` seconds of it. */
+  read(now: number, sampleRate: number, last = this.windowSec): MeterReading {
     this.prune(now);
     let sumSq = 0;
     let n = 0;
     let peak = 0;
     for (const c of this.chunks) {
+      if (c.t <= now - last) continue;
       sumSq += c.sumSq;
       n += c.n;
       if (c.peak > peak) peak = c.peak;
@@ -239,6 +240,8 @@ export interface ProbeState {
   /** P2B-016: the music director and player (VERIFY.md "Audio probe"). */
   music: ProbeMusic;
   meter: MeterReading;
+  /** P7-195: each mix bus's level (after its trim and duck, before the master limiter) over the last 1 s, its trim (`mixBus.ts`); music and ambience: the voice duck now and the level before it. */
+  buses?: Record<'music' | 'sfx' | 'voice' | 'chatter' | 'ambience' | 'reverb', MeterReading & { trim: number; duckDb?: number; preRmsDb?: number; prePeakDb?: number }>;
   muted: boolean;
   /** P7-352: the page-away machine (`awayState.ts`): its phase, what holds it, the master gain now and a held voice file's place. */
   away: { phase: 'active' | 'away' | 'waking'; reasons: string[]; master: number | null; voiceHeld: boolean; voicePos: number | null };

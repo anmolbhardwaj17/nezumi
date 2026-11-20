@@ -1933,6 +1933,8 @@ async function boot(): Promise<void> {
             return audio.voiceFilesOff;
           }
           if (cmd === 'meter') return audio.meter();
+          // P7-195: every mix bus's RMS and peak ({window?: seconds, at most 1}) and its trim.
+          if (cmd === 'buses') return audio.busMeters(typeof args['window'] === 'number' ? Math.min(1, Math.max(0.05, args['window'])) : 1);
           // P2B-013: an offline render of a click through a space's IR ({kind}), and the wet bus footprint reset.
           if (cmd === 'reverbOffline') return offlineTail(String(args['kind'] ?? 'kitchen') as IrKind, typeof args['sampleRate'] === 'number' ? args['sampleRate'] : 48000);
           if (cmd === 'reverbResetPeak') {
@@ -1960,7 +1962,7 @@ async function boot(): Promise<void> {
             game.bus.emit('sfx:play', { id: String(args['id'] ?? '') as SfxId, pos: [pos[0], pos[1], pos[2]], ...(typeof args['gain'] === 'number' ? { gain: args['gain'] } : {}) });
             return true;
           }
-          throw new Error(`unknown audio command: ${cmd} (state, log, voiceFiles, meter, reverbOffline, reverbResetPeak, occlusion, musicCpu, retimePiece, musicOffline, emit)`);
+          throw new Error(`unknown audio command: ${cmd} (state, log, voiceFiles, meter, buses, reverbOffline, reverbResetPeak, occlusion, musicCpu, retimePiece, musicOffline, emit)`);
         },
         fxCommand: (cmd, args) => gameplayFx.command(cmd, args),
         uiCommand: (cmd, args = {}) => {

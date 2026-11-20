@@ -273,9 +273,10 @@ export interface NezumiApi {
      * with the longest slice's last piece and the longest piece), `audio('retimePiece', {id, index})` that piece's work
      * timed again (ms, the fastest of 3),
      * `audio('musicOffline', {ids, gains?, loops?})` placeholder stems rendered offline dry and through the master limiter
-     * (a promise of their peaks), `audio('emit', {id, gain?, pos?})` staging only: plays an sfx event as the game would.
+     * (a promise of their peaks), `audio('emit', {id, gain?, pos?})` staging only: plays an sfx event as the game would. P7-195:
+     * `audio('buses', {window?})` each mix bus's RMS and peak dBFS (read only).
      */
-    audio(cmd: 'state' | 'log' | 'voiceFiles' | 'meter' | 'reverbOffline' | 'reverbResetPeak' | 'occlusion' | 'musicCpu' | 'retimePiece' | 'musicOffline' | 'emit', args?: Record<string, unknown>): unknown;
+    audio(cmd: 'state' | 'log' | 'voiceFiles' | 'meter' | 'buses' | 'reverbOffline' | 'reverbResetPeak' | 'occlusion' | 'musicCpu' | 'retimePiece' | 'musicOffline' | 'emit', args?: Record<string, unknown>): unknown;
     /** P5-055 the gameplay VFX kit: `fx('state')` (live particles, bursts, face rule stats), `fx('reduced', {on})` (null: the media query), `clear`, `resetFace`. */
     fx(cmd: 'state' | 'reduced' | 'clear' | 'resetFace', args?: Record<string, unknown>): unknown;
     loadRegion(id: string, variant?: Record<string, string>): Promise<void>;

@@ -4,6 +4,7 @@ import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
 import { STEP_DISTANCE, stepRadius, knockRadius } from '../../systems/noise';
 import { GuardSystem } from './guards';
 import type { GuardEnv, PlayerView } from './guard';
+import type { MaskingZone } from './hearing';
 import { SLEEPER, SleeperBrain, sleeperLoudness, snoreFactor } from './sleeper';
 import type { ActorSpawn } from './spawn';
 import type { Movement } from './tuning';
@@ -21,7 +22,7 @@ const ANCHORS: Record<string, { pos: Vec3Tuple; yaw: number }> = {
   mop_b: { pos: [4.5, 0, 1], yaw: 0 },
 };
 
-function makeLab(o: { attendant?: boolean } = {}) {
+function makeLab(o: { attendant?: boolean; masking?: MaskingZone[] } = {}) {
   const bus = new EventBus<GameEvents>();
   const events: Array<{ type: string; data: unknown; t: number }> = [];
   let time = 0;
@@ -31,7 +32,7 @@ function makeLab(o: { attendant?: boolean } = {}) {
     player: (): PlayerView | null => (rat.present ? { pos: rat.pos, movement: rat.movement, scale: 1, hidden: false } : null),
     light: () => rat.light,
     occluded: () => false,
-    masking: () => [],
+    masking: () => o.masking ?? [],
   };
   const guards = new GuardSystem(bus, null, null, new THREE.Scene(), (n) => ANCHORS[n] ?? null, env);
   const spawns: ActorSpawn[] = [{ id: 'bather', archetype: 'bather', at: 'bench', sleep: { seat: 0.42, footZ: 0.4 } }];
@@ -169,6 +170,21 @@ describe('a bather asleep on the bench (human wake tuning)', () => {
     lab.run(0.3);
     lab.bus.emit('noise:emit', { kind: 'knock', pos: [2.8, 0, -0.2], radius: knockRadius(0.6, 'tile'), surface: 'tile', source: 'prop:can' });
     expect(lab.sleepEvents().find((e) => e.phase === 'wake')?.by).toBe('knock');
+  });
+
+  it('P7-162: a source only zone masks the noises made in it, not the sleeper sitting in it', () => {
+    const knock = (zone: MaskingZone): boolean => {
+      const lab = makeLab({ attendant: false, masking: [zone] });
+      lab.run(0.3);
+      lab.bus.emit('noise:emit', { kind: 'knock', pos: [2.8, 0, -0.2], radius: knockRadius(0.6, 'tile'), surface: 'tile', source: 'prop:can' });
+      return lab.sleepEvents().some((e) => e.phase === 'wake');
+    };
+    // A conveyor's hum that covers the bench but not the can: it masks noises made on the belt only, so the knock still wakes him.
+    expect(knock({ id: 'belt', center: [0, 0, 0], radius: 1, factor: 0.2, at: 'source' })).toBe(true);
+    // The same zone round the can: the knock is drowned and he sleeps on.
+    expect(knock({ id: 'belt', center: [2.8, 0, -0.2], radius: 1, factor: 0.2, at: 'source' })).toBe(false);
+    // A listener zone round the bench still masks what he hears.
+    expect(knock({ id: 'hum', center: [0, 0, 0], radius: 1, factor: 0.2 })).toBe(false);
   });
 });
 

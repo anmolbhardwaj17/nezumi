@@ -9,7 +9,7 @@
 // 3. The loud case, at every volume 1: the chase, a hard landing and the caught stinger together, then eight landings and
 //    two stingers at once (well over 0 dBFS before the limiter): the master meter's peak stays under -1 dBFS (printed with the limiter's gain reduction). The
 //    ambience ducks 3 dB under the stinger.
-// 4. A dialogue line (ui('say')) ducks the bed's probe gain by 6 dB (+-1); back to 0 dB within 0.5 s after the line ends.
+// 4. A dialogue line (ui('say')) ducks the bed's probe gain by 8 dB (+-1, P7-195; was 6); back to 0 dB within 0.6 s after the line ends.
 // 5. Offline renders (OfflineAudioContext, page side): bed + tension + chase through the master limiter stay under -3
 //    dBFS (and a 4x hot mix under -1 dBFS); every stem rendered for 2 loops repeats (seamless), its loop is the bar grid
 //    within 1 sample, its peak is under -12 dBFS and it has no DC offset.
@@ -124,10 +124,10 @@ try {
   if (tHid < 4 * 0.85) return fail(`the tension tail ended after ${r2(tHid)} s (want 4 s)`);
   if (order.join(' > ') !== 'suspicious > alert > hidden') return fail(`order ${order.join(' > ')}`);
 
-  // ---- 4. A dialogue line ducks the music 6 dB; back to 0 dB within 0.5 s after it ends.
+  // ---- 4. A dialogue line ducks the music 8 dB (P7-195); back to 0 dB within 0.6 s after it ends.
   const g0 = layer('bed').gain;
   D.ui('say', { id: 'CH1_den_ginko_1' });
-  await waitWall('the voice duck', () => mus().voiceLine && mus().duckDb <= -5.99, 3);
+  await waitWall('the voice duck', () => mus().voiceLine && mus().duckDb <= -7.99, 3);
   const g1 = layer('bed').gain;
   const duckDb = 20 * Math.log10(g1 / g0);
   let wEnd = null;
@@ -138,8 +138,8 @@ try {
   await waitWall('the duck released', () => mus().duckDb >= -0.01, 2);
   const release = wallNow() - wEnd;
   note(`dialogue duck: bed gain ${g0} -> ${g1} (${r2(duckDb)} dB); back to 0 dB ${r2(release)} s after the line ended`);
-  if (Math.abs(duckDb + 6) > 1) return fail(`the dialogue duck is ${r2(duckDb)} dB (want -6 +-1)`);
-  if (release > 0.5 + 0.1) return fail(`the duck took ${r2(release)} s to release (want 0.5)`);
+  if (Math.abs(duckDb + 8) > 1) return fail(`the dialogue duck is ${r2(duckDb)} dB (want -8 +-1)`);
+  if (release > 0.6 + 0.1) return fail(`the duck took ${r2(release)} s to release (want 0.6)`);
 
   // ---- 3. The loud case at full volume: a new alert (the chase in), a hard landing and the caught stinger at once.
   D.region('aiAlert', { id: 'cook', at: [2.4, 0, -2.4] });

@@ -41,7 +41,7 @@ import type { ActorSpawn, ResolvedSpawn } from './spawn';
 import { ARCHETYPE_PACE, ARCHETYPES, LOOK_UP, NOTICE_FLOOR, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, THRESHOLDS, type ArchetypeTuning, type Movement } from './tuning';
 import type { SfxId } from '../../assets/ids.generated';
 import { SLEEPER, SleeperBrain, sleeperSenses, type SleeperEvent, type SleeperPhase } from './sleeper';
-import { maskingAt, noiseDistance } from './hearing';
+import { noiseDistance, noiseMasking } from './hearing';
 import { TailWalk, nextAware } from './tailWalk';
 import { THROW, senseOpen } from '../../systems/throwables';
 
@@ -1623,7 +1623,9 @@ export class Guard {
     if (e.source === `human:${this.spec.id}`) return;
     const snore = e.kind === 'shout' ? 1 : (this.snoreAt?.(e.pos) ?? 1);
     const tuning = this.tuning;
-    const radius = e.radius * tuning.hearing * maskingAt(this.maskingZones, this.pos) * snore;
+    // P7-162: each zone read where it says (`at`: the listener, the noise or both) and for the kinds it masks, as `hear` does;
+    // a source only zone (a conveyor's hum over the rat's steps) read at the sleeper masked noises it never covered.
+    const radius = e.radius * tuning.hearing * noiseMasking(this.maskingZones, { kind: e.kind, pos: e.pos }, this.pos) * snore;
     const dist = noiseDistance(e.pos, this.pos, SLEEPER.height);
     const ev = sl.hear(e.kind, dist, radius, e.radius);
     if (ev) this.onSleeperEvent(ev, null);

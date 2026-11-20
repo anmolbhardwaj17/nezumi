@@ -148,8 +148,11 @@ export interface AmbienceMixerDeps {
    * the cloth sways by), about 0.82 to 1.18; none: 1. The rain level itself (`rain`) is not changed.
    */
   gust?: (region: string) => number;
-  /** P7-355: the rain layers' gain factor now (1, less while a voice line plays; `MusicDirector.rainDuckGain`). */
-  rainDuck?: () => number;
+  /**
+   * P7-195: every loop's gain factor now (1, less while a voice or chatter line plays; `MusicDirector.ambienceVoiceDuckGain`).
+   * P7-355 had it on the rain layers alone; the depth is the same, so a rain layer under a voice is where it was.
+   */
+  voiceDuck?: () => number;
 }
 
 interface Loop {
@@ -388,12 +391,12 @@ export class AmbienceMixer {
         this.kill(l, 0.02);
       }
     }
-    // P7-355: the rain layers heard together are capped, and all of them duck while a voice line plays.
+    // P7-355: the rain layers heard together are capped; P7-195: every loop ducks while a voice line plays.
     const heard: number[] = [];
     for (const l of this.current.values()) if (l.rainLayer) heard.push(fadeCurve(l.x) * l.dist * l.level * RAIN_TRIM);
     for (const l of this.leaving) if (l.rainLayer) heard.push(fadeCurve(l.x) * l.dist * l.level * RAIN_TRIM);
     const cap = rainStackScale(heard);
-    this.rainK = { trim: RAIN_TRIM, cap, duck: this.deps.rainDuck?.() ?? 1, sum: Math.sqrt(heard.reduce((a, h) => a + h * h, 0)) };
+    this.rainK = { trim: RAIN_TRIM, cap, duck: this.deps.voiceDuck?.() ?? 1, sum: Math.sqrt(heard.reduce((a, h) => a + h * h, 0)) };
     for (const l of this.current.values()) this.drive(l, vol);
     for (const l of this.leaving) this.drive(l, vol, false);
   }
@@ -404,13 +407,15 @@ export class AmbienceMixer {
   }
 
   private drive(l: Loop, vol: number, mayStart = true): void {
-    l.gain = fadeCurve(l.x) * l.dist * l.level * vol * (l.rainLayer ? this.rainK.trim * this.rainK.cap * this.rainK.duck : 1);
+    const src = fadeCurve(l.x) * l.dist * l.level * vol * (l.rainLayer ? this.rainK.trim * this.rainK.cap : 1);
+    l.gain = src * this.rainK.duck;
     if (!l.voice && mayStart && this.startBudget > 0) {
       this.startBudget--;
       l.voice = this.deps.backend(l.id, { bed: l.bed, key: l.key });
       if (l.voice) this.stats.started++;
     }
-    l.voice?.set(l.gain * l.occ.gain, l.pan, l.occ.cutoff);
+    // P7-195: the voice duck is a gain on the ambience bus (`AudioBus.frame`); `gain` (the probe's) has it, the source does not.
+    l.voice?.set(src * l.occ.gain, l.pan, l.occ.cutoff);
   }
 
   /** Moves a loop of the current region to the leaving list: it fades out with its distance and pan frozen. */
