@@ -170,7 +170,7 @@
         {
           "id": "M46_120",
           "speaker": "ginko",
-          "text": "On deck. The cages are at the back.",
+          "text": "On deck. The cages are forward, between the stacks.",
           "emotion": "dry",
           "trigger": "event:boat_deck",
           "voice": "vo_M46_120",
@@ -180,7 +180,7 @@
         {
           "id": "M46_130",
           "speaker": "haru",
-          "text": "The back. Is that left?",
+          "text": "Forward. Is that right?",
           "emotion": "nervous",
           "trigger": "event:boat_deck",
           "voice": "vo_M46_130",
@@ -189,7 +189,7 @@
         {
           "id": "M46_140",
           "speaker": "denki",
-          "text": "Aft! Back is aft! You are welcome!",
+          "text": "Fore! Forward is fore! You are welcome!",
           "emotion": "excited",
           "trigger": "event:boat_deck",
           "voice": "vo_M46_140",

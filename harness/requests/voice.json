@@ -14759,36 +14759,36 @@
     {
       "id": "vo_M46_120",
       "speaker": "ginko",
-      "text": "On deck. The cages are at the back.",
+      "text": "On deck. The cages are forward, between the stacks.",
       "direction": "calm",
       "mission": "M46",
-      "updated": "2026-11-05T02:49:28.004Z",
+      "updated": "2026-11-20T16:39:39.344Z",
       "redo": {
-        "at": "2026-11-05T02:49:28.004Z",
+        "at": "2026-11-20T16:39:39.344Z",
         "note": "line text changed"
       }
     },
     {
       "id": "vo_M46_130",
       "speaker": "haru",
-      "text": "The back. Is that left?",
+      "text": "Forward. Is that right?",
       "direction": "quiet",
       "mission": "M46",
-      "updated": "2026-11-05T02:49:28.036Z",
+      "updated": "2026-11-20T16:39:39.383Z",
       "redo": {
-        "at": "2026-11-05T02:49:28.037Z",
+        "at": "2026-11-20T16:39:39.383Z",
         "note": "line text changed"
       }
     },
     {
       "id": "vo_M46_140",
       "speaker": "denki",
-      "text": "Aft! Back is aft! You are welcome!",
+      "text": "Fore! Forward is fore! You are welcome!",
       "direction": "very fast",
       "mission": "M46",
-      "updated": "2026-11-05T02:49:28.072Z",
+      "updated": "2026-11-20T16:39:39.420Z",
       "redo": {
-        "at": "2026-11-05T02:49:28.072Z",
+        "at": "2026-11-20T16:39:39.420Z",
         "note": "line text changed"
       }
     },
@@ -21839,6 +21839,30 @@
       "direction": "dry, warm",
       "mission": "M50",
       "updated": "2026-11-18T16:20:39.923Z"
+    },
+    {
+      "id": "vo_CH5_170",
+      "speaker": "tetsu",
+      "text": "The tea is hot and the mat is dry. A good night.",
+      "direction": "slow, tired, easy, long pauses",
+      "mission": "CH5",
+      "updated": "2026-11-20T16:39:39.457Z"
+    },
+    {
+      "id": "vo_CH5_180",
+      "speaker": "tetsu",
+      "text": "Ginko wears the haori better than I did. Do not tell her.",
+      "direction": "dry, a small smile in it",
+      "mission": "CH5",
+      "updated": "2026-11-20T16:39:39.493Z"
+    },
+    {
+      "id": "vo_CH5_190",
+      "speaker": "tetsu",
+      "text": "Sit, Haru. The gutter can spare us for an hour.",
+      "direction": "low, slow, at peace",
+      "mission": "CH5",
+      "updated": "2026-11-20T16:39:39.532Z"
     }
   ]
 }

@@ -265,13 +265,18 @@ describe('Chapter 5 den scenes and lines', () => {
   });
   it("Obaa Miso's Chapter 5 rows name her CH5.json lines and play after their job; Tetsu has none", () => {
     const rows = DEN_CHAPTER_LINES.filter((l) => l.dialogue.startsWith('CH5_'));
-    expect(rows.every((l) => l.who === 'miso')).toBe(true);
+    expect(rows.filter((l) => l.who !== 'miso').map((l) => l.dialogue)).toEqual(['CH5_den_tetsu_post']);
     for (const l of rows) expect(dialogues[l.dialogue]?.lines.every((x) => x.speaker === l.who), l.dialogue).toBe(true);
     expect(misoShopLines(done(...BEFORE))).toEqual([...MISO_SHOP_LINES]);
     expect(misoShopLines(done(...BEFORE, 'M41'))).toEqual(['CH5_den_miso_1', ...MISO_SHOP_LINES]);
     expect(denTalkLines(done(...BEFORE, 'M41'), 'miso')[0]).toBe('CH5_den_miso_1');
     expect(denTalkLines(done(...BEFORE, 'M41', 'M43', 'M44'), 'miso')[0]).toBe('CH5_den_miso_2');
-    expect(chapterLines(done(...BEFORE, ...CH5), 'tetsu', 'talk')).toEqual([]);
+    expect(chapterLines(done(...BEFORE, ...CH5.slice(0, 5)), 'tetsu', 'talk')).toEqual([]);
+    // P7-168: after the ending Tetsu's Talk is his own elder line, ahead of the Made Rat line.
+    const post = done(...BEFORE, ...CH5);
+    expect(chapterLines(post, 'tetsu', 'talk')).toEqual(['CH5_den_tetsu_post']);
+    expect(denTalkLines(post, 'tetsu')[0]).toBe('CH5_den_tetsu_post');
+    expect(dialogues.CH5_den_tetsu_post?.lines.length).toBe(3);
   });
 });
 

@@ -11,7 +11,8 @@
     "CH5_den_miso_2": "event:den_miso_ch5_2",
     "CH5_den_denki": "event:den_denki_ch5",
     "CH5_den_kobu": "event:den_kobu_ch5",
-    "CH5_den_haru": "event:den_haru_ch5"
+    "CH5_den_haru": "event:den_haru_ch5",
+    "CH5_den_tetsu_post": "event:den_tetsu_post"
   },
   "dialogues": {
     "CH5_intro": {
@@ -203,6 +204,37 @@
           "note": "quiet, alone at the mat"
         }
       ]
+    },
+    "CH5_den_tetsu_post": {
+      "lines": [
+        {
+          "id": "CH5_170",
+          "speaker": "tetsu",
+          "text": "The tea is hot and the mat is dry. A good night.",
+          "emotion": "warm",
+          "trigger": "event:den_tetsu_post",
+          "voice": "vo_CH5_170",
+          "note": "slow, tired, easy, long pauses"
+        },
+        {
+          "id": "CH5_180",
+          "speaker": "tetsu",
+          "text": "Ginko wears the haori better than I did. Do not tell her.",
+          "emotion": "warm",
+          "trigger": "event:den_tetsu_post",
+          "voice": "vo_CH5_180",
+          "note": "dry, a small smile in it"
+        },
+        {
+          "id": "CH5_190",
+          "speaker": "tetsu",
+          "text": "Sit, Haru. The gutter can spare us for an hour.",
+          "emotion": "somber",
+          "trigger": "event:den_tetsu_post",
+          "voice": "vo_CH5_190",
+          "note": "low, slow, at peace"
+        }
+      ]
     }
   },
   "cast": {
@@ -210,7 +242,7 @@
     "miso": "in person in the den",
     "denki": "in person in the den; radio for CH5_060",
     "kobu": "in person in the den (a visit that gives him a line)",
-    "tetsu": "CH5_080 only, in person in the M50 den scene (he is absent from the raided den until then)",
+    "tetsu": "CH5_080 in person in the M50 den scene; CH5_den_tetsu_post is his Talk line in the post game den (an elder at peace)",
     "kujo_staff": "hazmat staff; barks only, muffled",
     "dock_worker": "yellow raincoat dock staff; barks only"
   },

@@ -235,11 +235,13 @@ export const DEN_CHAPTER_LINES: readonly DenChapterLine[] = [
   { who: 'tetsu', kind: 'talk', chapter: 4, after: 'M38', dialogue: 'CH4_den_tetsu_2' },
   { who: 'miso', kind: 'shop', chapter: 4, after: 'M31', dialogue: 'CH4_den_miso_1' },
   { who: 'miso', kind: 'shop', chapter: 4, after: 'M35', dialogue: 'CH4_den_miso_2' },
-  // P6-010 (CH5.json): Tetsu is gone from M41 on, so Chapter 5 has no Tetsu rows. Obaa Miso's broken bowls line over the shop
+  // P6-010 (CH5.json): Tetsu is gone from M41 on, so Chapter 5 has no Tetsu rows until the ending (P7-168). Obaa Miso's broken bowls line over the shop
   // and on Talk after M41, her cake line on Talk once Tetsu is on the boat (M44).
   { who: 'miso', kind: 'shop', chapter: 5, after: 'M41', dialogue: 'CH5_den_miso_1' },
   { who: 'miso', kind: 'talk', chapter: 5, after: 'M41', dialogue: 'CH5_den_miso_1' },
   { who: 'miso', kind: 'talk', chapter: 5, after: 'M44', dialogue: 'CH5_den_miso_2' },
+  // P7-168: after the ending (M50 done) Tetsu is home as an elder at peace and has his own Talk line, not the Made Rat one.
+  { who: 'tetsu', kind: 'talk', chapter: 5, after: 'M50', dialogue: 'CH5_den_tetsu_post' },
 ];
 
 /** P6-010: the job whose completion leaves the den raided (GAME.md "Den after the raid"). */

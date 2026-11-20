@@ -3119,3 +3119,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-20 21:20 [P7-170] start (attempt 1): Chapter 5 humans: rope coil, wet slicker, softer gloves
 - 2026-11-20 21:56 [P7-386] added: Harbor warehouse grade: the dock worker's yellow slicker and cardboard read tan under the warm lamps (M46 lane); check the region grade or lamp colour
 - 2026-11-20 22:08 [P7-170] done: Dock worker: six-loop laid rope coil on the shoulder; slicker and waders get per-part wet sheen in the cloth shader (streaked roughness), yellow 0xbc8a12. Kujo staff: soft lumpy gauntlets; shield is real transparent glass in the fx slot (one draw, no shadow). Budgets: kujo_staff 20,492 tris 3 draws, dock_worker 24,434 tris 2 draws. human_lab_ch5 and human_lab ok (shared shader unchanged for humans without sheen), M44 and M46 ok, quick ok. Verifier PASS on f7b97897. Harbor tan grade P7-386. (verified: Verifier PASS snapshot f7b97897)
+- 2026-11-20 22:08 [P7-164] start (attempt 1): M46 lines say the cages are at the back or aft
+- 2026-11-20 22:08 [P7-168] start (attempt 1): Post game Tetsu talk line in the den
