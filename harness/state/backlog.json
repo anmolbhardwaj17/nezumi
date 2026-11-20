@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T03:22:02.530Z",
+  "updated": "2026-11-20T04:38:31.257Z",
   "phases": [
     {
       "id": "P0",
@@ -21280,14 +21280,18 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P7-265: pachinko hall ceiling (#606064) and den_damp (#14171c) are still flat; grainMap fixes both at 0 MB.",
         "From P7-291 verifier: morning debris planks on the shotengai mat (morning_sg_debris.png) read as dark slabs at distance; add wood grain or a lighter edge (src/world/morning/morningDebris.ts)."
       ],
       "created": "2026-11-14T04:28:46.238Z",
-      "started": "2026-11-20T03:22:02.530Z"
+      "started": "2026-11-20T03:22:02.530Z",
+      "done": "2026-11-20T04:38:31.238Z",
+      "summary": "New wood detail source (R8 256 px fibre along U, 85 KB, shared) on tex_wood_old at 0.6; enamel takes the shared grain at 0.15, k 7; extras: pachinko ceiling grainMap, den_damp alpha grain, morning debris planks wood grain and pale edges (dispose handles material arrays). surfacecheck den_m01, kitchen, rooftops_rain: wood blurry 63.5 to 1.0%, enamel 28.9 to 0%; GPU ms unchanged. Verifier PASS on 48442f4e: own quick OK, preset_grade, morning_views ok, M50 ok, tests 5873 ok, 6 close-ups read.",
+      "verified": "Verifier PASS snapshot 48442f4e",
+      "commit": "48442f4e"
     },
     {
       "id": "P7-265",
@@ -22779,7 +22783,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Moved from P7-317: shotengai polish from P7-277 verifier: day street_west and street_east dressing small and distant, one more item per pier; NPC broom handle reads as a large pale yellow bar at the frame edge in day pachinko_entrance and street_west; blue bag at the street_west right edge slightly clipped; green bin at the left edge of koban_corner."
+        "Moved from P7-317: shotengai polish from P7-277 verifier: day street_west and street_east dressing small and distant, one more item per pier; NPC broom handle reads as a large pale yellow bar at the frame edge in day pachinko_entrance and street_west; blue bag at the street_west right edge slightly clipped; green bin at the left edge of koban_corner.",
+        "From P7-264 verifier: morning debris plank flat tan with little visible grain at play distance (p7264_morning_debris_sheet); pachinko ceiling grain slightly cloudy looking straight up."
       ],
       "created": "2026-11-17T03:06:55.410Z"
     },
@@ -23801,6 +23806,23 @@
         "From P7-197 verifier: first-load estimate sits at exactly 25.0 MB (wire 20.96); give the budget margin. INEFFECTIVE_DYNAMIC_IMPORT warnings for M01/M02 dialogue JSON; boot js 10.3 MB chunk warning."
       ],
       "created": "2026-11-20T02:58:12.290Z"
+    },
+    {
+      "id": "P7-373",
+      "phase": "P7",
+      "title": "Den shrine tex_red_lacquer blurry at rat's eye (tpp 0.15): glossy, needs a technique other than grain (e.g. clearcoat or a fine crackle normal)",
+      "desc": "",
+      "accept": [
+        "surfacecheck den view: red lacquer blurry share down; close-up read by eye; den preset_grade ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-20T04:14:18.736Z"
     }
   ]
 }
