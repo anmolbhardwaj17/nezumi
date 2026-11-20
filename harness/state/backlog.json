@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-19T23:55:13.833Z",
+  "updated": "2026-11-20T00:11:57.194Z",
   "phases": [
     {
       "id": "P0",
@@ -22265,7 +22265,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "attempt 1 failed: Verifier: look PASS (street at night, lanterns, vending, wet reflections, lens rain, title, ends on Haru; player would post it; cut to s2 smooth with no black); cut_framing_ch1, ch1_intro, M01 and merged touch, menu and rotate scenarios ok. FAIL: p7_255_s1 stalls in the first seen second of s1 even at load 27 to 40 (53 to 275 ms vs 50 ms): profile first-use compile or uploads of the lens rain, drops, wet floor or lanterns and warm them under the opening cover (warmCut); must pass 3 of 3 alone. Also: scenarios.json has two p7_255_s1 entries (delete the old rooftop one at about line 6803); ch1s1_t00 still catches the fade-in and fails lightcheck (capture after the fade or exempt). Polish: flat street end with a blank pale sign behind the 1.5 to 3 s frames; pale light wedge behind Haru at 6 s reads as a flat decal; Haru tiny (25 px) at 0 to 1.5 s.",
@@ -22277,7 +22277,11 @@
       ],
       "created": "2026-11-14T12:36:08.109Z",
       "started": "2026-11-19T23:55:13.785Z",
-      "order": 20
+      "order": 20,
+      "done": "2026-11-20T00:11:57.175Z",
+      "summary": "No rebuild: the street-level dolly from attempts 1 to 3 is current s1 (6.2 s, CH1_intro_010, title typing); the probe bug that failed attempt 3 was fixed in P7-314. Opus verifier on current main: frames 0, 1.5, 3, 4.5, 6 s read as a film opener, no skyline; cut_framing_ch1, ch1_intro, p7_305_strip ok; p7_255_s1 one 58 ms flake then 3/3; p7_258_cuts one M28 flake then ok; M01 ok; quick fresh ok; load 3 to 7. Polish at p5.",
+      "verified": "Opus Verifier PASS snapshot a35ebf33",
+      "commit": "a35ebf33"
     },
     {
       "id": "P7-306",
@@ -23721,6 +23725,23 @@
         "From P7-359 verifier: M02 s1b caption check in a real run; M10 s3 sake flask small; M05 s5 cat tail blends into crate top; M07 s2 phone borderline dim."
       ],
       "created": "2026-11-19T22:39:43.244Z"
+    },
+    {
+      "id": "P7-370",
+      "phase": "P7",
+      "title": "Opening s1/s2 polish: gate sign top clipped by letterbox at 0 to 1.5 s, flat back facades at 0 to 3 s, CLAN'S RULES caption hard to read on the arcade roof in s2, rain streaks too uniform",
+      "desc": "",
+      "accept": [
+        "p7_305 strip frames read clean; caption readable in s2"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-20T00:11:57.129Z"
     }
   ]
 }
