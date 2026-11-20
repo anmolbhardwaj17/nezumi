@@ -4065,7 +4065,7 @@
      "timeout": 480000
     }
    ],
-   "_note": "P7-195: the ship mix. Master RMS -24 to -14 dBFS and peak under -1 dBFS in six views (den hub, M09 street in heavy rain, M02 kitchen with the cook, M40 drains flood, FIGHTLAB fight, CH1_end cutscene with voiced lines), every bus quoted; the music and ambience buses drop 6 dB or more under a dialogue and are back within 1.5 s; each slider at 0 puts its bus under -60 dBFS; P7-162: no storm_drains loop plays after the region is left."
+   "_note": "P7-195: the ship mix. Master RMS -24 to -14 dBFS and peak under -1 dBFS in seven views (den hub, M09 street in heavy rain, M02 kitchen with the cook, M40 drains flood, FIGHTLAB fight, CH1_end cutscene with voiced lines, P7-383 the harbor storm deck), every bus quoted; footsteps on the harbor storm deck 6 dB or more over the ambience RMS (mean of three walks, none under 5); the music and ambience buses drop 6 dB or more under a dialogue and are back within 1.5 s; each slider at 0 puts its bus under -60 dBFS; P7-162: no storm_drains loop plays after the region is left."
   },
   {
    "name": "audio_quit_loops",

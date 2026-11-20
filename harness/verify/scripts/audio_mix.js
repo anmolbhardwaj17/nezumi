@@ -1,11 +1,12 @@
 // P7-195 audio_mix: the ship mix pass. Page-side script (an async function body). Reads every mix bus with the audio probe
-// (`audio('buses')`, `audio('meter')`; src/audio/mixBus.ts) in six views at the default sliders:
+// (`audio('buses')`, `audio('meter')`; src/audio/mixBus.ts) in seven views at the default sliders:
 //   1 den      the den hub between missions (mus_den_theme, the den's rain and drips)
 //   2 street   M09 in shotengai, night, heavy rain (the chapter 1 bed, the arcade's rain)
 //   3 kitchen  M02 from its first checkpoint: ramen_kitchen at night with the cook mopping
 //   4 drains   M40 from its phase 3 checkpoint: Gonzo's arena in the storm, flooded, the current and its flood rush loop on
 //   5 fight    FIGHTLAB: three Dobu-kai grunts against the fight bot (the fight layer, bites and hits)
 //   6 cutscene CH1_end from the den: mus_sakazuki under voiced dialogue lines
+//   7 harbor storm deck (P7-383): the harbor at night in the typhoon on the Kujo boat's deck; footsteps 6 dB or more over the ambience RMS
 // Rule: master RMS -24 to -14 dBFS and master peak under -1 dBFS in each view (three 1 s windows: RMS is their power mean,
 // peak their max). Each view also quotes every bus, and the footsteps against the ambience (a 1.2 s walk).
 // Ducking (in the den hub): a 3 line dialogue (CH1_intro_s8): the music bus and the ambience bus drop at least 6 dB (a 1 s
@@ -242,6 +243,28 @@ try {
   const b = await bot;
   note(`fight bot: ok ${b.ok}, ${b.sim?.toFixed?.(2)} s`);
 
+  // ---- 7. P7-383: the harbor in the night storm, on the Kujo boat's deck (the tightest footstep margin: the typhoon's beds, the
+  // storm spot and the boat's engine and deck rain all in range). Staged with loadRegion and respawn at the kujo_boat anchor.
+  D.region('health', { refill: true });
+  await D.loadRegion('harbor', { time: 'night', weather: 'storm' });
+  if (!D.respawn('kujo_boat')) return fail('no kujo_boat anchor in the harbor');
+  await S.until('the harbor storm deck on', () => D.state().region === 'harbor' && st().loops.some((l) => l.id === 'sfx_amb_typhoon_rain_harbor' && l.playing !== false), 20, { wallMs: 30000 });
+  await sleep(2);
+  const deckRow = await view('harbor storm deck', { region: D.state().region, weather: st().ambience.conditions?.weather }, { quiet: false });
+  // The gusts swell the ambience and the footstep peak varies (about 1.5 dB between walks): two more walks from the same spot, the rule reads the mean of three (none under 5).
+  const walks = [deckRow.steps];
+  for (let i = 0; i < 2; i++) {
+    D.respawn('kujo_boat');
+    await sleep(1.5);
+    walks.push(await steps());
+  }
+  deckRow.layers = st().loops.filter((l) => l.channel === 'ambience' && !l.leaving).map((l) => `${l.id} ${Math.round(l.gain * 1000) / 1000}`);
+  note(`harbor storm deck layers: ${deckRow.layers.join(', ')}`);
+  deckRow.stepsAll = walks.map((w) => w && w.over);
+  deckRow.stepsMin = r1(Math.min(...walks.filter(Boolean).map((w) => w.over)));
+  deckRow.stepsMean = r1(walks.filter(Boolean).reduce((a, w) => a + w.over, 0) / walks.filter(Boolean).length);
+  note(`harbor storm deck: footsteps over the ambience RMS in three walks ${JSON.stringify(deckRow.stepsAll)} dB (mean ${deckRow.stepsMean}, worst ${deckRow.stepsMin})`);
+
   // ---- The table and the rules.
   note(`TABLE view | master rms | master peak | ${BUSES.join(' | ')} (rms/peak dBFS) | steps peak vs ambience rms`);
   for (const r of rows) note(`TABLE ${r.view} | ${r.rms} | ${r.peak} | ${BUSES.map((x) => `${r.buses[x].rms}/${r.buses[x].peak}`).join(' | ')} | ${r.steps ? `${r.steps.sfxPeak} vs ${r.steps.ambRms}` : '-'}`);
@@ -249,7 +272,11 @@ try {
     if (!(r.rms >= -24 && r.rms <= -14)) miss(`${r.view}: master RMS ${r.rms} dBFS (want -24 to -14)`);
     if (!(r.peak < -1)) miss(`${r.view}: master peak ${r.peak} dBFS (want under -1)`);
   }
-  if (rows.length !== 6) miss(`${rows.length} views measured (want 6)`);
+  if (rows.length !== 7) miss(`${rows.length} views measured (want 7)`);
+  // P7-383: footsteps at the default sliders sit at least 6 dB over the ambience RMS on the harbor storm deck (P7-195's rule 6).
+  const deck = rows.find((r) => r.view === 'harbor storm deck');
+  if (!deck || !deck.steps) miss('the harbor storm deck view has no footstep reading');
+  else if (!(deck.stepsMean >= 6 && deck.stepsMin >= 5)) miss(`harbor storm deck: footsteps ${deck.stepsMean} dB over the ambience RMS on average of three walks ${JSON.stringify(deck.stepsAll)} (want a mean of 6 and none under 5)`);
   if (problems.length > 0) return fail(problems.join('; '));
   return { ok: true, log, metrics };
 } catch (e) {
