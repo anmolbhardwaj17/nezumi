@@ -9,8 +9,16 @@
 
 /** Wall ms the title shows before the warm starts (its fade in and first frames are left alone). */
 export const OPENING_WARM_DELAY_MS = 1200;
-/** The longest New Game waits for a warm still running before it loads the region itself (ms, a cap on a stall). */
-export const OPENING_WARM_WAIT_MS = 15000;
+/**
+ * P7-399: New Game waits for a warm under way as long as it makes progress: it is the same work the load would do, partly
+ * done, so waiting is never slower than a cold load. It gives up only on a stall: no progress beat for this long (ms). The
+ * longest silent waits inside a warm are capped at 4 s (the shape workers) and 3 s (texture files), so 6 s is a real stall.
+ */
+export const OPENING_WARM_STALL_MS = 6000;
+/** P7-399: with no progress signal, the cap on the wait (ms; a cold first load is about 4 s alone, 7 to 10 s under load). */
+export const OPENING_WARM_WAIT_MS = 22000;
+/** How often `take` looks at the progress beat (ms). */
+export const OPENING_WARM_POLL_MS = 250;
 
 export type OpeningWarmState = 'off' | 'waiting' | 'warming' | 'ready' | 'none' | 'used' | 'dropped';
 
@@ -25,7 +33,7 @@ export function openingWarmWanted(o: { automated: boolean; query: string | null;
 export interface OpeningWarm {
   /** Starts the warm after the delay, if wanted (`region` resolves the place; `go` says whether the title is still up). */
   start(region: () => Promise<string | null>, go: () => boolean): void;
-  /** New Game: waits for a warm under way (capped), then marks it used. True when a ready region is waiting. */
+  /** New Game: waits for a warm under way (to a stall only), then marks it used. True when a ready region is waiting. */
   take(): Promise<boolean>;
   /** The title was left another way, or the preset changed: what was built goes. */
   drop(): void;
@@ -43,6 +51,12 @@ export function createOpeningWarm(deps: {
   dropAhead: () => void;
   wait: (ms: number) => Promise<void>;
   now: () => number;
+  /** P7-399: a beat that moves on while the warm does work (`RegionRuntime.workBeat`); absent: the plain cap. */
+  progress?: () => number;
+  /** P7-399: the warm is nearly done (its region is built, only the warm up is left): never dropped, even on a stall. */
+  nearlyDone?: () => boolean;
+  /** P7-399: the page cannot run the warm now (a hidden tab: no frames): that time never counts toward a stall or the cap. */
+  idle?: () => boolean;
 }): OpeningWarm {
   let state: OpeningWarmState = 'off';
   let region: string | null = null;
@@ -82,15 +96,41 @@ export function createOpeningWarm(deps: {
         return false;
       }
       const t = deps.now();
-      const ok = await Promise.race([job, deps.wait(OPENING_WARM_WAIT_MS).then(() => null)]);
+      const running = job;
+      let settled: boolean | null = null;
+      void running.then((v) => (settled = v));
+      // P7-399: wait while it makes progress; give up only on a stall (no beat for OPENING_WARM_STALL_MS of live time), or
+      // with no progress signal after OPENING_WARM_WAIT_MS. A warm that is nearly done is waited for to its end.
+      let beat = deps.progress?.() ?? 0;
+      let quiet = 0; // live ms since the last beat (or since the wait began, with no progress signal)
+      let prev = t;
+      let stalled = false;
+      while (settled === null) {
+        await Promise.race([running, deps.wait(OPENING_WARM_POLL_MS)]);
+        if (settled !== null) break;
+        const now = deps.now();
+        const step = now - prev;
+        prev = now;
+        if (deps.idle?.()) continue;
+        const b = deps.progress?.();
+        if (b !== undefined && b !== beat) {
+          beat = b;
+          quiet = 0;
+        } else quiet += step;
+        if (quiet >= (deps.progress ? OPENING_WARM_STALL_MS : OPENING_WARM_WAIT_MS) && !deps.nearlyDone?.()) {
+          stalled = true;
+          break;
+        }
+      }
       waitedMs = Math.round(deps.now() - t);
       job = null;
-      if (ok === null) {
+      if (stalled) {
         // Stalled: what it built goes, so the load never shares a region with a build still running.
         state = 'dropped';
         deps.dropAhead();
         return false;
       }
+      const ok: boolean = settled ?? false;
       if (state === 'ready' || state === 'warming') state = ok ? 'used' : 'none';
       return ok;
     },

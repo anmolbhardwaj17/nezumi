@@ -14,7 +14,12 @@
 // and the Chapter 1 card hands over to M01_intro in the den CH1_intro ends in (no loading screen, no reload). Before P7-397:
 // New Game to control 38.8 to 39.1 s alone (first load 4.0 to 4.3 s, card to M01_intro seen 1.5 s). Also FAILS when the card
 // left onto anything but black or M01's loading screen (a frame of the den under a fading card), and logs the card's frames
-// (the card stays up, a still picture, while M01_intro's start runs under it: `heldForLeave`).
+// (the card stays up, a still picture, while M01_intro's start runs under it: `heldForLeave`). P7-399: that start was one
+// 0.9 s frame of the card (M01_intro's cast meshed in one task); its cast is now made ahead under New Game's loading screen
+// and its start spread over frames. Stills: opening_time_card_fade (the card's fade start), opening_time_m01_first (the
+// first frame after the card), opening_time_m01_lift (M01_intro half lifted); frames under a still are not judged. FAILS
+// when a card frame (not under a still) is over 300 ms (gross); the p99 is logged (under 50 ms on a quiet machine), with
+// the game's frame trace and the long animation frames over the card.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -57,27 +62,48 @@ try {
   const ch1Scene = ch1Tl.filter((s) => !s.card).reduce((n, s) => Math.max(n, s.end), 0);
   marks.introSeen = since(await wait('CH1_intro seen', () => !ui().loading.visible && cut().playing && cut().view.fade < 0.999, 60));
   marks.card = since(await wait('the Chapter 1 card', () => ui().chapterCard.visible, 120));
+  note(`cast made ahead: ${JSON.stringify((cut().cast || {}).ahead || null)}`);
+  // P7-399: the game's frame trace over the card (CPU parts, programs, uploads, handler ms by event type) and the long
+  // animation frames' script attribution, so a long card frame names what ran in it.
+  D.region('frameTrace', { on: true });
+  const loafs = [];
+  let loo = null;
+  try {
+    loo = new PerformanceObserver((l) => {
+      for (const e of l.getEntries()) loafs.push({ t: e.startTime, ms: e.duration, blocking: e.blockingDuration, scripts: (e.scripts || []).filter((x) => x.duration > 20).map((x) => `${x.invokerType}:${x.invoker} ${Math.round(x.duration)} ms ${x.sourceFunctionName || ''}@${(x.sourceURL || '').split('/').pop()}:${x.sourceCharPosition}`) });
+    });
+    loo.observe({ type: 'long-animation-frame', buffered: false });
+  } catch { loo = null; }
   // P7-397: the card's frames (wall ms between drawn frames) and, while it fades off, what is under it: the black overlay
   // or the loading screen (light DOM reads only, so the probe does not stall the frames it times).
   const cardEl = document.getElementById('chapter-card');
   const fadeEl = document.getElementById('fade-overlay');
   const loadEl = document.querySelector('.loading-screen, #loading-screen');
-  const frames = [];
+  const all = []; // every card frame: { ms, end } (wall clock)
   const fading = []; // frames that start and end mid fade (the card's own animation)
   const under = [];
+  const stills = []; // P7-399: the stills' wall intervals (a frame over one is the harness's, logged, not judged)
   let prevOp = 0;
   let last = performance.now();
   let full = false; // the card has been fully up (its fade in is not its leave)
+  let fadeShot = false;
   while (cardEl && !cardEl.hidden) {
     if (performance.now() - last > 30000) throw new Error('timed out waiting for the card gone');
     await new Promise((r) => requestAnimationFrame(r));
     const now = performance.now();
-    frames.push(now - last);
+    all.push({ ms: now - last, end: now });
     last = now;
     const op = cardEl.hidden ? 0 : Number(getComputedStyle(cardEl).opacity);
-    if (prevOp > 0.02 && prevOp < 0.98 && op > 0.02 && op < 0.98) fading.push(frames[frames.length - 1]);
+    if (prevOp > 0.02 && prevOp < 0.98 && op > 0.02 && op < 0.98) fading.push(all[all.length - 1]);
     prevOp = op;
     if (op >= 0.98) full = true;
+    if (full && !cardEl.hidden && op < 0.98 && !fadeShot) {
+      // P7-399: a still at the card's fade start (what is under it shows through: black, never the den).
+      fadeShot = true;
+      const a = performance.now();
+      await window.__shot('opening_time_card_fade');
+      stills.push([a, performance.now()]);
+    }
     if (full && !cardEl.hidden && op < 0.98) {
       // the black overlay, or the cutscene's own black (M01_intro's first frame, its clock held while the card covers it)
       const cutFade = document.querySelector('.cut-fade');
@@ -88,25 +114,53 @@ try {
     }
   }
   marks.cardGone = since(performance.now());
+  // P7-399: a still on the first frame after the card (M01_intro's black and letterbox, its clock held until now).
+  {
+    const a = performance.now();
+    await window.__shot('opening_time_m01_first');
+    stills.push([a, performance.now()]);
+    note(`first frame after the card: cutscene ${cut().id} shot ${cut().shot}, fade ${cut().view.fade.toFixed(2)}; its start's warm: ${(D.region('cutAhead') || {}).lastWarmFrame}`);
+  }
+  const underStill = (f) => stills.some(([a, b]) => f.end - f.ms < b && f.end > a);
+  const frames = all.filter((f) => !underStill(f)).map((f) => f.ms);
+  const harnessFrames = all.filter(underStill).map((f) => Math.round(f.ms));
+  const trace = D.region('frameTrace', { on: false }) || [];
+  try { loo && loo.disconnect(); } catch { /* none */ }
+  const tCard = (all[0] ? all[0].end - all[0].ms : performance.now());
+  const longTrace = trace.filter((e) => e.ms > 30 || (e.ev && Object.values(e.ev).some((v) => v > 30))).map((e) => `at ${Math.round(e.w - tCard)} cpu ${Math.round(e.ms)} prog ${e.prog} tex ${e.tex} geo ${e.geo} parts ${JSON.stringify(Object.fromEntries(Object.entries(e.parts || {}).filter(([, v]) => v > 5).map(([k, v]) => [k, Math.round(v)])))} ev ${JSON.stringify(e.ev || {})}`);
+  note(`card trace (frames over 30 ms or with a handler over 30 ms): ${longTrace.join(' | ') || 'none'}`);
+  note(`card long animation frames: ${loafs.filter((l) => l.ms > 50).map((l) => `at ${Math.round(l.t - tCard)} ${Math.round(l.ms)} ms [${l.scripts.join('; ')}]`).join(' | ') || 'none'}`);
   const sorted = [...frames].sort((a, b) => b - a);
   const cardFrames = {
     n: frames.length,
     worstMs: Math.round(sorted[0] ?? 0),
     over50: frames.filter((f) => f > 50).length,
     p95Ms: Math.round(sorted[Math.floor(frames.length * 0.05)] ?? 0),
+    p99Ms: Math.round(sorted[Math.floor(frames.length * 0.01)] ?? 0),
     fadeFrames: fading.length,
-    fadeWorstMs: Math.round(Math.max(0, ...fading)),
+    fadeWorstMs: Math.round(Math.max(0, ...fading.filter((f) => !underStill(f)).map((f) => f.ms))),
     // where the long ones fell (ms from the card's first frame, and the frame's index of all)
-    long: frames.map((f, i) => ({ f, i, at: frames.slice(0, i).reduce((n, x) => n + x, 0) })).filter((x) => x.f > 50).map((x) => `${Math.round(x.f)} ms at ${Math.round(x.at)} (frame ${x.i} of ${frames.length})`),
+    long: all.map((f, i) => ({ f: f.ms, i, at: f.end - f.ms - tCard, h: underStill(f) })).filter((x) => x.f > 50 && !x.h).map((x) => `${Math.round(x.f)} ms at ${Math.round(x.at)} (frame ${x.i} of ${all.length})`),
+    // the frames over a still (the harness's screenshot, not judged)
+    harness: harnessFrames,
   };
   note(`card held for M01_intro's start ${ui().chapterCard.heldForLeave} ms; card frames: ${JSON.stringify(cardFrames)}; under the fading card: ${under.length} frames, ${under.filter((u) => u.black >= 0.99).length} on black, ${under.filter((u) => u.screen).length} on the loading screen`);
   // P7-397: the card's fades never stall (the start of M01_intro runs while it is held still, before its fade off).
   if (cardFrames.fadeWorstMs > 250) return fail(`a frame of the card's fade took ${cardFrames.fadeWorstMs} ms`, { cardFrames });
+  // P7-399: nor its hold (M01_intro's start under it was one 0.9 s frame; made ahead and spread, 30 to 40 ms alone). A gross
+  // bound that holds under load; the p99 (under 50 ms on a quiet machine) is in the log.
+  if (cardFrames.worstMs > 300) return fail(`a frame of the Chapter 1 card took ${cardFrames.worstMs} ms (${cardFrames.long.join(', ')})`, { cardFrames });
   const bare = under.filter((u) => u.black < 0.99 && !u.screen);
   if (bare.length) return fail(`the card faded off onto the game ${bare.length} frames (${JSON.stringify(bare.slice(0, 3))})`);
   marks.m01IntroPlaying = since(await wait('M01_intro', () => cut().playing && cut().id === 'M01_intro', 60));
   const m01Total = cut().total;
   marks.m01IntroSeen = since(await wait('M01_intro seen', () => !ui().loading.visible && cut().playing && cut().view.fade < 0.999, 60));
+  // P7-399: a still as M01_intro's black is half lifted: its own first shot (Tetsu and Ginko at the hatch) shows through.
+  await wait('M01_intro half lifted', () => !(cut().playing && cut().id === 'M01_intro') || cut().view.fade <= 0.5, 20);
+  if (cut().playing && cut().id === 'M01_intro') {
+    await window.__shot('opening_time_m01_lift');
+    note(`M01_intro lift still: shot ${cut().shot}, fade ${cut().view.fade.toFixed(2)}`);
+  }
   marks.m01IntroEnd = since(await wait('M01_intro end', () => !(cut().playing && cut().id === 'M01_intro'), 60));
   const tc = await wait('M01 control', () => ms().status === 'running' && ms().id === 'M01' && !ui().loading.visible && !ui().chapterCard.visible && !cut().playing && !cut().inputMuted, 60);
   marks.control = since(tc);

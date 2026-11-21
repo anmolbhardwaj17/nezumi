@@ -700,6 +700,9 @@ export class RenderSystem {
    * the extras is drawn twice the way the swap frame draws it (the shadow pass picks a skinned body's depth program with
    * the scene's lights), and it resolves only once a GPU fence says the GPU has worked through all of it.
    */
+  /** P7-399: slices run by `precompile` so far (a progress beat: `RegionRuntime.workBeat`). */
+  precompileBeats = 0;
+
   async precompile(root: THREE.Object3D, setup: SceneLookSetup, variant: RegionVariant, extras: ReadonlyArray<THREE.Object3D> = [], variants: ReadonlyArray<() => () => void> = [], prepare?: (scene: THREE.Scene) => void, opts: { programsOnly?: boolean } = {}): Promise<{ programs: number; waited: number; textures: number; meshes: number; frames: number; gpuMs: number; gpuFrames: number; longest: { ms: number; phase: string; draws: number; bytes: number; made: number; slow: number; slowName: string }; bigBuffer: { bytes: number; name: string }; overSlices: string[]; slowDraws: string[]; slowUpload: { ms: number; name: string; size: string; mips: boolean } | null; slowDraw: { ms: number; name: string; phase: string }; slowFirstUse: { ms: number; n: number }; paced: { frames: number; most: number } }> {
     const r = this.renderer;
     this.precompileState = { phase: 'setup' };
@@ -717,6 +720,7 @@ export class RenderSystem {
     // would wait behind that backlog (166 to 250 ms frames on the trip to the den with other pages on the same GPU).
     const pacer = new GpuPacer(r.getContext(), 3);
     const frame = async (): Promise<void> => {
+      this.precompileBeats++;
       const ms = performance.now() - sliceAt;
       if (ms > longest.ms) {
         const made = progCount() - slice.programs;

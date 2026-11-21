@@ -938,6 +938,7 @@ async function boot(): Promise<void> {
           addObject: (o) => regions.addObject(o),
           spawnHuman: (spec) => regions.spawnActors([spec]),
           warm: () => regions.warmFrame(),
+          warmObjects: (objs) => regions.warmObjects(objs),
           actHuman: (id, a) => regions.actGuard(id, a),
           hideObject: (name) => regions.hideObject(name),
         }
@@ -1176,6 +1177,13 @@ async function boot(): Promise<void> {
     dropAhead: () => regions.dropAhead(),
     wait: (ms) => new Promise((r) => setTimeout(r, ms)),
     now: () => performance.now(),
+    // P7-399: New Game waits for the warm while it makes progress, and never drops one whose region is built.
+    progress: () => regions.workBeat(),
+    nearlyDone: () => {
+      const id = openingWarm.describe().region;
+      return id !== null && regions.manager.preloadedRegion(id) !== null;
+    },
+    idle: () => document.hidden,
   });
   dropOpeningWarm = () => openingWarm.drop();
   const playIntro = async (): Promise<void> => {
@@ -1190,7 +1198,7 @@ async function boot(): Promise<void> {
     // P7-397: M01's own intro, read now so the card can tell whether it plays in the den the intro ends in (no reload).
     introInPlace = null;
     let nextIntro: CutsceneDef | null = null;
-    void missionIntroFor(INTRO.mission).then((d) => (nextIntro = d));
+    const nextIntroP = missionIntroFor(INTRO.mission).then((d) => (nextIntro = d));
     cutsceneCardLeave = () => {
       // P7-397: CH1_intro ends in the den with M01_intro's look: the card leaves onto black and M01_intro plays there at once
       // (no loading screen, no reload; M01's own start still reloads the den under the black after it). A skip that left
@@ -1213,6 +1221,10 @@ async function boot(): Promise<void> {
           await regions.load(first, { ...(def.variant ?? {}) }, { onProgress: progress, ...(warmed ? { rewarm: true } : {}) });
           world.resize(window.innerWidth, window.innerHeight);
         }
+        // P7-399: M01_intro's cast made ahead under this screen (shapes in a worker, Tetsu's haori now), so its start under the
+        // Chapter 1 card meshes nothing (it was one 0.9 s task there).
+        const nx = await nextIntroP;
+        if (nx) await cutscenes.castAhead(nx);
         startGame();
         done = cutscenes.play(def);
         // The cutscene is up (its black, then its first shot) before the loading screen goes.
@@ -1271,10 +1283,11 @@ async function boot(): Promise<void> {
         missions.abandon();
         startGame();
         try {
-          done = cutscenes.play(def);
+          // P7-399: its start's work spread over frames under the card (`spread`), so the held card never stalls.
+          done = cutscenes.play(def, { spread: true });
           // Its start (cast, warm up, first lines) runs under the card, which holds until its first frame is drawn (the clock
           // waits while the card covers it, `covered`), then fades off onto its black.
-          for (let i = 0; i < 120 && !cutscenes.playing; i++) await painted();
+          for (let i = 0; i < 120 && (!cutscenes.playing || cutscenes.settingUp); i++) await painted();
           await painted();
           void blackFade.to(0, 0);
         } finally {

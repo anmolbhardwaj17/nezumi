@@ -13,6 +13,9 @@ import { RatFace } from '../actors/rat/face/faceRig';
 import { SOCKET_NAMES } from '../actors/rat/ratModel';
 import { PUP_LOOKS } from '../actors/pup/pupEscort';
 import type { RatParams } from '../actors/rat';
+import { resolveRatParams } from '../actors/rat/params';
+import { hasRatShape } from '../actors/rat/ratShape';
+import { ratShapeAhead } from '../actors/rat/ratShapeAhead';
 import type { ActorAction, CastDress, HoldDef, HumanActDef } from './cutscene';
 
 /**
@@ -28,6 +31,8 @@ export interface CastWorld {
   actHuman(id: string, act: GuardAct | null): boolean;
   /** P7-225: draws the scene once now, so a staged human's programs are made under the cut's black, not in his first frame. */
   warm?(): void;
+  /** P7-399: makes these objects' programs (the full warm up only when a light changed since the last one). */
+  warmObjects?(objects: readonly THREE.Object3D[]): void;
   /** P3-032: hides the region's object of this name (`CutsceneDef.hide`); returns what shows it again, null when none. */
   hideObject?(name: string): (() => void) | null;
 }
@@ -191,10 +196,11 @@ class CastRat {
   private readonly tmpB = new THREE.Vector3();
   private readonly tmpE = new THREE.Euler();
 
-  constructor(readonly who: string, readonly lookId: RatVariantId, seed: number) {
+  constructor(readonly who: string, readonly lookId: RatVariantId, seed: number, ready?: (slot: SocketName, id: CosmeticId) => Cosmetic | null) {
     const look = lookId;
     this.model = new RatModel(look);
-    for (const [slot, c] of OUTFITS[look] ?? []) this.model.setCosmetic(slot, COSMETIC_MAKERS[c]());
+    // P7-399: an outfit piece made ahead (`CutsceneCast.ahead`) is only put on (Tetsu's haori is about 90 ms to make).
+    for (const [slot, c] of OUTFITS[look] ?? []) this.model.setCosmetic(slot, ready?.(slot, c) ?? COSMETIC_MAKERS[c]());
     this.anim = new RatAnimator(this.model, seed);
     this.object = this.model.object;
     this.object.name = `cast_${who}`;
@@ -664,6 +670,43 @@ export class CutsceneCast {
 
   /** P7-216: cosmetics this cutscene puts on cast rats later, built on each rat when it is first placed (`warm`). */
   private dress: ReadonlyArray<CastDress> = [];
+  /** P7-399: outfit pieces made ahead for a coming cutscene (`ahead`), by `look:slot:id`; taken by the rat that wears one. */
+  private readonly readyOutfits = new Map<string, Cosmetic>();
+
+  /**
+   * P7-399: a coming cutscene's cast made ahead, long before its start: each look's body shape is built in the rat shape worker
+   * (off the main thread, `ratShapeAhead`; a look's shape was 330 to 530 ms on the main thread) and each outfit piece is made,
+   * one per `next()` (a frame under a cover). Resolves when the pieces are made; the shapes land in the cache on their own.
+   * Then `warm` and `place` at the cutscene's start mesh nothing (M01_intro's start under the Chapter 1 card was 0.73 s of
+   * shape building in one task). Returns the looks sent to the worker and the pieces made, for the debug state.
+   */
+  async ahead(names: readonly string[], next: () => Promise<void>): Promise<{ shapes: number; outfits: string[] }> {
+    const looks = new Set<RatVariantId>();
+    let shapes = 0;
+    for (const n of names) {
+      const look = castLook(n);
+      const pup = look ? null : castPupLook(n);
+      const p = look ? resolveRatParams(look) : pup ? resolveRatParams({ ...pup }) : null;
+      if (look) looks.add(look);
+      if (p && !hasRatShape(p)) {
+        shapes++;
+        void ratShapeAhead(p);
+      }
+    }
+    const made: string[] = [];
+    for (const look of looks) {
+      for (const [slot, id] of OUTFITS[look] ?? []) {
+        const key = `${look}:${slot}:${id}`;
+        if (this.readyOutfits.has(key)) continue;
+        await next();
+        if (!this.readyOutfits.has(key)) this.readyOutfits.set(key, COSMETIC_MAKERS[id]());
+        made.push(key);
+      }
+    }
+    this.aheadLog = { shapes, outfits: made };
+    return this.aheadLog;
+  }
+  private aheadLog: { shapes: number; outfits: string[] } | null = null;
 
   /**
    * Makes the looks ahead (cached per look by the rat shape), so a shot never meshes a rat mid play. P7-216 `dress`: the
@@ -678,8 +721,9 @@ export class CutsceneCast {
     for (const n of names) {
       const look = castLook(n);
       const pup = look ? null : castPupLook(n);
-      if (look) new RatModel(look).dispose();
-      else if (pup) new RatModel({ ...pup }).dispose();
+      // P7-399: a look whose shape is cached (made ahead, or by an earlier cutscene) needs no model built here.
+      if (look && !hasRatShape(resolveRatParams(look))) new RatModel(look).dispose();
+      else if (pup && !hasRatShape(resolveRatParams({ ...pup }))) new RatModel({ ...pup }).dispose();
     }
   }
 
@@ -720,7 +764,7 @@ export class CutsceneCast {
       r = undefined;
     }
     if (!r) {
-      r = new CastRat(key, look, this.seed++ * 3.7);
+      r = new CastRat(key, look, this.seed++ * 3.7, (slot, id) => this.takeReadyOutfit(look, slot, id));
       this.rats.set(key, r);
       this.removers.set(`rat:${key}`, w.addObject(r.object));
       for (const d of this.dress) if (d.who === key) r.prepare(d.slot as SocketName, d.id as CosmeticId);
@@ -1021,6 +1065,26 @@ export class CutsceneCast {
     to.worn.set(f.slot, f.own);
   }
 
+  /**
+   * P7-399: the placed cast's programs made now, without the full warm up (a start under a cover in a region already drawn
+   * with the same lights: M01_intro under the held Chapter 1 card). False when the world cannot (the caller warms in full).
+   */
+  warmPlaced(): boolean {
+    const w = this.world();
+    if (!w?.warmObjects) return false;
+    const objs: THREE.Object3D[] = [...[...this.rats.values()].map((r) => r.object), ...[...this.pups.values()].map((p) => p.object), ...[...this.props.values()].map((p) => p.object)];
+    w.warmObjects(objs);
+    return true;
+  }
+
+  /** P7-399: an outfit piece made ahead for this look (`ahead`), or null. */
+  private takeReadyOutfit(look: RatVariantId, slot: SocketName, id: CosmeticId): Cosmetic | null {
+    const key = `${look}:${slot}:${id}`;
+    const c = this.readyOutfits.get(key) ?? null;
+    this.readyOutfits.delete(key);
+    return c;
+  }
+
   /** P6-040: a cast rat's feet (a sound played on it), null when none of that name stands. */
   feetOf(who: string): Vec3Tuple | null {
     const r = this.rats.get(who.toLowerCase());
@@ -1066,6 +1130,8 @@ export class CutsceneCast {
       humans: [...this.humans.keys()],
       pups: [...this.pups.entries()].map(([who, p]) => ({ who, pos: p.object.position.toArray().map((n) => Number(n.toFixed(3))), yaw: Number(facing(p.object).toFixed(3)) })),
       hidden: [...this.hidden.keys()],
+      ahead: this.aheadLog,
+      readyOutfits: [...this.readyOutfits.keys()],
     };
   }
 }

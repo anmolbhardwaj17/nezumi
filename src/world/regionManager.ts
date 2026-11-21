@@ -165,11 +165,15 @@ export class RegionManager {
    */
   buildLog: Array<{ id: string; start: number; imported: number | null; built: number | null; gaps: Array<{ ms: number; at: string; w: number }> }> = [];
 
+  /** P7-399: slices run by background builds so far (a progress beat: `RegionRuntime.workBeat`). */
+  beats = 0;
+
   private timedSlice(id: string): () => Promise<void> {
     let resumed = performance.now();
     this.sliceGaps = [];
     const rec = this.buildLog.find((b) => b.id === id && b.built === null) ?? null;
     return async () => {
+      this.beats++;
       const ms = performance.now() - resumed;
       if (ms > 12) {
         const at = (new Error().stack ?? '').split('\n').slice(2, 4).map((l) => l.trim().replace(/^at /, '').replace(/\(.*\/(src\/[^)]*)\)/, '$1').replace(/https?:\/\/[^ ]*\/assets\//, '')).join(' < ');

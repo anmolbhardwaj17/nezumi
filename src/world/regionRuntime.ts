@@ -1616,6 +1616,21 @@ export class RegionRuntime {
   warmFrame(): void {
     this.lastWarmFrame = this.render.warmObjects(this.guards?.objects() ?? []);
   }
+  /**
+   * P7-399: these objects' programs made now (a cutscene cast placed under a cover in a region already drawn with the same
+   * lights): `warmObjects`, the full warm up only when a light changed since the last one.
+   */
+  warmObjects(objects: readonly THREE.Object3D[]): void {
+    this.lastWarmFrame = this.render.warmObjects(objects);
+  }
+  /**
+   * P7-399: a beat that moves on while a background build or warm up does work (its slices, the precompile's slices, its
+   * stages): a look ahead that waits on the GPU or a worker still beats each frame; one that stopped does not.
+   */
+  workBeat(): number {
+    return this.manager.beats + this.render.precompileBeats + this.tripBeats;
+  }
+  private tripBeats = 0;
   /** Debug: what the last `warmFrame` did (`objects`, `full`, `none`). */
   lastWarmFrame: 'objects' | 'full' | 'none' | null = null;
 
@@ -4758,6 +4773,7 @@ export class RegionRuntime {
   private tripMarks: Array<[string, number]> = [];
   private tripT0 = 0;
   private markTrip(what: string): void {
+    this.tripBeats++;
     if (this.tripMarks.length < 100) this.tripMarks.push([what, Math.round((performance.now() - this.tripT0) * 10) / 10]);
   }
   /** P2-164: a mission's arrival content built for a preloaded region (`prewarm`), handed over when that region loads. */

@@ -179,6 +179,10 @@ export interface CastHost {
   warm(names: readonly string[], dress?: ReadonlyArray<CastDress>, humans?: readonly string[]): void;
   /** P7-225: after a cut stages a human: draws the scene once under the black dip so his programs are ready. */
   warmHumans?(): void;
+  /** P7-399: the placed cast's programs only (no full warm up); false when it cannot. */
+  warmPlaced?(): boolean;
+  /** P7-399: a coming cutscene's cast made ahead (shapes in a worker, outfit pieces one per `next()`). */
+  ahead?(names: readonly string[], next: () => Promise<void>): Promise<unknown>;
   /** `look` (P7-169): the rat variant drawn instead of the name's own. */
   place(who: string, pos: Vec3Tuple, yaw: number, look?: string): boolean;
   pose(who: string, state: string | null, rear?: boolean): boolean;
@@ -312,11 +316,19 @@ export class CutscenePlayer {
   /** P7-305: the clock's wait at the start for the cover to leave (sim s), and whether a frame has been seen yet. */
   private startHeld = 0;
   private seenAny = false;
+  /** P7-399: the start's work is spread over frames while a cover hides it (`play`'s `spread`), and whether it still runs. */
+  private spread = false;
+  private starting = false;
 
   constructor(private readonly host: CutsceneHost) {}
 
   get playing(): boolean {
     return this.def !== null;
+  }
+
+  /** P7-399: the first shot is still being set up (its cast, camera and warm up); what covers the start waits for it. */
+  get settingUp(): boolean {
+    return this.def !== null && this.starting;
   }
 
   get id(): string | null {
@@ -344,7 +356,7 @@ export class CutscenePlayer {
    * Plays a cutscene; resolves when it ends or is skipped. A second play while one runs skips the first. `from` (debug and
    * shots) starts at that shot, with the earlier shots' actions in the same region applied first.
    */
-  async play(def: CutsceneDef, o: { from?: string } = {}): Promise<CutsceneResult> {
+  async play(def: CutsceneDef, o: { from?: string; spread?: boolean } = {}): Promise<CutsceneResult> {
     if (this.def) this.finish(true);
     // Lines first (async file loads), so the timeline knows every line's time before the first frame.
     this.lineCache = new Map();
@@ -377,11 +389,15 @@ export class CutscenePlayer {
     this.prewarmLog.length = 0;
     this.startHeld = 0;
     this.seenAny = false;
+    this.spread = o.spread === true;
+    this.starting = true;
     this.pending = [];
     this.hold = new SkipHold();
     this.log.length = 0;
     // The cast's looks are meshed now (under the screen that covers the start), never mid shot.
+    const tc = frameTraceOn() ? performance.now() : 0;
     this.host.cast?.warm([...castOf(def), ...castLooksOf(def)], castDressOf(def), castHumansOf(def));
+    if (tc) frameTraceEvent('cut:castWarm', performance.now() - tc);
     // P3-032: region objects that stand in for the cast (the den's own sleepers under M16's four) step out for it.
     if (def.hide?.length) this.host.cast?.hideRegion?.(def.hide);
     this.host.input.mute(true);
@@ -396,6 +412,14 @@ export class CutscenePlayer {
       const region = this.regionOf(def.shots[from] as ShotDef);
       this.applyShots(0, from, (s) => this.regionOf(s) === region);
       this.t = this.prevT = this.tl.shots[from]?.start ?? 0;
+    }
+    if (this.spread && this.host.covered?.() && this.host.painted) {
+      // P7-399: a spread start places its cast a frame after the task that started it (the card's leave ended the cutscene
+      // before it in that same task). The clock waits meanwhile (no shot is entered yet).
+      this.waiting = true;
+      await this.host.painted();
+      if (this.def !== def) return done;
+      this.waiting = false;
     }
     await this.enter(first);
     return done;
@@ -424,6 +448,15 @@ export class CutscenePlayer {
     this.shot = null;
     this.t = this.prevT = tl.shots[next]?.start ?? this.t;
     void this.enter(next);
+  }
+
+  /**
+   * P7-399: the cast of a cutscene that plays later made ahead (call it under a cover, well before): its rats' shapes build in
+   * a worker and their outfit pieces are made one per painted frame, so its start meshes nothing.
+   */
+  castAhead(def: CutsceneDef): Promise<unknown> {
+    const next = (): Promise<void> => this.host.painted?.() ?? Promise.resolve();
+    return this.host.cast?.ahead?.([...castOf(def), ...castLooksOf(def)], next) ?? Promise.resolve();
   }
 
   /** Ends at once with nothing more shown (the run that started it is going: a restart, an abandon, a quit). */
@@ -768,8 +801,16 @@ export class CutscenePlayer {
     // when the region was loaded before the cutscene started (New Game loads the intro's first region under its loading
     // screen, then plays: no switch here), as long as that screen still covers the start.
     const coveredStart = opening && !switched && this.host.covered?.() === true;
+    if (coveredStart && this.spread && this.host.painted) {
+      // P7-399: the cast's placing and the warm up go in two frames under the cover (M01_intro's start under the held Chapter 1
+      // card was one 64 ms task: places 27 ms, warm 37 ms). The frame between is drawn under the cover.
+      await this.host.painted();
+      if (this.def !== def) return;
+    }
     if ((switched || coveredStart) && !still && opening && this.host.warmCut) {
-      this.host.warmCut();
+      // P7-399: a spread start in a region drawn just before with the same look warms only its cast (the full warm up was 37
+      // to 44 ms of M01_intro's start under the held card); `warmObjects` still runs the full one when a light changed.
+      if (!(coveredStart && this.spread && this.host.cast?.warmPlaced?.())) this.host.warmCut();
       this.host.prepareLines?.([...(this.lineCache.get(s.id) ?? []), ...(this.lineCache.get(def.shots[index + 1]?.id ?? '') ?? [])]);
       // Attempt 3: and the captions of this shot and the next (the place card's large Japanese, the first rule).
       const caps = [s, def.shots[index + 1]].flatMap((x) => x?.captions ?? []);
@@ -777,6 +818,7 @@ export class CutscenePlayer {
     }
     else if (switched && !still && s.actors?.some((a) => a.do === 'human')) this.host.cast?.warmHumans?.();
     mark('warm');
+    this.starting = false;
     this.host.bus.emit('cutscene:shot', { id: def.id, shot: s.id, index, still, fallback, clear });
     this.startLines(s);
     mark('lines');
@@ -1037,6 +1079,7 @@ export class CutscenePlayer {
     const def = this.def;
     if (!def || this.ending) return;
     this.ending = true;
+    this.starting = false;
     if (skipped) this.applyShots(this.shot ? this.shot.index : 0, def.shots.length, () => true, true);
     else this.runActions(Infinity);
     this.stopOurLines();
