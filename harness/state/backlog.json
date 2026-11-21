@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-21T12:50:10.259Z",
+  "updated": "2026-11-21T12:54:13.868Z",
   "phases": [
     {
       "id": "P0",
@@ -19595,11 +19595,12 @@
       "agent": "builder",
       "priority": 4,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-11-10T20:46:17.902Z",
-      "order": 180
+      "order": 180,
+      "started": "2026-11-21T12:50:32.234Z"
     },
     {
       "id": "P7-193",
@@ -24334,6 +24335,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-21T12:50:10.053Z"
+    },
+    {
+      "id": "P7-395",
+      "phase": "P7",
+      "title": "Opening still too long (Anmol plus player feedback): CH1_intro to about 20 s, M01_intro to about 8 s, New Game to control about 35 s",
+      "desc": "",
+      "accept": [
+        "opening_time: New Game to M01 control about 35 s or less (quoted); CH1_intro keeps the city, the clan's name and home, Haru's name and the drip; the courier premise and the cup are told later in play (where, quoted) and nothing later refers to a cut shot; every kept line plays whole; ch1_intro, mission_intro, cut_framing_ch1, p7_255_s1 ok; verify --mission M01 and M02 ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-21T12:54:13.868Z"
     }
   ]
 }
