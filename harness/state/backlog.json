@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-21T18:44:01.085Z",
+  "updated": "2026-11-21T19:31:07.981Z",
   "phases": [
     {
       "id": "P0",
@@ -24479,7 +24479,9 @@
       "kind": "bug",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "PAUSED 2026-11-22 by Anmol ('pause all tasks and work'). Built and committed as e143fc7e (verifying); the verifier was stopped before a verdict. Resume: snapshot e143fc7e and rerun the verifier (hue_all 3 runs, grade_all, pachinko_views, pk dim-corner legibility, quick mapping)."
+      ],
       "created": "2026-11-21T18:30:40.436Z",
       "started": "2026-11-21T18:44:01.084Z"
     }
