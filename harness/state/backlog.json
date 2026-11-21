@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-21T16:48:59.834Z",
+  "updated": "2026-11-21T17:33:37.253Z",
   "phases": [
     {
       "id": "P0",
@@ -23820,7 +23820,8 @@
       "attempts": 0,
       "notes": [
         "Also consolidate knowledge/verify-scripts-and-harness-tooling.md (about 13 KB after P7-339).",
-        "Also player-movement-and-camera.md is 12.36 KB after P7-179."
+        "Also player-movement-and-camera.md is 12.36 KB after P7-179.",
+        "Also cutscenes-and-outros.md is now 17.7 KB after P7-397/P7-399."
       ],
       "created": "2026-11-19T20:58:38.383Z"
     },
@@ -24430,11 +24431,15 @@
       "agent": "builder",
       "priority": 3,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-21T16:48:41.094Z",
-      "started": "2026-11-21T16:48:59.833Z"
+      "started": "2026-11-21T16:48:59.833Z",
+      "done": "2026-11-21T17:33:37.235Z",
+      "summary": "Card hitch cause: CutsceneCast.warm built Tetsu and Ginko's rat geometry on the main thread (733 ms in one 875 ms task). Fix: CutscenePlayer.castAhead builds the cast shapes in the rat shape worker under New Game's loading screen, play(def, {spread: true}) spreads placement and warm over frames, warm skips cached shapes. Card worst 875 to 45 ms, p99 19 ms. Warm cap waits while RegionRuntime.workBeat shows progress, drops after 6 s without a beat (22 s without a progress signal), never drops a built warm; 5 cap tests. opening_time shoots the card fade, first M01 frame and the lift. Verifier PASS on 8629bbb8: opening_time, cutscene_test, chapter_card, ch1_intro, intro_framing_ch2 ok; M01, M20 ok; quick fresh ok.",
+      "verified": "Verifier PASS snapshot 8629bbb8",
+      "commit": "8629bbb8"
     }
   ]
 }
