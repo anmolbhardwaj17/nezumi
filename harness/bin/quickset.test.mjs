@@ -140,7 +140,7 @@ describe('harness/verify/quick.json', () => {
     expect(quick.core).not.toContain('look_proof');
     expect(list.map((s) => s.name)).not.toContain('look_proof'); // --quick --full and the core pool
     // P7-230: hue_all (the base look rule's frame hue gate) is the other allOnly scenario a look file pulls into --quick.
-    expect(all.filter((s) => s.allOnly && s.quickMapped).map((s) => s.name)).toEqual(['look_proof', 'hue_all']);
+    expect(all.filter((s) => s.allOnly && s.quickMapped).map((s) => s.name)).toEqual(['look_proof', 'grade_all', 'hue_all']);
     expect(lookPick('src/render/baseLook.ts')).toContain('hue_all');
   });
   it('move_feel (the slowest quick scenario) only runs for movement files, not for a camera file', () => {

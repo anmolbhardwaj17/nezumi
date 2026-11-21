@@ -168,7 +168,7 @@ export const PACHINKO_LOOK = {
   /** P7-284: the service gaps' bake fills (was 1.5) and the inspection lamp's pool in island B's gap. */
   gapFill: 2.1,
   /** P7-284: less magenta (was 0xe0b0c8: the steel backs read as a plain purple wall), still warm from the machines. */
-  gapFillColor: 0xdcc0bc,
+  gapFillColor: 0xd4c8c8,
   gapLamp: 2.0,
   /** P7-289: the prizes in the lit cases: their own albedo added as emission (the cases' LED strips), on top of the hall's light. */
   prizeSelfLit: 0.16,
@@ -1221,9 +1221,9 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     [[GAP_LAMP.x, ISLAND_B.top - 0.4, (ISLAND_B.gap0 + ISLAND_B.gap1) / 2], { color: 0xffdcb0, intensity: LK.gapLamp, distance: 1.8, decay: 1.6 }],
     // P7-328: island B's west end caps, which the camera hugs on the chimney climb (pk_route_b_2 read 0.081 mean): the west
     // aisle's warm machine light on them.
-    [[1.5, 1.0, (ISLAND_B.gap0 + ISLAND_B.gap1) / 2], { color: 0xffc8a8, intensity: 3.0, distance: 1.8, decay: 1.7 }],
+    [[1.5, 1.0, (ISLAND_B.gap0 + ISLAND_B.gap1) / 2], { color: 0xe4e4e8, intensity: 3.0, distance: 1.8, decay: 1.7 }],
     // And the step ladder's face toward the chimney (it stood a black silhouette down the gap); 0.35 m off its nearest stile.
-    [[3.35, 0.95, (ISLAND_B.gap0 + ISLAND_B.gap1) / 2], { color: LK.gapFillColor, intensity: 1.2, distance: 1.1, decay: 1.7 }],
+    [[3.35, 0.95, (ISLAND_B.gap0 + ISLAND_B.gap1) / 2], { color: 0xe4e4e8, intensity: 1.2, distance: 1.1, decay: 1.7 }],
   ];
   for (const [pos, fill] of fills) addBakeFill(root, pos, fill, 'pk_bake_fill');
 

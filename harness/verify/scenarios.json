@@ -13014,9 +13014,10 @@
   {
    "name": "grade_all",
    "allOnly": true,
+   "quickMapped": true,
    "quality": "medium",
    "lockstep": true,
-   "_note": "P2B-034 gate (allOnly): every grade of src/data/grades.json keeps the P2B-010 rule on screen. The look proof poses (all views but the hub) and, for a grade no pose shows, its region's spawn view (time defaults on test_street): one held step grabbed with the LUT on and pinned off, near black within 5 points and mean luminance within 0.03; the key on screen is the one grades.json resolves, the LUT built ahead, no fade running, every key measured once. No shots (frame grabs only).",
+   "_note": "P2B-034 gate (allOnly, quickMapped since P7-401: grades.json and region files run it in --quick): every grade of src/data/grades.json keeps the P2B-010 rule on screen. The look proof poses (all views but the hub) and, for a grade no pose shows, its region's spawn view (time defaults on test_street): one held step grabbed with the LUT on and pinned off, near black within 5 points and mean luminance within 0.03; the key on screen is the one grades.json resolves, the LUT built ahead, no fade running, every key measured once. No shots (frame grabs only).",
    "steps": [
     {
      "wait": 500
