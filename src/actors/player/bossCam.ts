@@ -93,6 +93,18 @@ export const BOSS_CAM = {
   viewTauOut: 0.07,
   /** P5-098: the most the eased view turn moves (rad/s, yaw and pitch each): no whip on a new plan (Haru's hold is apart). */
   turnRate: 3.0,
+  /**
+   * P7-392: the eased turn's pitch while a subject is out of the frame at the turn it has (rad/s): a valve that becomes a
+   * must subject well under the frame (gonzo_cam phase 3, valve B at -1.7 NDC) is caught in time. Pitch only: the bots
+   * steer by the view's yaw, so their paths do not move.
+   */
+  turnRateOut: 4.8,
+  /**
+   * P7-392: the most the boss view pitches (rad/s), the orbit under it and the eased turn together: an arm bump over an edge
+   * (0.1 rad of elevation in one step) plus the turn's own step pitched it 0.159 rad. 6 rad/s is 0.1 rad a step, under
+   * gonzo_cam's 0.12 rad snap limit; the turn takes the rest and eases it out. Haru's edge hold still wins.
+   */
+  pitchRate: 6.0,
   /** P5-098 attempt 2: the orbit elevation moves toward a new plan's at most this fast (rad/s): a plan's 0.95 to 0.45 swap pitched the view 0.15 rad in one step. */
   elevRate: 2.4,
   /**

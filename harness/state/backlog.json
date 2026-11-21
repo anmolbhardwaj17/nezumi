@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T20:44:30.684Z",
+  "updated": "2026-11-20T22:25:49.581Z",
   "phases": [
     {
       "id": "P0",
@@ -16207,7 +16207,9 @@
       "kind": "art",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "PARTIAL 2026-11-21: built and committed; gonzo_cam regressed (phase 3, 11.48 s, one-frame pitch snap 0.159 rad > 0.12 at valve B, from Gonzo's bigger size changing the bot path). Fix in P7-392 before verifying P7-147 and P7-141 together."
+      ],
       "created": "2026-11-04T19:38:55.866Z",
       "order": 150,
       "started": "2026-11-20T20:44:30.633Z"
@@ -24268,6 +24270,24 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-20T20:44:03.651Z"
+    },
+    {
+      "id": "P7-392",
+      "phase": "P7",
+      "title": "gonzo_cam regression from P7-147: phase 3 at 11.48 s one-frame pitch snap 0.159 rad (limit 0.12) at valve B, camera arm bumps over an edge",
+      "desc": "",
+      "accept": [
+        "gonzo_cam passes 3 of 3; valve B stays in the safe box; gonzo_fight_p1..p3, m40_finale_framing ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-20T22:25:33.161Z",
+      "started": "2026-11-20T22:25:49.581Z"
     }
   ]
 }

@@ -3140,3 +3140,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-21 02:14 [P7-102] done: bandanaRed white paisley DataTexture with side knot and tails; scarfKnit thick ochre with two fringed ends at the chest; hachimaki bigger red disc and side knot tails; fedora 1.3x with wide brim and black band. Wardrobe and 3/4 shots beside the icons read at rat height. Verifier PASS on 2ed1c270. (verified: Verifier PASS snapshot 2ed1c270)
 - 2026-11-21 02:14 [P7-147] start (attempt 1): Match Gonzo and foil tooth to delivered art
 - 2026-11-21 02:14 [P7-141] start (attempt 1): Polish: Gonzo looks
+- 2026-11-21 03:55 [P7-392] added: gonzo_cam regression from P7-147: phase 3 at 11.48 s one-frame pitch snap 0.159 rad (limit 0.12) at valve B, camera arm bumps over an edge
+- 2026-11-21 03:55 [P7-392] start (attempt 1): gonzo_cam regression from P7-147: phase 3 at 11.48 s one-frame pitch snap 0.159 rad (limit 0.12) at valve B, camera arm bumps over an edge

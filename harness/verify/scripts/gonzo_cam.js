@@ -208,7 +208,7 @@ const track = {
   frame(n, t0) {
     const sn = D.region('bossCam', { snap: 'take' });
     const p = D.region('bossCam');
-    if (TRACE && String(n) === TRACE && now() - t0 >= TRACE_AT && now() - t0 < TRACE_AT + 1.2) (snap.trace || (snap.trace = [])).push(`trace ${r2(now() - t0)} ${JSON.stringify(sn)} plan ${JSON.stringify(p && p.rig.plan)} turn ${JSON.stringify(p && p.rig.turn)} on ${p && p.rig.on} view ${JSON.stringify(p && p.rig.view)} arm ${p && p.rig.arm} lift ${p && p.rig.lift} sq ${p && p.rig.sq} haru ${JSON.stringify(p && p.actors[0].ndc)} feet ${JSON.stringify(p && p.actors[0].pos)} cam ${JSON.stringify(p && p.cam)} rig ${JSON.stringify(p && p.rig.cam)} g ${JSON.stringify(D.region('gonzo') && [D.region('gonzo').act, D.region('gonzo').phase])}`);
+    if (TRACE && String(n) === TRACE && now() - t0 >= TRACE_AT && now() - t0 < TRACE_AT + 1.2) (snap.trace || (snap.trace = [])).push(`trace ${r2(now() - t0)} ${JSON.stringify(sn)} plan ${JSON.stringify(p && p.rig.plan)} turn ${JSON.stringify(p && p.rig.turn)} on ${p && p.rig.on} view ${JSON.stringify(p && p.rig.view)} arm ${p && p.rig.arm} lift ${p && p.rig.lift} sq ${p && p.rig.sq} haru ${JSON.stringify(p && p.actors[0].ndc)} feet ${JSON.stringify(p && p.actors[0].pos)} cam ${JSON.stringify(p && p.cam)} rig ${JSON.stringify(p && p.rig.cam)} g ${JSON.stringify(D.region('gonzo') && [D.region('gonzo').act, D.region('gonzo').phase])} valve ${JSON.stringify(p && p.valve)} wide ${p && p.rig.wide}`);
     if (sn && sn.steps) {
       snap.steps += sn.steps;
       const at = `p${n} ${r2(now() - t0)}s`;

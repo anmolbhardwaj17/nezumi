@@ -655,6 +655,8 @@ export class CameraRig {
   private bossDy = 0;
   private bossDp = 0;
   private bossYawOff = 0;
+  /** P7-392: last step's boss view pitch (rad; NaN: none), for the view's pitch rate cap (`BOSS_CAM.pitchRate`). */
+  private bossViewPitch = Number.NaN;
   private bossSubs: BossSubject[] = [];
   /** P5-033: the region's extra HUD panels this fight frame (a mission's tracker). */
   private bossHudExtra: readonly NdcBox[] = [];
@@ -1060,6 +1062,7 @@ export class CameraRig {
     this.bossPlan = null;
     this.bossAge = 0;
     this.bossDy = this.bossDp = this.bossYawOff = 0;
+    this.bossViewPitch = Number.NaN;
     this.bossWide = 0;
     this.bossLast = null;
     this.bossIds = '';
@@ -3149,8 +3152,18 @@ export class CameraRig {
       const k = this.fresh ? 1 : 1 - Math.exp(-step / tau);
       // P5-098: the eased turn moves at most `BOSS_CAM.turnRate` rad/s (a new plan's swing whipped the view 0.17 rad a step).
       const cap = this.fresh ? Infinity : BOSS_CAM.turnRate * step;
+      // P7-392: its pitch catches a subject out of the frame faster (`turnRateOut`; the view's pitch cap below still holds).
+      const capP = this.fresh ? Infinity : (tau === BOSS_CAM.viewTauOut && !bossCamDebug.raw ? BOSS_CAM.turnRateOut : BOSS_CAM.turnRate) * step;
       this.bossDy += Math.max(-cap, Math.min(cap, (wy - this.bossDy) * k));
-      this.bossDp += Math.max(-cap, Math.min(cap, (wp - this.bossDp) * k));
+      this.bossDp += Math.max(-capP, Math.min(capP, (wp - this.bossDp) * k));
+      // P7-392: the view's pitch moves at most `BOSS_CAM.pitchRate` a step whatever the orbit does under it: a bump over an
+      // edge (CAMERA.armRate.bump, up to 0.1 rad of elevation in one step) tips the look at the pivot down as far, on top of
+      // the eased turn (valve B in gonzo_cam's phase 3 pitched 0.159 rad in a step). The turn takes the rest and eases it out.
+      if (bossIn && !this.fresh && !bossCamDebug.raw && Number.isFinite(this.bossViewPitch)) {
+        const lim = BOSS_CAM.pitchRate * step;
+        const d = this.euler.x + this.bossDp - this.bossViewPitch;
+        if (Math.abs(d) > lim) this.bossDp -= d - Math.sign(d) * lim;
+      }
       // Haru never leaves the frame while the turn eases: his centre is held inside `BOSS_CAM.haruEdge` at once (he moves
       // continuously, so this tracks him, it never cuts).
       const haru = bossIn ? this.bossSubs[0] : undefined;
@@ -3204,6 +3217,7 @@ export class CameraRig {
       s.quaternion.setFromEuler(this.euler);
       this.bossYawOff = this.bossDy;
     }
+    this.bossViewPitch = bossIn ? this.euler.x : Number.NaN;
     const shotAim = this.shot?.lookAt;
     this.shotW = approach(this.shotW, shotAim ? Math.min(1, Math.max(0, this.shot?.weight ?? 1)) : 0, step, !shotAim && this.shotOut ? this.shotOutTau : CAMERA.tau.shot);
     // P7-178: an `easeOut` shot that was cleared keeps turning the view back from its aim while the weight falls.
