@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-21T12:54:13.868Z",
+  "updated": "2026-11-21T13:39:11.793Z",
   "phases": [
     {
       "id": "P0",
@@ -19595,12 +19595,16 @@
       "agent": "builder",
       "priority": 4,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-10T20:46:17.902Z",
       "order": 180,
-      "started": "2026-11-21T12:50:32.234Z"
+      "started": "2026-11-21T12:50:32.234Z",
+      "done": "2026-11-21T13:39:11.774Z",
+      "summary": "Audio: loader prefers a delivered file and falls back to the placeholder on a failed load (fixed: a failed sfx or ambience file used to play nothing). audio_files with fixtures (test route only, never shipped): sfx file on the sfx bus, broken sfx falls back to class; music file vs placeholder; voice file plays, broken voice falls back to chatter (P7-154 holds). Art: assetwiring 71 unplaced to 371 placed, 69 held (harness/data/art_held.json, every entry with a reason), 0 unplaced; CLI exits 1 on any unplaced (negative test). Placed the pachinko dragon board art and a steel neon sign case. Verifier PASS on faf3dfd2; weak held reasons go to P7-396 and a dashboard note.",
+      "verified": "Verifier PASS snapshot faf3dfd2",
+      "commit": "faf3dfd2"
     },
     {
       "id": "P7-193",
@@ -24352,6 +24356,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-21T12:54:13.868Z"
+    },
+    {
+      "id": "P7-396",
+      "phase": "P7",
+      "title": "Use held art that can fit: tex_notebook_page_mori as the notebook base (move the code sketch), decal_vending_drinks (move the 3D shelf lips to the art), tex_scrap_metal_patchwork on the Dobu-kai scrap door or walls; relabel backdrop_city_dawn as unbuilt; try the opinion-held items (lantern and lighter glows, neon sign face, offering spread, locker plate, silt flood, crushed cans, window trim) in place and keep or hold each with a shot",
+      "desc": "",
+      "accept": [
+        "each named image placed and read in a shot, or held with a measured reason and a shot; assetwiring 0 unplaced; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "art",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-21T13:39:11.689Z"
     }
   ]
 }
