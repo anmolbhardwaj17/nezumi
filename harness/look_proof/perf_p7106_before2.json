@@ -1,0 +1,101 @@
+{
+  "set": "p7106_before2",
+  "commit": "3b0b2174",
+  "dirty": true,
+  "measuredAt": "2026-11-21T17:37:05.583Z",
+  "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "software": false,
+  "dpr": 2,
+  "viewport": [
+    1280,
+    720
+  ],
+  "windowMs": 5000,
+  "strict": true,
+  "maxLoad": 5,
+  "cores": 12,
+  "metric": "gpuCost.ms: ms per frame at full clock (the frame drawn back to back between GPU syncs, slope of the median times at 8 and 40 draws, harness/bin/gpucost.mjs); gpuMs is the raw GPU timer at whatever clock the GPU chose",
+  "note": "every row started under load 5 (load.atStart; load.avg1 is the window and includes the browser itself)",
+  "budgets": {
+    "low": {
+      "drawCalls": 250,
+      "triangles": 600000,
+      "gpuMB": 256
+    },
+    "medium": {
+      "drawCalls": 250,
+      "triangles": 600000,
+      "gpuMB": 256
+    },
+    "high": {
+      "drawCalls": 500,
+      "triangles": 1000000,
+      "gpuMB": 384,
+      "gpuCostMs": 10.5
+    }
+  },
+  "rows": [
+    {
+      "region": "rooftops_rain",
+      "preset": "high",
+      "dpr": 2,
+      "cpuMs": {
+        "p50": 3.4,
+        "p95": 4.1
+      },
+      "gpuMs": {
+        "p50": 11.13,
+        "p95": 15.33
+      },
+      "gpuNote": null,
+      "gpuCost": {
+        "ms": 6.688,
+        "perFrameHi": 6.75,
+        "fixedMs": 2.5,
+        "spread": 0.044,
+        "pairs": [
+          6.516,
+          6.688,
+          6.744,
+          6.809,
+          6.712,
+          6.622,
+          6.594
+        ],
+        "lo": 8,
+        "hi": 40,
+        "reps": 7
+      },
+      "rafP95": 17.3,
+      "fps": 60,
+      "drawCalls": 172,
+      "triangles": 370317,
+      "textureMB": 300.8,
+      "renderbufferMB": 3,
+      "gpuMB": 303.8,
+      "power": {
+        "source": "AC Power",
+        "batteryPct": 80
+      },
+      "load": {
+        "avg1": 3.99,
+        "cores": 12,
+        "before": 3.9,
+        "after": 3.99,
+        "atStart": 3.98,
+        "waitedSec": 0,
+        "underMax": true,
+        "max": 5,
+        "otherRuns": 0
+      },
+      "gate": "ok",
+      "gateReason": "ok",
+      "frameP95": 6.69,
+      "bound": "gpu",
+      "firstP95": null,
+      "judged": true,
+      "consoleErrors": 0,
+      "over": []
+    }
+  ]
+}

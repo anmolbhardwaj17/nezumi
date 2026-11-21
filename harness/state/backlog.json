@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-21T17:33:37.253Z",
+  "updated": "2026-11-21T17:58:33.502Z",
   "phases": [
     {
       "id": "P0",
@@ -11095,14 +11095,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "perf",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P4-025 verifier: sento pinned view High gpuCost is near the limit (9.75 builder, 10.59 and 10.63 under other GPU jobs, 9.88 later). Re-measure on a quiet machine and add margin.",
         "P4-050 polish: M20 ambush spawn frame is 66.7 to 83.3 ms (under 100 but least margin); split grunt and thief stand-in programs across frames; the M24 cook and M11 customer spawns are 67 ms."
       ],
       "created": "2026-10-22T18:32:33.389Z",
-      "order": 190
+      "order": 190,
+      "started": "2026-11-21T17:33:56.903Z"
     },
     {
       "id": "P4-044",
@@ -24440,6 +24441,23 @@
       "summary": "Card hitch cause: CutsceneCast.warm built Tetsu and Ginko's rat geometry on the main thread (733 ms in one 875 ms task). Fix: CutscenePlayer.castAhead builds the cast shapes in the rat shape worker under New Game's loading screen, play(def, {spread: true}) spreads placement and warm over frames, warm skips cached shapes. Card worst 875 to 45 ms, p99 19 ms. Warm cap waits while RegionRuntime.workBeat shows progress, drops after 6 s without a beat (22 s without a progress signal), never drops a built warm; 5 cap tests. opening_time shoots the card fade, first M01 frame and the lift. Verifier PASS on 8629bbb8: opening_time, cutscene_test, chapter_card, ch1_intro, intro_framing_ch2 ok; M01, M20 ok; quick fresh ok.",
       "verified": "Verifier PASS snapshot 8629bbb8",
       "commit": "8629bbb8"
+    },
+    {
+      "id": "P7-400",
+      "phase": "P7",
+      "title": "grade_all fails on HEAD: conn_sento_drains_night spawn, grade moves near black 28.2% to 22.5% (5.7 points, limit 5); find which change caused it (P7-329 storm_drains rebake? P7-264 detail?)",
+      "desc": "",
+      "accept": [
+        "cause named (bisect or reasoning with numbers); grade_all passes 3 of 3; the connector view reads right by eye; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-21T17:58:33.502Z"
     }
   ]
 }
