@@ -223,14 +223,14 @@
     "amount": 0.08
    }
   },
-  "_conn_sento_drains": "P5-013: the sento's outflow pipe down to the storm drains: as conn_den_kitchen (dark teal shadows over the rust, the far end's light the goal; the boiler room's warm light behind the sento end).",
+  "_conn_sento_drains": "P5-013: the sento's outflow pipe down to the storm drains: as conn_den_kitchen (dark teal shadows over the rust, the far end's light the goal; the boiler room's warm light behind the sento end). P7-400: shadow tint 0.11 to 0.09: the spawn view (P7-233 moved it 0.55 m into the pipe) fills the frame with near black pipe wall, and 0.11 lifted 5.7 points of it past 0.05 (limit 5).",
   "conn_sento_drains/night/*": {
    "saturation": 0.96,
    "contrast": 1.06,
    "shoulder": -0.08,
    "shadowTint": {
     "color": "#2a8aa8",
-    "amount": 0.11
+    "amount": 0.09
    },
    "highlightTint": {
     "color": "#9fe0ea",

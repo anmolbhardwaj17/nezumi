@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-21T17:58:46.829Z",
+  "updated": "2026-11-21T18:30:40.437Z",
   "phases": [
     {
       "id": "P0",
@@ -24455,10 +24455,28 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-21T17:58:33.502Z",
+      "started": "2026-11-21T17:58:49.899Z"
+    },
+    {
+      "id": "P7-401",
+      "phase": "P7",
+      "title": "hue_all fails on HEAD: pachinko_service_gap (night clear) cast 0.0425 (limit 0.04); likely P7-264 or P7-327 pachinko ceiling grain or P7-328 dim corners. Also map layout and grade files to grade_all and hue_all in quick.json so this class is caught",
+      "desc": "",
+      "accept": [
+        "cause named; hue_all passes 3 of 3; the pachinko view reads right by eye; quick.json maps region layout and grades files to grade_all and hue_all; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-21T17:58:33.502Z"
+      "created": "2026-11-21T18:30:40.436Z"
     }
   ]
 }
