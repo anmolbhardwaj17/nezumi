@@ -52,7 +52,7 @@ import { createTuningPanel } from './debug/tuningPanel';
 import { movePresetName, setMovePreset } from './actors/player/moveTuning';
 import { loadUiFonts } from './ui/fonts';
 import { createTitleScreen, type TitleScreen } from './ui/title';
-import { isQualityLevel } from './render/quality';
+import { isQualityLevel, type QualityLevel } from './render/quality';
 import { pageDeviceClass, playPreloadAllowed } from './world/backgroundBuilds';
 import { initRapier } from './physics/rapier';
 import { initNav } from './world/nav/recast';
@@ -101,6 +101,7 @@ import { createCapsuleKit, type CapsuleKit } from './missions/m04/capsule';
 import { CutscenePlayer, type CutsceneResult } from './narrative/cutscenePlayer';
 import { hasCutscene, loadCutscene, setCutsceneCameraOverride } from './narrative/cutsceneData';
 import { withoutEndCards, type CutsceneDef } from './narrative/cutscene';
+import { createOpeningWarm, openingWarmWanted } from './narrative/openingWarm';
 import { introIdOf, introSeenKey, missionIntroDue } from './narrative/missionIntro';
 import { CutsceneCast } from './narrative/cutsceneCast';
 import { nearestSpeaker, otherBodyPoints, speakerBodyPoints, speakerFeet } from './narrative/speakers';
@@ -375,7 +376,13 @@ async function boot(): Promise<void> {
     playerBody: () => regions.playerSkinnedBody(),
   });
   game.addSystem((dt) => gameplayFx.step(dt));
-  bindSettings(settings, { audio, dialogue, render, setQuality: (l) => regions.setQuality(l), appliedQuality: () => render.quality.level, setMovePreset: (n) => void setMovePreset(n), doc: document });
+  /** P7-397: drops the title's warm of the opening (its programs are the old preset's) on a preset change. */
+  let dropOpeningWarm: (() => void) | null = null;
+  const setQuality = (l: QualityLevel): void => {
+    if (l !== render.quality.level) dropOpeningWarm?.();
+    regions.setQuality(l);
+  };
+  bindSettings(settings, { audio, dialogue, render, setQuality, appliedQuality: () => render.quality.level, setMovePreset: (n) => void setMovePreset(n), doc: document });
   let overlay: InputOverlay | null = null;
   let title: TitleScreen | null = null;
   /** The title screen is dismissed and the loop runs (also after a quit to title and back). */
@@ -957,7 +964,8 @@ async function boot(): Promise<void> {
       return regions.preloadAhead(id, { ...regions.currentVariant(), ...(o?.variant ?? {}) } as unknown as Record<string, string>, { carried: o?.carried === true });
     },
     dropPreloaded: () => regions.dropAhead(),
-    covered: () => loading.visible,
+    // P7-397: or the Chapter 1 card held over M01_intro's start in place (its clock waits, its scene warms under the card).
+    covered: () => loading.visible || (introInPlace !== null && chapterCards.visible),
     painted: () => painted(),
     followPose: (o) => regions.followCameraPose(o),
     cast: cutsceneCast,
@@ -1052,7 +1060,19 @@ async function boot(): Promise<void> {
         return blackFade.to(1, 0);
       };
       const leave = o?.last ? (cutsceneCardLeave ?? (finale ? toBlack : null)) : null;
-      return chapterCards.show(n, { kind, ...(leave ? { onLeave: leave } : {}) });
+      // P7-397: a card handing over in place (the opening's to M01_intro in the den) ends its cutscene as it starts to leave,
+      // so the next one starts under it; the card stays up until that one's first frame is drawn.
+      let leftInPlace: () => void = () => undefined;
+      const early = leave === cutsceneCardLeave && leave ? new Promise<void>((r) => (leftInPlace = r)) : null;
+      const onLeave = leave
+        ? (): void | Promise<void> => {
+            const p = leave();
+            if (introInPlace !== null) leftInPlace();
+            return p;
+          }
+        : null;
+      const shown = chapterCards.show(n, { kind, ...(onLeave ? { onLeave, holdForLeave: () => introInPlace !== null } : {}) });
+      return early ? Promise.race([shown, early]) : shown;
     },
     view: cutsceneView,
     hud: () => undefined, // the frame loop hides the HUD while `cutscenes.playing`
@@ -1133,6 +1153,7 @@ async function boot(): Promise<void> {
     } finally {
       storyBusy = false;
       storyTarget = null;
+      releaseHeldCard(); // P7-397: a held Chapter 1 card never outlives its flow
     }
   };
   /**
@@ -1143,6 +1164,20 @@ async function boot(): Promise<void> {
    */
   const INTRO = { id: 'CH1_intro', mission: 'M01', seen: 'ch1_intro' } as const;
   const introDue = (id: string): boolean => id === INTRO.mission && hasCutscene(INTRO.id) && !save.get().eventsSeen.includes(INTRO.seen);
+  /** The intro's first 3D place (the place New Game's loading screen builds). */
+  const introFirstRegion = (def: CutsceneDef): string | undefined => def.shots.find((s) => s.place?.region && !s.place.image)?.place?.region ?? def.region;
+  /** P7-397: the intro's first place built and warmed while the title shows (a fresh save; `src/narrative/openingWarm.ts`). */
+  const openingWarm = createOpeningWarm({
+    wanted: () => openingWarmWanted({ automated, query: new URLSearchParams(location.search).get('titlewarm'), hasProgress: hasProgress(), introDue: introDue(INTRO.mission) }),
+    preload: async (region) => {
+      const def = await loadCutscene(INTRO.id);
+      return def ? regions.preloadAhead(region, { ...(def.variant ?? {}) }) : false;
+    },
+    dropAhead: () => regions.dropAhead(),
+    wait: (ms) => new Promise((r) => setTimeout(r, ms)),
+    now: () => performance.now(),
+  });
+  dropOpeningWarm = () => openingWarm.drop();
   const playIntro = async (): Promise<void> => {
     const def = await loadCutscene(INTRO.id);
     if (!def) return;
@@ -1150,13 +1185,32 @@ async function boot(): Promise<void> {
       if (!s.eventsSeen.includes(INTRO.seen)) s.eventsSeen.push(INTRO.seen);
     });
     const ch = chapterInfo(1) ?? null;
-    const first = def.shots.find((s) => s.place?.region && !s.place.image)?.place?.region ?? def.region;
+    const first = introFirstRegion(def);
     let done: Promise<CutsceneResult> | null = null;
-    cutsceneCardLeave = () => loading.cover(missionCover(INTRO.mission), { instant: true, force: true });
+    // P7-397: M01's own intro, read now so the card can tell whether it plays in the den the intro ends in (no reload).
+    introInPlace = null;
+    let nextIntro: CutsceneDef | null = null;
+    void missionIntroFor(INTRO.mission).then((d) => (nextIntro = d));
+    cutsceneCardLeave = () => {
+      // P7-397: CH1_intro ends in the den with M01_intro's look: the card leaves onto black and M01_intro plays there at once
+      // (no loading screen, no reload; M01's own start still reloads the den under the black after it). A skip that left
+      // the intro in another place (the shotengai) hands over to M01's loading screen as before.
+      const intro: CutsceneDef | null = nextIntro;
+      if (intro && regions.isLoaded(missionIntroRegion(INTRO.mission, intro), { ...(intro.variant ?? {}) })) {
+        introInPlace = intro.id;
+        void blackFade.to(1, 0);
+        // The card holds (`holdForLeave`) until M01_intro's first frame is drawn under it.
+        return new Promise<void>((r) => (introUnderCard = r));
+      }
+      return loading.cover(missionCover(INTRO.mission), { instant: true, force: true });
+    };
     try {
       await loading.run({ kind: 'mission', region: first ?? 'den', title: ch?.en ?? 'Chapter 1', chapter: ch }, async (progress) => {
         if (first) {
-          await regions.load(first, { ...(def.variant ?? {}) }, { onProgress: progress });
+          // P7-397: the region the title warmed (a warm under way is waited for, never built twice); its swap still draws
+          // one warm up frame (the rat was not there to compile with it), short as the rest is done.
+          const warmed = await openingWarm.take();
+          await regions.load(first, { ...(def.variant ?? {}) }, { onProgress: progress, ...(warmed ? { rewarm: true } : {}) });
           world.resize(window.innerWidth, window.innerHeight);
         }
         startGame();
@@ -1186,12 +1240,23 @@ async function boot(): Promise<void> {
     const def = await loadCutscene(introIdOf(id));
     return def?.staged ? def : null;
   };
+  /** The region a mission intro opens in (its first 3D shot's, else the cutscene's, else the mission's start). */
+  const missionIntroRegion = (id: string, def: CutsceneDef): string =>
+    def.shots.find((s) => s.place?.region && !s.place.image)?.place?.region ?? def.region ?? getMissionDef(id)?.start.region ?? 'den';
+  /** P7-397: the mission intro the Chapter 1 card handed over to in place (it left onto black, the den already loaded). */
+  let introInPlace: string | null = null;
+  /** P7-397: lets the held Chapter 1 card fade off once that intro's first frame is drawn under it. */
+  let introUnderCard: (() => void) | null = null;
+  const releaseHeldCard = (): void => {
+    introUnderCard?.();
+    introUnderCard = null;
+  };
   const playMissionIntro = async (id: string, def: CutsceneDef): Promise<void> => {
     const key = introSeenKey(id);
     save.update((s) => {
       if (!s.eventsSeen.includes(key)) s.eventsSeen.push(key);
     });
-    const first = def.shots.find((s) => s.place?.region && !s.place.image)?.place?.region ?? def.region ?? getMissionDef(id)?.start.region ?? 'den';
+    const first = missionIntroRegion(id, def);
     let done: Promise<CutsceneResult> | null = null;
     // The intro's last frame (or its skip) goes straight to black, so the mission's dip or loading screen never shows a frame
     // of the region without the cutscene between them.
@@ -1199,7 +1264,32 @@ async function boot(): Promise<void> {
       if (e.id === def.id) void blackFade.to(1, 0);
     });
     try {
+      if (introInPlace === def.id && regions.isLoaded(first, { ...(def.variant ?? {}) })) {
+        // P7-397: the Chapter 1 card left onto black over the den CH1_intro ended in: the intro plays there, no reload. Its
+        // own black is up before the card's black lifts.
+        closePause();
+        missions.abandon();
+        startGame();
+        try {
+          done = cutscenes.play(def);
+          // Its start (cast, warm up, first lines) runs under the card, which holds until its first frame is drawn (the clock
+          // waits while the card covers it, `covered`), then fades off onto its black.
+          for (let i = 0; i < 120 && !cutscenes.playing; i++) await painted();
+          await painted();
+          void blackFade.to(0, 0);
+        } finally {
+          releaseHeldCard();
+        }
+        await done;
+        return;
+      }
       const cover = missionCover(id, first);
+      if (introInPlace === def.id) {
+        // The card left onto black but the place changed since: the loading screen goes up over that black, as before.
+        await loading.cover(cover, { instant: true, force: true });
+        if (loading.visible) void blackFade.to(0, 0);
+        releaseHeldCard();
+      }
       await loading.run({ kind: 'mission', region: first, title: cover.title, chapter: cover.chapter }, async (progress) => {
         closePause();
         missions.abandon();
@@ -1238,12 +1328,19 @@ async function boot(): Promise<void> {
       }
       if (chStart && startCardDue(id)) markChapterStart(chStart.n);
       const intro = await missionIntroFor(id, o.checkpoint);
+      const inPlace = intro !== null && introInPlace === intro.id;
+      if (!inPlace) introInPlace = null;
       if (intro) {
         // P7-354: the mission's intro, then its load from the intro's black (a dip in the same region, else the screen).
-        await cover();
+        // P7-397: none when the Chapter 1 card left onto black over the intro's place (it plays there at once).
+        if (!inPlace) await cover();
         before?.();
         before = undefined;
-        await playMissionIntro(id, intro);
+        try {
+          await playMissionIntro(id, intro);
+        } finally {
+          introInPlace = null;
+        }
         if (game.scene === 'title') return; // quit to the title during the intro
         // Not forced: a chapter start already had its screen before the intro.
         await loading.cover(missionCover(id), { story: true, instant: true });
@@ -1861,6 +1958,14 @@ async function boot(): Promise<void> {
     onCredits: () => void titleCredits(),
   });
   game.setScene('title');
+  // P7-397: on a fresh save the opening's first place builds while the title shows.
+  openingWarm.start(
+    async () => {
+      const def = await loadCutscene(INTRO.id);
+      return def ? (introFirstRegion(def) ?? null) : null;
+    },
+    () => game.scene === 'title' && !storyBusy && !regions.regionId,
+  );
 
   // Seeded randomness (P2-093): debug, verify and automated pages keep the fixed seed so every run draws the same numbers;
   // a player's game gets a new stream per boot.
@@ -2060,6 +2165,8 @@ async function boot(): Promise<void> {
                 // P2-182: the held last frame over quick region swaps (state, opacity now, the last holds).
                 freeze: freezeFrame.describe(),
                 chapterCard: chapterCards.describe(),
+                // P7-397: the title's warm of the opening's first place (state, region, build ms, New Game's wait).
+                openingWarm: openingWarm.describe(),
                 credits: creditsRoll.describe(),
                 cutscene: { ...cutscenes.describe(), view: cutsceneView.describe(), inputMuted: input.gameplayMuted, cast: cutsceneCast.describe() },
                 save: { cardsSeen: save.get().cardsSeen },

@@ -143,6 +143,11 @@ export class RegionManager {
     return this.defs[id];
   }
 
+  /** P7-397: `id` is the current region, built with the look `variant` resolves to (a load of it would build the same). */
+  isCurrent(id: string, variant: RegionVariant): boolean {
+    return this.current?.built.id === id && this.current.variantKey === JSON.stringify(this.variantFor(id, variant));
+  }
+
   /** The variant a region will actually be built with (clamped to what regions.json says it supports). */
   variantFor(id: string, v: RegionVariant): RegionVariant {
     return resolveVariant(this.defs[id], v);

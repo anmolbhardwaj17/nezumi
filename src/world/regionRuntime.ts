@@ -1360,6 +1360,15 @@ export class RegionRuntime {
     return this.manager.currentId;
   }
 
+  /**
+   * P7-397: region `id` is loaded now with the look `input` asks for (as `load` would resolve it), and no trip is under way,
+   * so a cutscene that only needs that place can play in it without a reload (the opening's M01_intro in CH1_intro's den).
+   */
+  isLoaded(id: string, input?: Record<string, string>): boolean {
+    if (this.trip || this.travelling || !this.world) return false;
+    return this.manager.isCurrent(id, loadVariant(input, this.lastVariant ?? this.render.variant));
+  }
+
   async load(id: string, input?: Record<string, string>, opts: LoadOptions = {}): Promise<void> {
     if (!this.manager.has(id)) throw new Error(`unknown region: ${id}`);
     this.endBlend = null; // P4-071: an end beat's ease never runs on into another place

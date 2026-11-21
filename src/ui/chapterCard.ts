@@ -41,10 +41,15 @@ export interface ChapterCardOptions {
   onShown?: () => void;
   /** Called when the card starts to leave (a story flow puts the loading screen up under it here). */
   onLeave?: () => void | Promise<void>;
+  /**
+   * P7-397: asked right after `onLeave`: true keeps the card fully up until what `onLeave` returned resolves (at most
+   * `CARD.leaveHoldMaxMs`), then it fades off onto it (the opening's card over M01_intro's start in the den).
+   */
+  holdForLeave?: () => boolean;
 }
 
-/** Card timing (ms): fade in, total time on screen, fade out, and the quick fade of a skip. */
-export const CARD = { fadeIn: 700, total: 3600, fadeOut: 600, skipFade: 140, ignoreConfirmMs: 300 } as const;
+/** Card timing (ms): fade in, total time on screen, fade out, the quick fade of a skip, the longest hold for a leave. */
+export const CARD = { fadeIn: 700, total: 3600, fadeOut: 600, skipFade: 140, ignoreConfirmMs: 300, leaveHoldMaxMs: 5000 } as const;
 
 export interface ChapterCards {
   readonly visible: boolean;
@@ -95,6 +100,8 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
   let skippedAt: number | null = null;
   let goneAt: number | null = null;
   let leftAt: number | null = null;
+  /** P7-397: ms the last card stayed up after its leave began, for what came next (`holdForLeave`). */
+  let heldForLeave: number | null = null;
   /**
    * P5-050: drawn frames (`tick` calls) since boot, and the frame the card started to leave on. A skip is judged by the
    * frames from the press to the leaving (the press is polled on the next frame), which a loaded machine does not stretch.
@@ -170,6 +177,7 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
         shownAt: phase === 'hidden' && goneAt === null ? null : Math.round(shownAt),
         skippedAt: skippedAt === null ? null : Math.round(skippedAt),
         leftAt: leftAt === null ? null : Math.round(leftAt),
+        heldForLeave,
         frame,
         leftFrame,
         goneAt: goneAt === null ? null : Math.round(goneAt),
@@ -198,6 +206,7 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
     goneAt = null;
     leftAt = null;
     leftFrame = null;
+    heldForLeave = null;
     await loadGlyphs(`${c.ja ?? ''}${LOGO_GLYPHS}`);
     // Fade in (or cut), hold, fade out; a skip jumps to a quick fade out from wherever it is.
     let skipped = false;
@@ -231,6 +240,11 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
     const out = reduced ? 0 : skipped ? CARD.skipFade : CARD.fadeOut;
     // Whatever comes next goes up under the card first (synchronously), then the card fades off it.
     const leaving = opts.onLeave?.();
+    // P7-397: or the card stays up (a still picture) until what comes next has drawn its first frame under it.
+    if (leaving && opts.holdForLeave?.()) {
+      await Promise.race([leaving, wait(CARD.leaveHoldMaxMs)]);
+      heldForLeave = Math.round(performance.now() - leftAt);
+    }
     root.style.transition = out > 0 ? `opacity ${out}ms ease-in` : 'none';
     root.style.opacity = '0';
     await Promise.all([wait(out), leaving]);

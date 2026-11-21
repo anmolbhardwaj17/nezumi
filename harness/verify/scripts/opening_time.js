@@ -9,7 +9,12 @@
 // most LIMIT_S (a gross check that holds under a parallel run). Also fails when CH1_intro's planned length (the cutscene
 // clock, the card left out) is not 17 to 21 s, M01_intro's is over 10 s, or a cutscene was skipped. Every phase's wall
 // seconds are in the log and summary. P7-395 (Anmol and players: still too long): the target is about 35 s from the Enter
-// (was about 60): CH1_intro about 19.5 s, M01_intro about 9.6 s.
+// (was about 60): CH1_intro about 19.5 s, M01_intro about 9.6 s. P7-397: the scenario page has `titlewarm=1`: the title builds
+// the shotengai first (a player looks at the title a few seconds; the wait for it is logged as titleWait, before the Enter),
+// and the Chapter 1 card hands over to M01_intro in the den CH1_intro ends in (no loading screen, no reload). Before P7-397:
+// New Game to control 38.8 to 39.1 s alone (first load 4.0 to 4.3 s, card to M01_intro seen 1.5 s). Also FAILS when the card
+// left onto anything but black or M01's loading screen (a frame of the den under a fading card), and logs the card's frames
+// (the card stays up, a still picture, while M01_intro's start runs under it: `heldForLeave`).
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -21,6 +26,8 @@ const cut = () => ui().cutscene;
 // P7-395: 32.8 s planned (19.5 + the 3.6 s card + 9.6) and the warm den load (1.5 s): 34.8 alone, 36.0 beside 5 pages; New
 // Game to control 38.9 alone, 47.7 beside 5 pages (the cold first load took 11.7 s there). P7-362 was 61 and 75.
 const LIMIT_S = 52;
+// P7-397: 34.1 to 34.4 alone (the card's gap is gone, but M01_intro's start, 0.9 s, now holds the card); kept at P7-395's 38
+// as a gross bound (a 4 page run beside another verify measured 38.8 with every cost stretched).
 const PLAY_LIMIT_S = 38;
 const wait = async (label, fn, sec) => {
   const t0 = performance.now();
@@ -34,6 +41,12 @@ try {
   if (ui().screen !== 'title') return fail(`expected the title, got ${ui().screen}`);
   if (S.uiIdle) await S.uiIdle();
   if (ui().title.focus !== 'new') return fail(`title focus ${ui().title.focus}`);
+  // P7-397: the title's warm of the opening's first place (a player on the title for a few seconds).
+  const tw0 = performance.now();
+  const warmBusy = () => ['waiting', 'warming'].includes(ui().openingWarm.state);
+  while (warmBusy() && performance.now() - tw0 < 20000) await new Promise((r) => setTimeout(r, 100));
+  const titleWait = +((performance.now() - tw0) / 1000).toFixed(2);
+  note(`title warm: ${JSON.stringify(ui().openingWarm)} after ${titleWait} s on the title`);
   const t0 = performance.now();
   await S.key('Enter');
   const marks = {};
@@ -44,7 +57,53 @@ try {
   const ch1Scene = ch1Tl.filter((s) => !s.card).reduce((n, s) => Math.max(n, s.end), 0);
   marks.introSeen = since(await wait('CH1_intro seen', () => !ui().loading.visible && cut().playing && cut().view.fade < 0.999, 60));
   marks.card = since(await wait('the Chapter 1 card', () => ui().chapterCard.visible, 120));
-  marks.cardGone = since(await wait('the card gone', () => !ui().chapterCard.visible, 30));
+  // P7-397: the card's frames (wall ms between drawn frames) and, while it fades off, what is under it: the black overlay
+  // or the loading screen (light DOM reads only, so the probe does not stall the frames it times).
+  const cardEl = document.getElementById('chapter-card');
+  const fadeEl = document.getElementById('fade-overlay');
+  const loadEl = document.querySelector('.loading-screen, #loading-screen');
+  const frames = [];
+  const fading = []; // frames that start and end mid fade (the card's own animation)
+  const under = [];
+  let prevOp = 0;
+  let last = performance.now();
+  let full = false; // the card has been fully up (its fade in is not its leave)
+  while (cardEl && !cardEl.hidden) {
+    if (performance.now() - last > 30000) throw new Error('timed out waiting for the card gone');
+    await new Promise((r) => requestAnimationFrame(r));
+    const now = performance.now();
+    frames.push(now - last);
+    last = now;
+    const op = cardEl.hidden ? 0 : Number(getComputedStyle(cardEl).opacity);
+    if (prevOp > 0.02 && prevOp < 0.98 && op > 0.02 && op < 0.98) fading.push(frames[frames.length - 1]);
+    prevOp = op;
+    if (op >= 0.98) full = true;
+    if (full && !cardEl.hidden && op < 0.98) {
+      // the black overlay, or the cutscene's own black (M01_intro's first frame, its clock held while the card covers it)
+      const cutFade = document.querySelector('.cut-fade');
+      const cutBlack = cutFade && !cutFade.closest('[hidden]') ? Number(getComputedStyle(cutFade).opacity) : 0;
+      const black = Math.max(fadeEl ? Number(getComputedStyle(fadeEl).opacity) : 0, cutBlack);
+      const screen = loadEl ? !loadEl.hidden && Number(getComputedStyle(loadEl).opacity) > 0.98 : false;
+      under.push({ op: +op.toFixed(2), black: +black.toFixed(2), screen });
+    }
+  }
+  marks.cardGone = since(performance.now());
+  const sorted = [...frames].sort((a, b) => b - a);
+  const cardFrames = {
+    n: frames.length,
+    worstMs: Math.round(sorted[0] ?? 0),
+    over50: frames.filter((f) => f > 50).length,
+    p95Ms: Math.round(sorted[Math.floor(frames.length * 0.05)] ?? 0),
+    fadeFrames: fading.length,
+    fadeWorstMs: Math.round(Math.max(0, ...fading)),
+    // where the long ones fell (ms from the card's first frame, and the frame's index of all)
+    long: frames.map((f, i) => ({ f, i, at: frames.slice(0, i).reduce((n, x) => n + x, 0) })).filter((x) => x.f > 50).map((x) => `${Math.round(x.f)} ms at ${Math.round(x.at)} (frame ${x.i} of ${frames.length})`),
+  };
+  note(`card held for M01_intro's start ${ui().chapterCard.heldForLeave} ms; card frames: ${JSON.stringify(cardFrames)}; under the fading card: ${under.length} frames, ${under.filter((u) => u.black >= 0.99).length} on black, ${under.filter((u) => u.screen).length} on the loading screen`);
+  // P7-397: the card's fades never stall (the start of M01_intro runs while it is held still, before its fade off).
+  if (cardFrames.fadeWorstMs > 250) return fail(`a frame of the card's fade took ${cardFrames.fadeWorstMs} ms`, { cardFrames });
+  const bare = under.filter((u) => u.black < 0.99 && !u.screen);
+  if (bare.length) return fail(`the card faded off onto the game ${bare.length} frames (${JSON.stringify(bare.slice(0, 3))})`);
   marks.m01IntroPlaying = since(await wait('M01_intro', () => cut().playing && cut().id === 'M01_intro', 60));
   const m01Total = cut().total;
   marks.m01IntroSeen = since(await wait('M01_intro seen', () => !ui().loading.visible && cut().playing && cut().view.fade < 0.999, 60));
@@ -53,7 +112,8 @@ try {
   marks.control = since(tc);
   const ends = D.events().filter((e) => e.type === 'cutscene:end').map((e) => e.data);
   const skipped = ends.filter((e) => e.skipped).map((e) => e.id);
-  const summary = { wallToControl: marks.control, ch1Planned: +ch1Scene.toFixed(2), ch1TotalWithCard: ch1Total, m01IntroPlanned: m01Total, marks, shots: ch1Tl.map((s) => `${s.id} ${(s.end - s.start).toFixed(2)}`) };
+  const firstLoad = (ui().loadingLog || []).find((r) => r.region === 'shotengai') || null;
+  const summary = { titleWait, warm: ui().openingWarm, firstLoadMs: firstLoad ? firstLoad.loadMs : null, cardFrames, wallToControl: marks.control, ch1Planned: +ch1Scene.toFixed(2), ch1TotalWithCard: ch1Total, m01IntroPlanned: m01Total, marks, shots: ch1Tl.map((s) => `${s.id} ${(s.end - s.start).toFixed(2)}`) };
   note(`New Game to M01 control ${marks.control} s (limit ${LIMIT_S}; from the first seen frame ${(marks.control - marks.introSeen).toFixed(2)} s, limit ${PLAY_LIMIT_S}); CH1_intro ${ch1Scene.toFixed(2)} s planned (${ch1Total} with the card), M01_intro ${m01Total} s planned`);
   note(`wall marks (s from the Enter): ${JSON.stringify(marks)}`);
   note(`phases: load ${marks.introSeen} s, CH1_intro ${(marks.card - marks.introSeen).toFixed(1)} s, card ${(marks.cardGone - marks.card).toFixed(1)} s, to M01_intro seen ${(marks.m01IntroSeen - marks.cardGone).toFixed(1)} s, M01_intro ${(marks.m01IntroEnd - marks.m01IntroSeen).toFixed(1)} s, to control ${(marks.control - marks.m01IntroEnd).toFixed(1)} s`);
