@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-20T22:25:49.581Z",
+  "updated": "2026-11-21T12:50:10.259Z",
   "phases": [
     {
       "id": "P0",
@@ -15591,7 +15591,7 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P5-094: gonzo_stun_stir is grounded:false so the tail may drop under the floor; gonzo_stun and gonzo_fall are probed only partly. Give them grounded:true and full-length clipProbe. Also slumped rats' up-side paws show over the back (P5-011 look).",
@@ -15604,7 +15604,11 @@
       ],
       "created": "2026-11-02T22:35:25.967Z",
       "order": 160,
-      "started": "2026-11-20T20:44:30.684Z"
+      "started": "2026-11-20T20:44:30.684Z",
+      "done": "2026-11-21T12:50:10.172Z",
+      "summary": "Roar head shake plus jaw pump; snarl, laugh and pain get head and jaw loops and stronger face presets; slam reach is a red rim over a red fill with a wide bright shock ring (no new draws); thrown can full size with a red band and glow. Verifier PASS on a109be0c: gonzo_seq_roar ok, faces read different, slam ring and can readable at play distance.",
+      "verified": "Verifier PASS snapshot a109be0c",
+      "commit": "a109be0c"
     },
     {
       "id": "P5-096",
@@ -16205,14 +16209,18 @@
       "agent": "builder",
       "priority": 4,
       "kind": "art",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "PARTIAL 2026-11-21: built and committed; gonzo_cam regressed (phase 3, 11.48 s, one-frame pitch snap 0.159 rad > 0.12 at valve B, from Gonzo's bigger size changing the bot path). Fix in P7-392 before verifying P7-147 and P7-141 together."
       ],
       "created": "2026-11-04T19:38:55.866Z",
       "order": 150,
-      "started": "2026-11-20T20:44:30.633Z"
+      "started": "2026-11-20T20:44:30.633Z",
+      "done": "2026-11-21T12:50:10.104Z",
+      "summary": "Gonzo scale 1.55 to 2.0 (about 2x Haru), dark wet brown coat (fur 0x26180c, belly 0x3f2b1f, RatParams.wet 0.85), chain 11 of 17 tabs gold and visible in the fight; colliders x1.29, bite range, slam, charge, brain distances and BOSS_FRAME unchanged; floor marks on the arena water (markY); M40_intro s1 camera pulled back. Foil tooth is a crown cap over the incisor (1 mesh). Verifier PASS on a109be0c: arena pair, foil tooth read; boss fights, intro_framing_ch4, M40 ok. Cutscene coat lighting filed (p4).",
+      "verified": "Verifier PASS snapshot a109be0c",
+      "commit": "a109be0c"
     },
     {
       "id": "P5-115",
@@ -24283,11 +24291,49 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-20T22:25:33.161Z",
-      "started": "2026-11-20T22:25:49.581Z"
+      "started": "2026-11-20T22:25:49.581Z",
+      "done": "2026-11-21T12:50:10.240Z",
+      "summary": "Cause: at valve B the arm bump (0.1 rad) and the eased turn pitch (0.05) landed in one step = 0.159 rad. Fix, boss camera pitch only: whole view pitch capped at pitchRate 6 rad/s (0.1 a step), turn pitch chases out-of-frame subjects at turnRateOut 4.8. Bots steer by yaw, so no path change. gonzo_cam 3/3 under load (worst 0.087 to 0.10 rad, valve out 0 of 12), boss fights, m40_finale_framing, shiro_cam, M40 ok; quick ok. Verifier PASS on a109be0c.",
+      "verified": "Verifier PASS snapshot a109be0c",
+      "commit": "a109be0c"
+    },
+    {
+      "id": "P7-393",
+      "phase": "P7",
+      "title": "Gonzo coat reads tan/beige in cutscenes (M40 reveal m40_cut_s3_reveal, M40 end card portrait, CH4_end s1/s3/s4) under the lamp and rim light; near-black in face close-ups. Consistent dark wet brown across arena, cutscene and close-ups; chain hugs the neck when his head is down; CH2_end s5 crops his bigger head",
+      "desc": "",
+      "accept": [
+        "m40_cut_s3_reveal, CH4_end and face close-ups read dark wet brown like p147_arena_pair; CH2_end s5 frames his head; huecheck ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-21T12:50:10.003Z"
+    },
+    {
+      "id": "P7-394",
+      "phase": "P7",
+      "title": "Gonzo small polish: foil tooth crown needs a scalloped top edge like icon_foil_tooth; thrown can still small (brighter, larger or a trail); roar head shake could be stronger",
+      "desc": "",
+      "accept": [
+        "close-ups read like the icon; can spottable at play distance"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-21T12:50:10.053Z"
     }
   ]
 }
