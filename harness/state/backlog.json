@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-21T18:30:40.437Z",
+  "updated": "2026-11-21T18:43:55.242Z",
   "phases": [
     {
       "id": "P0",
@@ -24455,11 +24455,15 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-21T17:58:33.502Z",
-      "started": "2026-11-21T17:58:49.899Z"
+      "started": "2026-11-21T17:58:49.899Z",
+      "done": "2026-11-21T18:43:55.225Z",
+      "summary": "Cause: P7-233 (c2a699f2) moved the connector start anchor 0.55 m into the pipe, so grade_all's spawn view is mostly near-black wall and the 0.11 teal shadow tint lifted 5.7 points (limit 5); lighting and bake unchanged, P7-329/264/327/381 cleared. Fix: grades.json conn_sento_drains/night/* shadowTint 0.11 to 0.09 (shift 2.7 points). grade_all 3/3 (builder and verifier); view reads right by eye. Quick fails only on hue_all pachinko (pre-existing, P7-401).",
+      "verified": "Verifier PASS snapshot 755e526b",
+      "commit": "755e526b"
     },
     {
       "id": "P7-401",
