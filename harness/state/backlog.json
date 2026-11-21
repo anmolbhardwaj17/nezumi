@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-21T17:58:33.502Z",
+  "updated": "2026-11-21T17:58:46.829Z",
   "phases": [
     {
       "id": "P0",
@@ -11095,11 +11095,12 @@
       "agent": "builder",
       "priority": 4,
       "kind": "perf",
-      "status": "doing",
+      "status": "skipped",
       "attempts": 1,
       "notes": [
         "P4-025 verifier: sento pinned view High gpuCost is near the limit (9.75 builder, 10.59 and 10.63 under other GPU jobs, 9.88 later). Re-measure on a quiet machine and add margin.",
-        "P4-050 polish: M20 ambush spawn frame is 66.7 to 83.3 ms (under 100 but least margin); split grunt and thief stand-in programs across frames; the M24 cook and M11 customer spawns are 67 ms."
+        "P4-050 polish: M20 ambush spawn frame is 66.7 to 83.3 ms (under 100 but least margin); split grunt and thief stand-in programs across frames; the M24 cook and M11 customer spawns are 67 ms.",
+        "skipped: Already met, no code change: pinned lookproof perf view rooftops_rain on High (AO and SSR active) measures gpuCost 6.50, 6.69, 6.64 ms at load about 4, budget 10.5 (was 11.0 at P4-021; later work brought it down). look_proof, rooftops_look, rooftops_medium_dpr2 ok, quick OK. Knowledge note added. grade_all failure found is unrelated (P7-400)."
       ],
       "created": "2026-10-22T18:32:33.389Z",
       "order": 190,
