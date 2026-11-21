@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-21T14:29:46.280Z",
+  "updated": "2026-11-21T15:03:15.475Z",
   "phases": [
     {
       "id": "P0",
@@ -24352,11 +24352,15 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-21T12:54:13.868Z",
-      "started": "2026-11-21T13:39:33.169Z"
+      "started": "2026-11-21T13:39:33.169Z",
+      "done": "2026-11-21T15:03:15.457Z",
+      "summary": "CH1_intro 40.4 s to 19.5 s (s1 Kurohama, s4 the clan under Hotaru Ramen with one rule card, s8 Haru and the drip); M01_intro 12.4 s to 9.6 s (Ginko's 'not tell him it is a test' cut). New Game to control 62.4 s to 38.8 s (34.8 s from the first frame; the rest is the cold load and the den reload, P7-397). Courier premise now told in the voiced M04 intro; the cup in two new M01 shrine lines (vo_M01_039/040 registered). Story check: nothing refers to a cut shot. Verifier PASS on fc9a1324: own quick OK 44, opening_time, ch1_intro, cut_framing_ch1, p7_255_s1, intro_framing_ch1 ok; M01, M02 ok.",
+      "verified": "Verifier PASS snapshot fc9a1324",
+      "commit": "fc9a1324"
     },
     {
       "id": "P7-396",
@@ -24391,6 +24395,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-21T14:29:46.279Z"
+    },
+    {
+      "id": "P7-398",
+      "phase": "P7",
+      "title": "Opening story seams after P7-395: s4 rule card 'Bring it home' has no 'it' (capsule first named in M04); M01 names Obaa Miso before M02 introduces her; M01_intro Tetsu 'So did I' is orphaned; s8 says 'begins with a drip' with no drip in frame",
+      "desc": "",
+      "accept": [
+        "each seam fixed in text or shot (or explained); no new voice lines unless needed and registered; ch1_intro, mission_intro ok; 0 em dashes"
+      ],
+      "deps": [],
+      "agent": "content-writer",
+      "priority": 4,
+      "kind": "content",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-21T15:03:15.404Z"
     }
   ]
 }
