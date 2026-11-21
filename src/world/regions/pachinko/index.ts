@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { assets } from '../../../assets/registry';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule, RegionVariant } from '../../region';
 import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
@@ -469,7 +470,8 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
   // P7-236: the machines' atlas (four boards, the data lamp counts, the card faces, the badges, the screen reel), the
   // playfield material (boards, counts, card faces, badges: one draw), the screens on a clone of it (one upload) whose
   // offset scrolls the reel, the glass sheen (one draw), the machine kits as instances (`MachineSet`).
-  const atlas = makeMachineAtlas();
+  // P7-192: the delivered playfield art (`decal_pachinko_playfield`) paints board 0 (the dragon's slot) once it has loaded.
+  const atlas = makeMachineAtlas(hasDom ? ((await assets.loadImage('decal_pachinko_playfield')) ?? undefined) : undefined);
   const reelTex = atlas.clone();
   disposers.push(() => atlas.dispose(), () => reelTex.dispose());
   const fieldMat = new THREE.MeshBasicMaterial({ map: atlas, vertexColors: true, color: new THREE.Color().setScalar(LK.fieldGain) });

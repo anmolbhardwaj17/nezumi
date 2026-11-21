@@ -211,10 +211,35 @@ export class AssetRegistry {
     return e ? this.resolve(e.path) : null;
   }
 
+  /**
+   * P7-192: a delivered image decoded for drawing into a canvas (a region's atlas paints the art into its slot); null with no DOM,
+   * no delivered file, a failed load or after `timeoutMs` (the caller keeps its procedural drawing). Never a placeholder.
+   */
+  loadImage(id: string, timeoutMs = 4000): Promise<HTMLImageElement | null> {
+    const url = this.getImageUrl(id);
+    if (!url || typeof Image === 'undefined') return Promise.resolve(null);
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    const load = img.decode().then(
+      () => img,
+      () => null,
+    );
+    return Promise.race([load, new Promise<null>((r) => setTimeout(() => r(null), timeoutMs))]);
+  }
+
   /** URL of the ingested audio file, or null when Anmol has not delivered it yet (the AudioBus then synthesizes). */
   getAudioUrl(id: AudioId): string | null {
     const e = this.manifest.audio[id];
     return e ? this.resolve(e.path) : null;
+  }
+
+  /**
+   * P7-192, check staging only (`audio('stageFiles')`): lays a fixture manifest's audio entries over the real one, so a check
+   * can prove a delivered file wins over the placeholder (and a broken one falls back) without shipping a test file.
+   */
+  stageAudio(entries: Record<string, ManifestAudio>): void {
+    this.manifest = { ...this.manifest, audio: { ...this.manifest.audio, ...entries } };
   }
 
   /** P6-040: every delivered audio file (id and ingest type), for the credits' music and sound sections. */

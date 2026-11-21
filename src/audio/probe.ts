@@ -265,6 +265,9 @@ export type AudioLogEvent =
   | { t: number; type: 'chatter:resume'; speaker: string; line: string | null; offset: number }
   /** P7-357: a voice file starts (`ask` is when it was asked for, `ready`: it was decoded then, `line` the line id), stops (`pos` seconds in) or arrives after its line and is dropped. `w` is wall seconds. */
   | { t: number; type: 'voice:start' | 'voice:stop' | 'voice:drop'; id: string; w: number; ask: number; ready: boolean; line?: string; pos?: number | null }
+  /** P7-192: a delivered sfx or ambience file started on its mix bus (`loop`: a loop), or would not load or decode and its placeholder plays instead (`fallback`: what played). */
+  | { t: number; type: 'file:play'; id: string; bus: string; loop?: true }
+  | { t: number; type: 'file:fail'; id: string; bus: string; fallback: string; loop?: true }
   | { t: number; type: 'context'; state: ProbeContextState }
   | { t: number; type: 'away'; phase: 'active' | 'away' | 'waking' }
   /** P2B-026: a one-shot's swell at its peak (the train's rumble at its loudest; `peak` is the exact time, `t` the step). */

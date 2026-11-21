@@ -214,7 +214,7 @@ export class AudioBus {
   readonly musicDirector: MusicDirector;
   private readonly musicPlayer: MusicPlayer;
   /** Counters for tests and the debug overlay. */
-  readonly stats = { blips: 0, files: 0, voiceMissing: 0, voiceFailed: 0, foley: 0, ambienceShots: 0, synth: 0, synthCapped: 0 };
+  readonly stats = { blips: 0, files: 0, fileFailed: 0, voiceMissing: 0, voiceFailed: 0, foley: 0, ambienceShots: 0, synth: 0, synthCapped: 0 };
   /** P5-052: the gameplay class voices sounding (for the cap's steals) and the cap itself; `synthPlays` numbers the plays (jitter). */
   private readonly synthCap = new SfxVoiceCap();
   private readonly synthVoices = new Map<number, { src: AudioBufferSourceNode; gain: GainNode; end: number }>();
@@ -382,13 +382,29 @@ export class AudioBus {
     if (url) {
       this.stats.files++;
       void this.sound(url, false, heard, 'ambience').then((snd) => {
-        if (!snd) return;
+        if (!snd) {
+          // P7-192: a listed file that would not load or decode: its placeholder take plays instead.
+          this.fileFailed(p.id, 'ambience', this.playTake(p.id, heard, occ.cutoff, send, p.pos, 'ambience') ? 'take' : (this.blip(p.id, heard, { cutoff: occ.cutoff, send, bus: 'ambience' }), 'blip'));
+          return;
+        }
         snd.volume(heard);
         snd.play();
+        this.filePlayed(p.id, 'ambience');
       });
       return;
     }
     if (!this.playTake(p.id, heard, occ.cutoff, send, p.pos, 'ambience')) this.blip(p.id, heard, { cutoff: occ.cutoff, send, bus: 'ambience' });
+  }
+
+  /** P7-192: the probe's record of a delivered file that started on its bus. */
+  private filePlayed(id: string, bus: MixBus, loop = false): void {
+    this.log.push({ t: this.now(), type: 'file:play', id, bus, ...(loop ? { loop: true as const } : {}) });
+  }
+
+  /** P7-192: a delivered file that would not load or decode (cached as failed, so every later play of it takes its placeholder). */
+  private fileFailed(id: string, bus: MixBus, fallback: string, loop = false): void {
+    this.stats.fileFailed++;
+    this.log.push({ t: this.now(), type: 'file:fail', id, bus, fallback, ...(loop ? { loop: true as const } : {}) });
   }
 
   /**
@@ -684,18 +700,33 @@ export class AudioBus {
       this.foleyFile(id, url, gain * occ.gain, { cutoff: occ.cutoff, send, rate, ...(opts.surface ? { surface: opts.surface } : {}) });
     } else if (url) {
       this.stats.files++;
-      void this.sound(url, false, gain, this.channelOf(id)).then((s) => {
-        if (!s) return;
+      const bus = this.channelOf(id);
+      void this.sound(url, false, gain, bus).then((s) => {
+        if (!s) {
+          // P7-192: a listed file that would not load or decode plays its placeholder, as if it had never been delivered.
+          const fb = placeholderRoute(id);
+          this.fileFailed(id, bus, this.placeholderShot(id, gain * occ.gain, occ.cutoff, send, rate, opts.pos, opts.surface, fb.kind === 'gameplay' ? fb.cls : undefined));
+          return;
+        }
         s.volume(gain * occ.gain);
         s.rate?.(rate);
         s.play();
+        this.filePlayed(id, bus);
       });
-    } else if (isFoleyId(id) && this.foley(id, gain * occ.gain, { cutoff: occ.cutoff, send, rate, ...(opts.surface ? { surface: opts.surface } : {}) })) return;
-    // P5-052: a gameplay id plays its class take; an id with a fitting ambience one-shot take (drips, creatures, clutter,
-    // steel balls, a far train, a bell, a mew) plays that; only an id nothing covers (or a test context) blips.
-    else if (synth && this.playClass(id, synth, gain * occ.gain, occ.cutoff, send, opts.pos)) return;
-    else if (this.playTake(id, gain * occ.gain, occ.cutoff, send, opts.pos, this.channelOf(id))) return;
-    else this.blip(id, gain * occ.gain, { cutoff: occ.cutoff, send, bus: this.channelOf(id) });
+    } else this.placeholderShot(id, gain * occ.gain, occ.cutoff, send, rate, opts.pos, opts.surface, synth);
+  }
+
+  /**
+   * An sfx one-shot with no file (or a file that failed, P7-192): its placeholder. Returns what played (foley, class, take,
+   * blip). P5-052: a gameplay id plays its class take; an id with a fitting ambience one-shot take (drips, creatures, clutter,
+   * steel balls, a far train, a bell, a mew) plays that; only an id nothing covers (or a test context) blips.
+   */
+  private placeholderShot(id: string, heard: number, cutoff: number, send: number, rate: number, pos: Vec3Tuple | null | undefined, surface: string | undefined, synth: SfxClass | undefined): string {
+    if (isFoleyId(id) && this.foley(id, heard, { cutoff, send, rate, ...(surface ? { surface } : {}) })) return 'foley';
+    if (synth && this.playClass(id, synth, heard, cutoff, send, pos)) return 'class';
+    if (this.playTake(id, heard, cutoff, send, pos, this.channelOf(id))) return 'take';
+    this.blip(id, heard, { cutoff, send, bus: this.channelOf(id) });
+    return 'blip';
   }
 
   /**
@@ -907,12 +938,13 @@ export class AudioBus {
     else setTimeout(next, 0);
   }
 
-  private startLoop(id: string, base: number, pos: Vec3Tuple | null): void {
+  /** `noFile` (P7-192): the id's file failed, so its placeholder takes over the loop (no second start in the log). */
+  private startLoop(id: string, base: number, pos: Vec3Tuple | null, noFile = false): void {
     if (this.loops.has(id)) return;
     const channel = this.channelOf(id);
     const gain = this.gainFor(id, base, pos);
-    this.log.push({ t: this.now(), type: channel === 'ambience' ? 'ambience:start' : 'loop:start', id, pos, gain: r4(gain) });
-    const url = this.deps.urlFor(id);
+    if (!noFile) this.log.push({ t: this.now(), type: channel === 'ambience' ? 'ambience:start' : 'loop:start', id, pos, gain: r4(gain) });
+    const url = noFile ? null : this.deps.urlFor(id);
     if (url) {
       let stopped = false;
       let snd: SoundLike | null = null;
@@ -939,11 +971,19 @@ export class AudioBus {
       };
       void this.sound(url, true, gain, channel).then((s) => {
         snd = s;
-        if (!s) return;
+        if (!s) {
+          // P7-192: the file would not load or decode: the placeholder bed plays the loop instead, where the loop is now.
+          if (stopped || this.loops.get(id) !== entry) return;
+          this.loops.delete(id);
+          this.startLoop(id, base, entry.pos, true);
+          this.fileFailed(id, channel, 'bed', true);
+          return;
+        }
         if (stopped) return s.stop();
         s.loop(true);
         s.volume(entry.gain);
         s.play();
+        this.filePlayed(id, channel, true);
       });
       this.loops.set(id, entry);
       return;

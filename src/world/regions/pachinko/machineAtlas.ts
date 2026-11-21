@@ -45,6 +45,15 @@ export const MACHINE_FRAMES = [0xc9a24a, 0xb0283a, 0xe6e2da, 0x1c1a22, 0x2a58b8,
 
 /** The board the delivered `decal_pachinko_playfield` art replaces. */
 export const PLAYFIELD_ART_SLOT = 0;
+/** P7-192: the share of the art's height cut off its top and its bottom to fit the slot. */
+export const PLAYFIELD_ART_CROP = 0.0625;
+
+/** A drawable's pixel size (an image's natural size, else its width and height). */
+function artSize(art: CanvasImageSource): { w: number; h: number } {
+  const a = art as { naturalWidth?: number; naturalHeight?: number; width?: number | SVGAnimatedLength; height?: number | SVGAnimatedLength };
+  const n = (v: number | SVGAnimatedLength | undefined): number => (typeof v === 'number' ? v : (v?.baseVal.value ?? 0));
+  return { w: a.naturalWidth || n(a.width), h: a.naturalHeight || n(a.height) };
+}
 
 /** Where the screen's window sits on a board, as board fractions (u from the left, v from the bottom). */
 export const BOARD_SCREEN = { cu: 0.5, cv: 0.54, w: 0.44, h: 0.26 } as const;
@@ -152,7 +161,11 @@ export function drawMachineAtlas(g: CanvasRenderingContext2D, art?: CanvasImageS
   g.fillRect(0, 0, PK_ATLAS_W, PK_ATLAS_H);
   MACHINE_ATLAS.boards.forEach((rect, i) => {
     if (art && i === PLAYFIELD_ART_SLOT) {
-      g.drawImage(art, rect.x, rect.y, rect.w, rect.h);
+      // P7-192: the art is 2:3, the slot 4:5: a strip off its top and bottom (the frame's ends) keeps its dark screen hole
+      // (rows 0.36 to 0.59 of the art) under the screen quad at `BOARD_SCREEN` with about 5% stretch across.
+      const { w: iw, h: ih } = artSize(art);
+      const cy = ih * PLAYFIELD_ART_CROP;
+      g.drawImage(art, 0, cy, iw, ih - 2 * cy, rect.x, rect.y, rect.w, rect.h);
       return;
     }
     drawBoard(g, rect, BOARDS[i] as Board, createRng(4101 + i * 37));

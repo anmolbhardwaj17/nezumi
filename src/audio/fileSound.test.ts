@@ -35,6 +35,7 @@ function graphCtx(): { ctx: AudioContext; sources: FNode[] } {
       ratio: param(),
       attack: param(),
       release: param(),
+      pan: param(),
       fftSize: 256,
       frequencyBinCount: 128,
       getFloatTimeDomainData: noop,
@@ -123,6 +124,47 @@ describe('delivered files by bus (P7-380)', () => {
     expect(heard.has(out('sfx'))).toBe(true);
     expect(heard.has(out('voice'))).toBe(false);
     expect(heard.has(out('ambience'))).toBe(false);
+  });
+});
+
+describe('a delivered file that fails falls back to the placeholder (P7-192)', () => {
+  it('one-shot: its class take plays on the sfx bus, logged file:fail; loop: the placeholder bed takes over the loop', async () => {
+    const g = graphCtx();
+    const events = new EventBus<GameEvents>();
+    const audio = new AudioBus({ urlFor: (id) => `assets/audio/${id}.ogg`, context: () => g.ctx, decode: async () => null, now: () => 1 });
+    audio.attach(events);
+    events.emit('sfx:play', { id: 'sfx_glue_trap_rip', pos: [0, 0, 0] });
+    events.emit('sfx:play', { id: 'sfx_amb_arena_flood_rush', pos: [0, 0, 0], loop: 'start' });
+    for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0));
+    const ev = audio.drainLog().events;
+    const fails = ev.filter((e) => e.type === 'file:fail');
+    expect(fails.map((e) => (e.type === 'file:fail' ? [e.id, e.bus, e.fallback] : null))).toEqual([
+      ['sfx_glue_trap_rip', 'sfx', 'class'],
+      ['sfx_amb_arena_flood_rush', 'sfx', 'bed'],
+    ]);
+    expect(ev.some((e) => e.type === 'file:play')).toBe(false);
+    expect(audio.stats.fileFailed).toBe(2);
+    expect(audio.stats.synth).toBeGreaterThanOrEqual(1); // the class take (the bed may count too)
+    // the loop is still listed (now the bed) and stops as before
+    expect(audio.probeState().loops.some((l) => l.id === 'sfx_amb_arena_flood_rush')).toBe(true);
+    events.emit('sfx:play', { id: 'sfx_amb_arena_flood_rush', pos: [0, 0, 0], loop: 'stop' });
+    expect(audio.probeState().loops.some((l) => l.id === 'sfx_amb_arena_flood_rush')).toBe(false);
+    // every heard source sits on the sfx bus
+    const out = (b: MixBus): FNode => (audio as unknown as { output(c: AudioContext, b: MixBus): FNode }).output(g.ctx, b);
+    for (const s of g.sources) expect(reach(s as FNode).has(out('sfx'))).toBe(true);
+  });
+
+  it('a good file logs file:play and plays no placeholder', async () => {
+    const g = graphCtx();
+    const events = new EventBus<GameEvents>();
+    const audio = new AudioBus({ urlFor: (id) => `assets/audio/${id}.ogg`, context: () => g.ctx, decode: async (ctx) => ctx.createBuffer(1, 4800, 48000), now: () => 1 });
+    audio.attach(events);
+    events.emit('sfx:play', { id: 'sfx_glue_trap_rip', pos: [0, 0, 0] });
+    for (let i = 0; i < 4; i++) await new Promise((r) => setTimeout(r, 0));
+    const ev = audio.drainLog().events;
+    expect(ev.filter((e) => e.type === 'file:play').map((e) => (e.type === 'file:play' ? e.bus : null))).toEqual(['sfx']);
+    expect(audio.stats.synth).toBe(0);
+    expect(audio.stats.fileFailed).toBe(0);
   });
 });
 

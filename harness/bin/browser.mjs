@@ -364,6 +364,26 @@ async function runAction(ctx, step) {
             return String(e && e.message ? e.message : e);
           }
         });
+        // P7-192: test fixture files for the page (`await window.__fixtureRoute(true)`): requests to `/__fixtures/<path>` answer
+        // with harness/verify/fixtures/<path>, so a check can feed the game a tiny audio file that never ships in public/.
+        const FIX_RE = /\/__fixtures\//;
+        let fixRoute = null;
+        await page.exposeFunction('__fixtureRoute', async (on) => {
+          if (fixRoute) await page.unroute(FIX_RE, fixRoute).catch(() => undefined);
+          fixRoute = null;
+          if (!on) return false;
+          const base = R('harness', 'verify', 'fixtures');
+          fixRoute = async (route) => {
+            const rel = decodeURIComponent(new URL(route.request().url()).pathname.split('/__fixtures/')[1] ?? '');
+            const file = path.resolve(base, rel);
+            if (!file.startsWith(base + path.sep) || !fs.existsSync(file)) return route.fulfill({ status: 404, body: '' });
+            const ext = path.extname(file).toLowerCase();
+            const type = { '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.json': 'application/json' }[ext] ?? 'application/octet-stream';
+            return route.fulfill({ status: 200, contentType: type, body: fs.readFileSync(file) });
+          };
+          await page.route(FIX_RE, fixRoute);
+          return true;
+        });
         ctx.shotExposed = true;
       }
       // P5-036: real (trusted) mouse and keyboard input for page-side scripts, through Playwright's page.mouse and

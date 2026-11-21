@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { arrayItems, formatWiring, missingWiring, objectKeys, placementReport, placements, wiringReport } from './assetwiring.mjs';
+import { arrayItems, consumerBuilt, formatWiring, heldMap, missingWiring, objectKeys, placementReport, placements, sortHeld, taskOpenIn, wiringReport } from './assetwiring.mjs';
 
 // P2B-099: an art pass added textures, decals and a portrait with no materials.json or PORTRAIT_VARIANT entries.
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
@@ -88,5 +88,38 @@ describe('placement check (P7-186)', () => {
     for (const id of ['decal_boot_prints_wet_heavy', 'decal_gas_haze_floor', 'decal_spilled_stock_pot', 'decal_trampled_flyers', 'icon_exit_marker_east', 'keyart_m41_raid', 'keyart_m41_tetsu_caught', 'portrait_shiro_wet', 'portrait_tetsu_rooftop', 'portrait_tetsu_caged', 'keyart_credits_epilogue']) {
       expect(rep[id]?.length ?? 0, id).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('held images (P7-192)', () => {
+  it('a hold counts only with a reason; an unbuilt hold lapses once a consumer is built, a planned one once its task is done', () => {
+    const held = {
+      a: { why: 'unbuilt', waitsFor: ['M13', 'konbini'] },
+      b: { why: 'unbuilt', waitsFor: ['M13', 'den'] },
+      c: { why: 'planned', task: 'P1' },
+      d: { why: 'planned', task: 'P2' },
+      e: { why: 'superseded', reason: 'built as geometry' },
+      f: { why: 'unfit' },
+      g: { why: 'nonsense', reason: 'x' },
+      h: { why: 'unbuilt', waitsFor: [] },
+    };
+    const built = (n) => n === 'den';
+    const open = (t) => t === 'P1';
+    const r = sortHeld(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'], held, built, open);
+    expect(r.held.map((x) => x.id)).toEqual(['a', 'c', 'e']);
+    expect(r.unplaced).toEqual(['b', 'd', 'f', 'g', 'h', 'i']);
+    expect(r.lapsed.find((x) => x.id === 'b')?.note).toContain('den');
+    expect(r.lapsed.map((x) => x.id)).toEqual(['b', 'd', 'f', 'h']);
+  });
+
+  // Not asserted on the real tree: a new approval (the art reviewer runs beside builders) must not turn npm test red; the
+  // CLI (`node harness/bin/assetwiring.mjs`, exit 1 on any unplaced) is the check.
+  it('reads consumers and the held file of the real tree', () => {
+    expect(consumerBuilt(ROOT, 'M01')).toBe(true);
+    expect(consumerBuilt(ROOT, 'den')).toBe(true);
+    expect(consumerBuilt(ROOT, 'subway')).toBe(false);
+    const held = heldMap(ROOT);
+    expect(Object.values(held).every((h) => typeof h.why === 'string')).toBe(true);
+    expect(typeof taskOpenIn(ROOT)('P0-000')).toBe('boolean');
   });
 });

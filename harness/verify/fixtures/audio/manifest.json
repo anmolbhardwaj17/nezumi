@@ -1,0 +1,11 @@
+{
+  "_note": "P7-192 fixture manifest (never shipped): laid over the real manifest by debug.audio('stageFiles') in the audio_files scenario. Served by browser.mjs __fixtureRoute from harness/verify/fixtures/.",
+  "audio": {
+    "sfx_coin_pickup": { "path": "/__fixtures/audio/sfx_tone.ogg", "duration": 0.25, "type": "sfx" },
+    "sfx_ui_purchase": { "path": "/__fixtures/audio/broken.ogg", "duration": 0.25, "type": "sfx" },
+    "mus_stealth_ch1": { "path": "/__fixtures/audio/music_loop.ogg", "duration": 2, "type": "music" },
+    "mus_chase": { "path": "/__fixtures/audio/broken.ogg", "duration": 2, "type": "music" },
+    "vo_M01_001": { "path": "/__fixtures/audio/voice_tone.mp3", "duration": 1.2, "type": "voice" },
+    "vo_M01_002": { "path": "/__fixtures/audio/broken.ogg", "duration": 1.2, "type": "voice" }
+  }
+}

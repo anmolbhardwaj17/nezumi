@@ -1960,10 +1960,29 @@ async function boot(): Promise<void> {
           }
           if (cmd === 'emit') {
             const pos = (Array.isArray(args['pos']) ? args['pos'] : (regions.playerFeet() ?? [0, 0, 0])) as Vec3Tuple;
-            game.bus.emit('sfx:play', { id: String(args['id'] ?? '') as SfxId, pos: [pos[0], pos[1], pos[2]], ...(typeof args['gain'] === 'number' ? { gain: args['gain'] } : {}) });
+            game.bus.emit('sfx:play', { id: String(args['id'] ?? '') as SfxId, pos: [pos[0], pos[1], pos[2]], ...(typeof args['gain'] === 'number' ? { gain: args['gain'] } : {}), ...(args['loop'] === 'start' || args['loop'] === 'stop' ? { loop: args['loop'] } : {}) });
             return true;
           }
-          throw new Error(`unknown audio command: ${cmd} (state, log, voiceFiles, meter, buses, reverbOffline, reverbResetPeak, occlusion, musicCpu, retimePiece, musicOffline, emit)`);
+          // P7-192 staging for checks only: `stageFiles {audio: {id: {path}}}` lays a fixture manifest over the real one;
+          // `music {id, layer?, gain?, fade?}` / `stopMusic` put a track on a layer; `speak {speaker, text, seconds, voice?, key?}` says a line.
+          if (cmd === 'stageFiles') {
+            const entries = (args['audio'] ?? {}) as Record<string, { path: string }>;
+            assets.stageAudio(entries);
+            return Object.keys(entries).map((id) => ({ id, url: assets.getAudioUrl(id as AudioId) }));
+          }
+          if (cmd === 'music') {
+            audio.music(String(args['id']), { ...(typeof args['layer'] === 'string' ? { layer: args['layer'] as 'bed' | 'tension' | 'chase' | 'fight' } : {}), ...(typeof args['gain'] === 'number' ? { gain: args['gain'] } : {}), ...(typeof args['fade'] === 'number' ? { fade: args['fade'] } : {}) });
+            return true;
+          }
+          if (cmd === 'stopMusic') {
+            audio.stopMusic();
+            return true;
+          }
+          if (cmd === 'speak') {
+            const h = audio.speak({ speaker: String(args['speaker'] ?? 'ginko'), text: String(args['text'] ?? '...'), seconds: Number(args['seconds'] ?? 2), ...(typeof args['voice'] === 'string' ? { voice: args['voice'] } : {}), ...(typeof args['key'] === 'string' ? { key: args['key'] } : {}) });
+            return { real: h.real };
+          }
+          throw new Error(`unknown audio command: ${cmd} (state, log, voiceFiles, meter, buses, reverbOffline, reverbResetPeak, occlusion, musicCpu, retimePiece, musicOffline, emit, stageFiles, music, stopMusic, speak)`);
         },
         fxCommand: (cmd, args) => gameplayFx.command(cmd, args),
         uiCommand: (cmd, args = {}) => {

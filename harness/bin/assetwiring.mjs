@@ -163,8 +163,69 @@ export function placementReport(root) {
   return placements(approvedImages(requests).map((r) => r.id), [...walk('src', root), ...(fs.existsSync(path.join(root, 'build')) ? walk('build', root) : [])], names);
 }
 
+// ---- P7-192: held images. An approved image no code places may be held, with a reason, in harness/data/art_held.json:
+//   unbuilt     its consumer is not built: `waitsFor` lists missions (M13: no src/missions/defs/M13.ts) and regions (konbini: no
+//               src/world/regions/konbini); the hold lapses (UNPLACED again) as soon as any of them is built;
+//   planned     a backlog task that is not done owns the wiring (`task`); the hold lapses when the task is done or missing;
+//   reference   made to guide modelling, never shown in game; styletest: a style test for a choice, never shown itself;
+//   superseded  the feature it was for was built another way on purpose (`reason` names the task or decision);
+//   unfit       reviewed in its place and left out (`reason`).
+// A held id that some code does place is listed as HELD AND PLACED (drop the hold).
+
+export const HELD_FILE = 'harness/data/art_held.json';
+export const HELD_KINDS = ['unbuilt', 'planned', 'reference', 'styletest', 'superseded', 'unfit'];
+
+/** Is a mission (`M13`) or a region (`konbini`) built in the tree at `root`? */
+export function consumerBuilt(root, name) {
+  if (/^M\d\d$/.test(name)) return fs.existsSync(path.join(root, 'src/missions/defs', `${name}.ts`));
+  return fs.existsSync(path.join(root, 'src/world/regions', name)) || fs.existsSync(path.join(root, 'src/world/regions', `${name}.ts`));
+}
+
+/**
+ * Sorts the unplaced ids into still unplaced and held. Pure: `held` is the parsed art_held.json `held` map, `built(name)` says
+ * whether a consumer is built, `taskOpen(id)` whether a backlog task exists and is not done. Returns { unplaced: [id],
+ * held: [{ id, why, note }], lapsed: [{ id, why, note }] } (a lapsed hold counts as unplaced too).
+ */
+export function sortHeld(unplaced, held, built, taskOpen) {
+  const out = { unplaced: [], held: [], lapsed: [] };
+  for (const id of unplaced) {
+    const h = held?.[id];
+    if (!h || !HELD_KINDS.includes(h.why)) {
+      out.unplaced.push(id);
+      continue;
+    }
+    let lapse = null;
+    if (h.why === 'unbuilt') {
+      const w = Array.isArray(h.waitsFor) ? h.waitsFor : [];
+      const now = w.filter((n) => built(n));
+      if (!w.length) lapse = 'unbuilt with no waitsFor';
+      else if (now.length) lapse = `${now.join(', ')} ${now.length > 1 ? 'are' : 'is'} built now`;
+    } else if (h.why === 'planned' && !(h.task && taskOpen(h.task))) lapse = `task ${h.task ?? '(none)'} is done or missing`;
+    else if (h.why !== 'planned' && h.why !== 'unbuilt' && !h.reason) lapse = `${h.why} with no reason`;
+    const note = h.why === 'unbuilt' ? `waits for ${(h.waitsFor ?? []).join(', ')}${h.reason ? `: ${h.reason}` : ''}` : h.why === 'planned' ? `task ${h.task}${h.reason ? `: ${h.reason}` : ''}` : h.reason;
+    if (lapse) {
+      out.unplaced.push(id);
+      out.lapsed.push({ id, why: h.why, note: lapse });
+    } else out.held.push({ id, why: h.why, note });
+  }
+  return out;
+}
+
+/** The held map of the tree at `root` ({} when the file is missing). */
+export function heldMap(root) {
+  const f = path.join(root, HELD_FILE);
+  return fs.existsSync(f) ? (JSON.parse(fs.readFileSync(f, 'utf8')).held ?? {}) : {};
+}
+
+/** A task id is in the backlog and not done. */
+export function taskOpenIn(root) {
+  const f = path.join(root, 'harness/state/backlog.json');
+  const tasks = fs.existsSync(f) ? (JSON.parse(fs.readFileSync(f, 'utf8')).tasks ?? []) : [];
+  return (id) => tasks.some((t) => t.id === id && t.status !== 'done');
+}
+
 // CLI: `node harness/bin/assetwiring.mjs [--ids a,b,c]`. Prints the WIRING rows, then each approved image no game code
-// places (UNPLACED), or with --ids where each named id is placed. Exit 1 when a named id (or, with no --ids, nothing) is unplaced.
+// places (UNPLACED), or with --ids where each named id is placed. Exit 1 when a named id is unplaced, or (with no --ids, P7-192) any approved image is neither placed nor held in art_held.json.
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
   const ia = process.argv.indexOf('--ids');
@@ -183,7 +244,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
     process.exitCode = bad ? 1 : 0;
   } else {
     const un = Object.entries(rep).filter(([, f]) => !f.length).map(([id]) => id);
-    console.log(`${Object.keys(rep).length} approved images, ${un.length} unplaced${un.length ? ':' : ''}`);
-    for (const id of un) console.log(`UNPLACED ${id}`);
+    const held = heldMap(root);
+    const sorted = sortHeld(un, held, (n) => consumerBuilt(root, n), taskOpenIn(root));
+    const total = Object.keys(rep).length;
+    console.log(`${total} approved images, ${total - un.length} placed, ${sorted.held.length} held, ${sorted.unplaced.length} unplaced${sorted.unplaced.length ? ':' : ''}`);
+    for (const id of sorted.unplaced) {
+      const l = sorted.lapsed.find((x) => x.id === id);
+      console.log(`UNPLACED ${id}${l ? ` (hold lapsed: ${l.note})` : ''}`);
+    }
+    for (const k of HELD_KINDS) for (const h of sorted.held.filter((x) => x.why === k)) console.log(`HELD ${k} ${h.id}: ${h.note}`);
+    for (const id of Object.keys(held)) if (rep[id]?.length) console.log(`HELD AND PLACED ${id}: drop its hold in ${HELD_FILE}`);
+    process.exitCode = sorted.unplaced.length ? 1 : 0;
   }
 }
