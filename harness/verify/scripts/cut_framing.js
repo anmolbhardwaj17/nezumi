@@ -33,9 +33,10 @@ const CASES = [
   {
     id: 'CH1_intro',
     // P7-222: short shots: the rule shots (s2, s2b, s4, s7), the close ups (s2b, s8a). P7-362: s3, s6 and the clan's name shots
-    // (s5, s5b, s5c) are cut; the negative control swings s2b (the capsule close up) off Haru.
-    want: { s1: ['haru'], s2: ['haru'], s2b: ['haru'], s7: ['kobu'], s8a: ['haru'] },
-    neg: { shot: 'CH1_intro_s2b', camera: { from: { anchor: 'drain_grate_a', dist: 0.55, height: 0.11, angle: 25, look: { at: [11.6, 0.1, 1.6] } }, to: { anchor: 'drain_grate_a', dist: 0.4, height: 0.085, angle: 60, look: { at: [11.6, 0.1, 1.6] } }, ease: 'inOut' } },
+    // (s5, s5b, s5c) are cut. P7-395: three shots left (s1 the city onto Haru, s4 the noren, s8 the hand over); the negative
+    // control swings s1 (it ends on Haru on the grate) off him.
+    want: { s1: ['haru'] },
+    neg: { shot: 'CH1_intro_s1', camera: { from: { anchor: 'drain_grate_a', dist: 0.55, height: 0.11, angle: 25, look: { at: [11.6, 0.1, 1.6] } }, to: { anchor: 'drain_grate_a', dist: 0.4, height: 0.085, angle: 60, look: { at: [11.6, 0.1, 1.6] } }, ease: 'inOut' } },
   },
   {
     id: 'CH1_end',
@@ -54,7 +55,7 @@ const SETS = {
     // Close shots by design are not judged (M04 s1 the capsule at the pipe, M04 s3 Tetsu with the capsule, M10 s1 Tetsu's paw
     // at the shrine), nor a rat a medium shot cuts at the edge by design (Haru at the stove, Ginko at Tetsu's side in M09 s1
     // and M10 s2). Miso walks into M02 s2: judged from 1 s in.
-    { id: 'M01_intro', want: { s2: ['tetsu', 'ginko'], s3: ['haru'], s4: ['ginko'] }, until: { s3: 3.0 } },
+    { id: 'M01_intro', want: { s2: ['tetsu', 'ginko'], s3: ['haru'] }, until: { s3: 3.0 }, minLen: 8 }, // P7-395: s4 (Ginko's close) is cut, about 9.6 s
     { id: 'M02_intro', want: { s1: ['tetsu', 'ginko'], s1b: ['haru'], s2: ['miso'] }, from: { s2: 1.0 } },
     { id: 'M04_intro', want: { s2: ['miso'], s5: ['miso'] } },
     { id: 'M05_intro', want: { s1: ['miso'], s2: ['ginko', 'haru'] } },
@@ -191,8 +192,10 @@ async function play(c) {
   }
   row.log = cut().shots ?? row.log;
   // P7-358: a mission intro plays 10 to 25 s (Anmol: about 10 to 15).
+  // P7-395: a case may set its own `minLen` (M01_intro is part of the opening, cut to about 9.6 s).
   const maxLen = MAXLEN[SET] ?? 25;
-  if (SET && !(row.len >= 10 && row.len <= maxLen)) problems.push(`${c.id}: plays ${row.len} s, not 10 to ${maxLen} s`);
+  const minLen = c.minLen ?? 10;
+  if (SET && !(row.len >= minLen && row.len <= maxLen)) problems.push(`${c.id}: plays ${row.len} s, not ${minLen} to ${maxLen} s`);
   for (const k of Object.keys(c.want)) if (!row.shots[k]?.samples) problems.push(`${c.id}: no samples in ${k}`);
   const ends = D.events().filter((e) => e.type === 'cutscene:end' && e.t >= t0 && e.data.id === c.id);
   if (!ends.length || ends[0].data.skipped) problems.push(`${c.id}: did not play to its end (${JSON.stringify(ends.map((e) => e.data))})`);

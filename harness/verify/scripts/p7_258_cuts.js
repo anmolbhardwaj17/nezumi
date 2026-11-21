@@ -26,7 +26,8 @@ const lim = Object.assign({ dip: 800, stall: 50 }, window.__p7258lim || {});
 // P7-305: s1 and s2 are both in the shotengai now (a plain cut, no dip), so CH1_intro_s2 is no longer judged as a cut here.
 // P7-362: the opening lost its kitchen shot (s6) and the clan shots (s5 to s5c): its one region cut is s4 (shotengai) to s7
 // (the den), judged against the old cut into the den (s5's 1384 ms).
-const OLD = { CH1_intro_s2: 2678, CH1_intro_s7: 1384, CH1_end_s7: 1766, M28_flood_s2: 1001, M28_flood_s6: 803 };
+// P7-395: the opening's cut into the den is now s4 to s8 (s7 is cut); it keeps s7's old dip as its baseline.
+const OLD = { CH1_intro_s2: 2678, CH1_intro_s7: 1384, CH1_intro_s8: 1384, CH1_end_s7: 1766, M28_flood_s2: 1001, M28_flood_s6: 803 };
 const limitOf = (shot) => Math.min(window.__p7258alone ? lim.dip : Infinity, Math.round(0.75 * (OLD[shot] ?? 1333)));
 const IDS = (window.__p7258ids || ['CH1_intro', 'CH1_end', 'M28_flood']);
 let frames = [];

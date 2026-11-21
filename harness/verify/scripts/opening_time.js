@@ -7,8 +7,9 @@
 // pages) depends on the machine, so the rule is on what follows it: from the opening's first seen frame to M01 control at
 // most PLAY_LIMIT_S (the two cutscenes, the card and the warm den loads between them), and the whole wait from the Enter at
 // most LIMIT_S (a gross check that holds under a parallel run). Also fails when CH1_intro's planned length (the cutscene
-// clock, the card left out) is not 40 to 45 s, M01_intro's is over 13 s, or a cutscene was skipped. Every phase's wall
-// seconds are in the log and summary.
+// clock, the card left out) is not 17 to 21 s, M01_intro's is over 10 s, or a cutscene was skipped. Every phase's wall
+// seconds are in the log and summary. P7-395 (Anmol and players: still too long): the target is about 35 s from the Enter
+// (was about 60): CH1_intro about 19.5 s, M01_intro about 9.6 s.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -17,8 +18,10 @@ const fail = (reason, extra) => ({ ok: false, reason, log, summary: extra || nul
 const ui = () => D.ui('state');
 const ms = () => D.mission('state');
 const cut = () => ui().cutscene;
-const LIMIT_S = 75;
-const PLAY_LIMIT_S = 61; // about 60: 56.5 s planned (40.4 + the 3.6 s card + 12.4) and the warm den loads; 58.3 alone, 59.3 beside 3 pages
+// P7-395: 32.8 s planned (19.5 + the 3.6 s card + 9.6) and the warm den load (1.5 s): 34.8 alone, 36.0 beside 5 pages; New
+// Game to control 38.9 alone, 47.7 beside 5 pages (the cold first load took 11.7 s there). P7-362 was 61 and 75.
+const LIMIT_S = 52;
+const PLAY_LIMIT_S = 38;
 const wait = async (label, fn, sec) => {
   const t0 = performance.now();
   while (!fn()) {
@@ -56,8 +59,8 @@ try {
   note(`phases: load ${marks.introSeen} s, CH1_intro ${(marks.card - marks.introSeen).toFixed(1)} s, card ${(marks.cardGone - marks.card).toFixed(1)} s, to M01_intro seen ${(marks.m01IntroSeen - marks.cardGone).toFixed(1)} s, M01_intro ${(marks.m01IntroEnd - marks.m01IntroSeen).toFixed(1)} s, to control ${(marks.control - marks.m01IntroEnd).toFixed(1)} s`);
   note(`CH1_intro shots: ${summary.shots.join(', ')}`);
   if (skipped.length) return fail(`a cutscene was skipped: ${skipped.join(', ')}`, summary);
-  if (ch1Scene < 40 || ch1Scene > 45.5) return fail(`CH1_intro is ${ch1Scene.toFixed(2)} s planned (wants 40 to 45)`, summary);
-  if (m01Total > 13) return fail(`M01_intro is ${m01Total} s planned (wants about 12)`, summary);
+  if (ch1Scene < 17 || ch1Scene > 21) return fail(`CH1_intro is ${ch1Scene.toFixed(2)} s planned (wants 17 to 21)`, summary);
+  if (m01Total > 10) return fail(`M01_intro is ${m01Total} s planned (wants about 9.6)`, summary);
   const play = +(marks.control - marks.introSeen).toFixed(2);
   summary.playToControl = play;
   if (play > PLAY_LIMIT_S) return fail(`the opening's first frame to M01 control took ${play} s (limit ${PLAY_LIMIT_S})`, summary);

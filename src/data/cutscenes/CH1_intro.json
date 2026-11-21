@@ -1,7 +1,7 @@
 {
   "id": "CH1_intro",
   "mission": "M01",
-  "note": "In engine intro before M01 (New Game: intro, then the Chapter 1 card, then M01). P7-222: cinematic: twelve short shots (about 5 s each) instead of eight long ones; every 3D shot moves and drifts hand held; the clan's four rules type on over a live shot of the rat doing them (stay unseen, carry the capsule, bring it home, earn the cup), with the city, the clan and each rat's name. Every narration line of the old intro is kept, in order. Letterbox on, subtitles on. P7-255: s1 was a 3D crane over the rooftops. P7-305: s1 is a close, low dolly down the shotengai in the rain ending on Haru (the same region as s2, so no dip at that cut). P7-362 (Anmol: the opening felt long): cut to eight shots, about 40 s: s3 (the run), s6 (the kitchen), s5b and s5c (Ginko and Denki) and five lines are cut; rules 2 and 3 type on in s2b and s4; see docs/MISSION_INTROS.md \"Opening cut, P7-362\".",
+  "note": "In engine intro before M01 (New Game: intro, then the Chapter 1 card, then M01). P7-222: cinematic: twelve short shots (about 5 s each) instead of eight long ones; every 3D shot moves and drifts hand held; the clan's four rules type on over a live shot of the rat doing them (stay unseen, carry the capsule, bring it home, earn the cup), with the city, the clan and each rat's name. Every narration line of the old intro is kept, in order. Letterbox on, subtitles on. P7-255: s1 was a 3D crane over the rooftops. P7-305: s1 is a close, low dolly down the shotengai in the rain ending on Haru (the same region as s2, so no dip at that cut). P7-362 (Anmol: the opening felt long): cut to eight shots, about 40 s: s3 (the run), s6 (the kitchen), s5b and s5c (Ginko and Denki) and five lines are cut; rules 2 and 3 type on in s2b and s4; see docs/MISSION_INTROS.md \"Opening cut, P7-362\". P7-395 (Anmol and players: still too long): cut to three shots, about 20 s before the card: s1 the city, s4 the clan's name and home, s8 Haru's name and the drip. The wiretap and courier shots (s2, s2b) and the cup (s7, s8a) are cut and told in play: the courier premise in the M04 intro (Tetsu: Men who cannot trust a phone), the cup and Haru wanting it at the shrine in M01 (M01_082, M01_084). See docs/MISSION_INTROS.md \"Opening cut again, P7-395\".",
   "music": null,
   "region": "den",
   "variant": {
@@ -27,6 +27,12 @@
     }
   ],
   "tetsu_line": "His name is Haru. His story begins with a drip.",
+  "cutShots": [
+    "CH1_intro_s2",
+    "CH1_intro_s2b",
+    "CH1_intro_s7",
+    "CH1_intro_s8a"
+  ],
   "shots": [
     {
       "id": "CH1_intro_s1",
@@ -131,204 +137,12 @@
       ]
     },
     {
-      "id": "CH1_intro_s2",
-      "place": {
-        "region": "shotengai",
-        "anchor": "drain_grate_a"
-      },
-      "framing": "P7-222 rule 1, stay unseen: low behind Haru crouched on the drain grate with the capsule in his mouth, a police officer's flashlight sweeping the arcade far down; the camera creeps in at rat height, hand held.",
-      "duration": 4.37,
-      "lineDelay": 0.25,
-      "dialogue": "CH1_intro_s2",
-      "lines": [
-        "CH1_intro_020"
-      ],
-      "rain": 0.6,
-      "actors": [
-        {
-          "who": "haru",
-          "do": "place",
-          "anchor": "drain_grate_a"
-        },
-        {
-          "who": "haru",
-          "do": "carry",
-          "prop": "capsule"
-        },
-        {
-          "who": "haru",
-          "do": "pose",
-          "state": "sneak"
-        },
-        {
-          "who": "haru",
-          "do": "lookAt",
-          "target": {
-            "at": [
-              13.9,
-              0.4,
-              1.45
-            ]
-          }
-        },
-        {
-          "who": "officer",
-          "do": "human",
-          "archetype": "officer",
-          "anchor": "bicycle_rack",
-          "flashlight": true
-        },
-        {
-          "who": "officer",
-          "do": "act",
-          "act": {
-            "state": "look",
-            "amount": 0.4,
-            "yaw": 2.3
-          }
-        },
-        {
-          "who": "officer",
-          "do": "act",
-          "t": 2.6,
-          "act": {
-            "state": "look",
-            "amount": 0.4,
-            "yaw": 1.5
-          }
-        },
-        {
-          "who": "haru",
-          "action": "crouched still in the shadow of the grate while the beam passes"
-        }
-      ],
-      "camera": {
-        "from": {
-          "at": [
-            8.75,
-            0.12,
-            -0.45
-          ],
-          "look": {
-            "at": [
-              13.5,
-              0.5,
-              1
-            ]
-          },
-          "fov": 50
-        },
-        "to": {
-          "at": [
-            9.5,
-            0.1,
-            -0.3
-          ],
-          "look": {
-            "at": [
-              13.8,
-              0.45,
-              1.2
-            ]
-          },
-          "fov": 46
-        },
-        "ease": "inOut",
-        "sway": 0.006
-      },
-      "captions": [
-        {
-          "t": 0.4,
-          "kind": "rule",
-          "kicker": "The clan's rules  1 / 4",
-          "text": "Stay unseen."
-        }
-      ]
-    },
-    {
-      "id": "CH1_intro_s2b",
-      "place": {
-        "region": "shotengai",
-        "anchor": "drain_grate_a"
-      },
-      "framing": "P7-222: cut in close on Haru on the grate, the brass capsule across his jaws; the camera arcs round his face as he turns to the lens. P7-362: rule 2 (carry the capsule) types on here (s3, the run to the tobacco machine, is cut).",
-      "duration": 5.4,
-      "lineDelay": 0.15,
-      "dialogue": "CH1_intro_s2",
-      "lines": [
-        "CH1_intro_030"
-      ],
-      "rain": 0.6,
-      "actors": [
-        {
-          "who": "haru",
-          "do": "pose",
-          "state": null
-        },
-        {
-          "who": "haru",
-          "do": "lookAt",
-          "target": {
-            "at": [
-              11.2,
-              0.25,
-              0.9
-            ]
-          }
-        },
-        {
-          "who": "haru",
-          "do": "lookAt",
-          "t": 1.6,
-          "target": {
-            "at": [
-              10.85,
-              0.12,
-              0.45
-            ]
-          }
-        }
-      ],
-      "camera": {
-        "from": {
-          "anchor": "drain_grate_a",
-          "dist": 0.55,
-          "height": 0.11,
-          "angle": 25,
-          "look": {
-            "anchor": "drain_grate_a",
-            "height": 0.06
-          }
-        },
-        "to": {
-          "anchor": "drain_grate_a",
-          "dist": 0.4,
-          "height": 0.085,
-          "angle": 60,
-          "look": {
-            "anchor": "drain_grate_a",
-            "height": 0.055
-          }
-        },
-        "ease": "inOut",
-        "sway": 0.004
-      },
-      "captions": [
-        {
-          "t": 0.4,
-          "kind": "rule",
-          "kicker": "The clan's rules  2 / 4",
-          "text": "Carry the capsule."
-        }
-      ]
-    },
-    {
       "id": "CH1_intro_s4",
       "place": {
         "region": "shotengai",
         "anchor": "ramen_noren"
       },
-      "framing": "P7-222: the Hotaru Ramen noren swaying, steam curling out; a quicker tilt down to the gap under the door where the clan lives. P7-362: rule 3 (bring it home) types on first (s6, the kitchen, is cut), then the clan's name as Tetsu says it.",
+      "framing": "P7-222: the Hotaru Ramen noren swaying, steam curling out; a quicker tilt down to the gap under the door where the clan lives. P7-362: rule 3 (bring it home) types on first, then the clan's name as Tetsu says it. P7-395: the only rule card left (the other rule shots are cut): it reads \"The clan's rule\".",
       "duration": 5.9,
       "lineDelay": 0.15,
       "dialogue": "CH1_intro_s4",
@@ -385,7 +199,7 @@
           "t": 0.3,
           "dur": 2.7,
           "kind": "rule",
-          "kicker": "The clan's rules  3 / 4",
+          "kicker": "The clan's rule",
           "text": "Bring it home."
         },
         {
@@ -398,175 +212,12 @@
       ]
     },
     {
-      "id": "CH1_intro_s7",
-      "place": {
-        "region": "den",
-        "anchor": "shrine"
-      },
-      "framing": "P7-222 rule 4, earn the cup: the little shrine, the thimble cup on its tea tin lid, candle beside it. Kobu stares up at it, then at the lens. P7-362: Tetsu's cup line only (Kobu's \"Is it real?\" is cut).",
-      "duration": 5.15,
-      "actors": [
-        {
-          "who": "haru",
-          "do": "place",
-          "anchor": "spawn_nest"
-        },
-        {
-          "who": "haru",
-          "do": "pose",
-          "state": "sneak"
-        },
-        {
-          "who": "haru",
-          "do": "face",
-          "face": "sleepy"
-        },
-        {
-          "who": "kobu",
-          "do": "place",
-          "at": [
-            -1.98,
-            0.7,
-            -1.42
-          ],
-          "yaw": 3.14159
-        },
-        {
-          "who": "kobu",
-          "do": "lookAt",
-          "target": {
-            "anchor": "shrine",
-            "height": 0.06
-          }
-        },
-        {
-          "who": "kobu",
-          "do": "lookAt",
-          "target": {
-            "at": [
-              -1.65,
-              0.86,
-              -1.15
-            ]
-          },
-          "t": 3.4
-        },
-        {
-          "who": "kobu",
-          "action": "tiptoes up to the shrine, whiskers twitching"
-        }
-      ],
-      "dialogue": "CH1_intro_s7",
-      "lines": [
-        "CH1_intro_110"
-      ],
-      "camera": {
-        "from": {
-          "at": [
-            -1.62,
-            0.86,
-            -1.12
-          ],
-          "look": {
-            "at": [
-              -2,
-              0.71,
-              -1.56
-            ]
-          },
-          "fov": 50
-        },
-        "to": {
-          "at": [
-            -1.66,
-            0.86,
-            -1.16
-          ],
-          "look": {
-            "at": [
-              -2,
-              0.71,
-              -1.56
-            ]
-          },
-          "fov": 50
-        },
-        "ease": "inOut",
-        "sway": 0.004
-      },
-      "lineDelay": 0.15,
-      "captions": [
-        {
-          "t": 0.4,
-          "kind": "rule",
-          "kicker": "The clan's rules  4 / 4",
-          "text": "Earn the cup.",
-          "sub": "The sakazuki"
-        }
-      ]
-    },
-    {
-      "id": "CH1_intro_s8a",
-      "place": {
-        "region": "den",
-        "anchor": "spawn_nest"
-      },
-      "framing": "P7-222: close on Haru asleep in the nest of shredded paper, nicked ear twitching; the camera arcs slowly round his face. P7-362: Tetsu's line only (the \"dumplings\" mumble is cut).",
-      "duration": 5.8,
-      "lineDelay": 0.15,
-      "dialogue": "CH1_intro_s8",
-      "lines": [
-        "CH1_intro_130"
-      ],
-      "actors": [
-        {
-          "who": "haru",
-          "do": "place",
-          "anchor": "spawn_nest"
-        },
-        {
-          "who": "haru",
-          "do": "pose",
-          "state": "sneak"
-        },
-        {
-          "who": "haru",
-          "do": "face",
-          "face": "sleepy"
-        }
-      ],
-      "camera": {
-        "from": {
-          "anchor": "spawn_nest",
-          "dist": 0.55,
-          "height": 0.17,
-          "angle": 20,
-          "look": {
-            "anchor": "spawn_nest",
-            "height": 0.04
-          }
-        },
-        "to": {
-          "anchor": "spawn_nest",
-          "dist": 0.44,
-          "height": 0.13,
-          "angle": 50,
-          "look": {
-            "anchor": "spawn_nest",
-            "height": 0.04
-          }
-        },
-        "ease": "inOut",
-        "sway": 0.003
-      }
-    },
-    {
       "id": "CH1_intro_s8",
       "place": {
         "region": "den",
         "anchor": "spawn_nest"
       },
-      "framing": "Slow push in on the nest, the follow camera's own framing of Haru asleep (M01 opens on it). P7-222: his name types on, gone before the hand over. Fade to the Chapter 1 card.",
+      "framing": "Slow push in on the nest, the follow camera's own framing of Haru asleep (M01 opens on it). P7-222: his name types on, gone before the hand over. Fade to the Chapter 1 card. P7-395: straight after s4 (the shrine and the close on Haru asleep are cut), so the cut into the den lands here.",
       "duration": 6.82,
       "actors": [
         {
@@ -619,5 +270,5 @@
       ]
     }
   ],
-  "total_duration": 78
+  "total_duration": 23
 }

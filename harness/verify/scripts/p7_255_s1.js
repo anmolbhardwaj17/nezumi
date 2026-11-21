@@ -21,6 +21,9 @@
 // Instrumented: the game's frame trace (`region('frameTrace')`: per frame CPU parts, three's program, texture and geometry
 // counts) and the page's long tasks, so every frame over 33 ms after New Game is logged with its shot, shot clock, whether a
 // still overlapped it, and what ran in it (programs or textures made, the CPU part, events).
+// P7-395: s2 and s2b are cut; the shot after s1 is s4 (the noren), still in the shotengai, so still a plain cut. The
+// checks below call it s2 as before (the next shot).
+const NEXT_SHOT = 'CH1_intro_s4';
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -92,7 +95,7 @@ try {
     if (st1 > SHOT_LEN - 0.5) note(`still at ${at} s ended at ${st1.toFixed(2)} s, inside the cut's last 0.5 s`);
   }
   // P7-305: judged from the recorder (every frame), so a slow screenshot on a loaded machine cannot step past all of s2.
-  const s2Shown = (f) => f.shot === 'CH1_intro_s2' && !f.waiting && f.fade < 0.05;
+  const s2Shown = (f) => f.shot === NEXT_SHOT && !f.waiting && f.fade < 0.05;
   await S.until('s2 shows', () => s2Shown({ shot: cut().shot, waiting: cut().waiting, fade: cut().view.fade }) || frames.some(s2Shown), 60, { wallMs: 60000 });
   await S.waitSim(1);
   // A second of wall clock after s2 shows, whatever the sim does.
@@ -117,8 +120,8 @@ try {
   const firstWorst = Math.max(0, ...first.map((g) => g.ms));
   const hidden0 = Math.max(0, ...gaps.filter((g, i) => i <= firstShow && g.playing).map((g) => g.ms));
   const cutAt = gaps.findIndex((g) => g.shot === 'CH1_intro_s1' && g.waiting);
-  const s2At = gaps.findIndex((g) => g.shot === 'CH1_intro_s2' && seen(g));
-  const lift = cutAt < 0 ? s2At : gaps.findIndex((g, i) => i > cutAt && g.shot === 'CH1_intro_s2' && seen(g));
+  const s2At = gaps.findIndex((g) => g.shot === NEXT_SHOT && seen(g));
+  const lift = cutAt < 0 ? s2At : gaps.findIndex((g, i) => i > cutAt && g.shot === NEXT_SHOT && seen(g));
   // P7-314: from the cut frame itself (`i >= lift`): in a plain cut its interval starts on s1's last seen frame, so the cut
   // frame counts; after a dip it starts on a covered frame and is not judged here.
   const after = lift >= 0 ? gaps.filter((g, i) => i >= lift && seen(g.from) && g.from.w - gaps[lift].w <= 1000 && !underStill(g)) : [];

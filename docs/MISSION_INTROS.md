@@ -11,7 +11,7 @@ How to read this sheet:
 
 ## The story as one line
 
-- CH1_intro (P7-362: about 40 s), then **M01 intro** (Rain on Tin, about 12 s): Tetsu wants to know if the loud new boy can move quietly. Ginko sets him a test without telling him.
+- CH1_intro (P7-395: about 20 s), then **M01 intro** (Rain on Tin, about 10 s): Tetsu wants to know if the loud new boy can move quietly. Ginko sets him a test without telling him.
 - M01_outro, then **M02 intro** (Kitchen After Close): The pantry is bare, and the cook upstairs throws away a feast every night.
 - M02_outro, then **M04 intro** (Paper in a Capsule): Old Kurosawa does not trust phones. His sealed message must reach the tobacco machine before dawn.
 - M04_outro, then **M05 intro** (Grates and Gutters): Denki has not come home in four nights. Haru goes to find his hidden workshop.
@@ -44,7 +44,7 @@ How to read this sheet:
 
 ## Chapter 1: Gutter Born
 
-### M01 Rain on Tin (about 12 s)
+### M01 Rain on Tin (about 10 s)
 
 **Premise:** Tetsu wants to know if the loud new boy can move quietly. Ginko sets him a test without telling him.
 
@@ -52,14 +52,12 @@ How to read this sheet:
 
 **Bridge:** Same rainy hour as the end of CH1_intro, but we turn from the sleeping boy to the two who are watching him. His wake-up in M01 becomes a test he does not know about.
 
-P7-362 cut the silent establishing shot under the hatch and Ginko's "He snores too, Oyabun. And he eats for three." (see "Opening cut, P7-362" below).
+P7-362 cut the silent establishing shot under the hatch and Ginko's "He snores too, Oyabun. And he eats for three." (see "Opening cut, P7-362" below). P7-395 cut the close on Ginko and her "I will not tell him it is a test." (see "Opening cut again, P7-395" below): the scene is the two shots below.
 
 - *Shown (den, hatch):* Two shot at the hatch, rain light from above: Tetsu, old and still, and Ginko beside him, both looking across the den toward the nests. Their faces half in shadow. Ginko glances at Tetsu with a half smile as he speaks.
   - **Tetsu:** That one. The boy who talks in his sleep.
 - *Shown (den, spawn_nest):* Their view, long lens: Haru a small lump in the shredded receipt nest, nicked ear twitching. The lens holds on him for 3 s (P7-359: camera `hold`), then pans across the route he will run, ending on the bottle-cap shrine on its dais.
   - **Tetsu:** So did I. Wake him. See if his feet are quieter than his mouth.
-- *Shown (den, hatch):* Close on Ginko: the faintest half smile, then she turns toward the nests to call him.
-  - **Ginko:** I will not tell him it is a test.
 
 ### M02 Kitchen After Close (about 23 s)
 
@@ -679,6 +677,33 @@ M01_intro, in order:
 | s4 (close on Ginko) | Ginko: I will not tell him it is a test. | kept, 2.8 s | Sets up M01's end ("Was that the test?", "That was the stairs"). |
 
 The cut lines and their voice files stay in `src/data/dialogue/CH1.json` (unused) in case a later scene wants them.
+
+## Opening cut again, P7-395
+
+Anmol (2026-11-21), with feedback from a few players: the clan's story and the game intro were still too long. P7-362 left CH1_intro at 40.4 s before the card and M01_intro at 12.4 s: New Game to Haru in control took about 60 s. Now CH1_intro is three shots, 19.5 s before the card, and M01_intro is two shots, 9.6 s (each shot runs to its line's end plus a 0.4 s tail). Measured in `opening_time` (real time, no skip, machine alone): New Game to M01 control 38.9 s, of which 4.1 s is New Game's cold first load; from the opening's first frame to control 34.8 s (CH1_intro 19.7 s, the card 3.6 s, the den load 1.5 s, M01_intro 9.6 s, 0.3 s to control). The opening keeps the mood and who Haru is; the rest is told in play, where it matters.
+
+Rules for this cut: keep the city, the clan's name and home, and Haru's name and the drip. Move the courier premise and the cup into play. Keep a rule card only where it costs no time (over a kept shot). Every kept line still plays whole (its `duration` is the voice plus 0.25 s; the shot holds while it plays).
+
+CH1_intro, kept shots:
+
+| Shot | Line | Time | Shows |
+|---|---|---|---|
+| s1 (arcade dolly onto Haru on the grate, 黒浜 KUROHAMA) | Tetsu: Kurohama. A port city where the rain never really stops. | 6.6 s | The city. Unchanged (P7-305), with its prewarm; Haru carries the capsule. |
+| s4 (the Hotaru Ramen noren, 鼠組 The Nezumi-gumi) | Tetsu: Under Hotaru Ramen, behind the steam, lives the Nezumi-gumi. | 6.1 s | The clan's name and home. The one rule card left types on first: "The clan's rule: Bring it home." |
+| s8 (push in to the follow framing, HARU) | Tetsu: His name is Haru. His story begins with a drip. | 6.82 s | His name and the hand over to M01. The cut into the den (a dip) is now s4 to s8. |
+
+CH1_intro, cut now:
+
+| Shot | Line | Why | Told where now |
+|---|---|---|---|
+| s2 (rule 1 Stay unseen, the officer's beam) | Tetsu: The police listen to every phone in this town. | The wiretap: story set up, not mood. | The M04 intro (Paper in a Capsule): Haru "Warm? Who carries a message in their pocket?", Tetsu "Men who cannot trust a phone. Mori listens to every line in Kurohama." (vo_M04_intro_030, voiced), then M04's brief: "A capsule has a letter inside. The humans want it kept secret." That is the first courier job, so the premise lands where the player first carries a capsule. M29's wiretap lines follow from it. |
+| s2b (close on the capsule, rule 2) | Tetsu: So the bosses stopped calling. They started sending us. | Goes with s2. | As above. |
+| s7 (the shrine, the cup, Kobu, rule 4) | Tetsu: Every runner dreams of the cup. The sakazuki. | The cup is the chapter's goal, but it pays off in M10. | M01 at the shrine (event `reached_shrine`, dialogue M01_shrine): Haru "One day I drink from the cup. The sakazuki." (M01_082, vo_M01_039, new), Ginko "Every runner dreams of that cup. Run first." (M01_084, vo_M01_040, new). M10 then names it again ("Tonight is your sakazuki, Haru."). |
+| s8a (close on Haru asleep) | Tetsu: And tonight, a young one sleeps who wants it more than any. | Haru wanting the cup. | Haru says it himself at the shrine in M01 (M01_082). CH5's "I came for a cup." still has its set up. |
+
+M01_intro: s2 (Tetsu: That one. The boy who talks in his sleep., 4.2 s) and s3 (Tetsu: So did I. Wake him. See if his feet are quieter than his mouth., 5.4 s, holds on Haru 3 s, then pans to the shrine and fades into M01) are kept. s4 (close on Ginko, "I will not tell him it is a test.") is cut: Tetsu's line already sets the test, and M01's end ("Was that the test?", "That was the stairs") still reads. The cut line is under `cutLines` in M01_intro.json; the cut shots of both files are under `cutShots`.
+
+Story check (P7-395): later dialogue was searched for the wiretap ("phone", "wiretap", "listens"), the capsule premise ("capsule", "courier", "message") and Haru wanting the cup ("cup", "sakazuki"). M04 intro, M04, M29 and the den's Runner line come after the M04 intro tells the premise; M10, CH3 and CH5's "I came for a cup" come after M01's shrine lines. Nothing refers to a cut shot.
 
 ## Notes for staging (P7-354)
 

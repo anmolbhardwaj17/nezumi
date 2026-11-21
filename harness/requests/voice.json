@@ -21871,6 +21871,22 @@
       "direction": "whisper-fast, squeaky, from behind the window unit",
       "mission": "M27",
       "updated": "2026-11-20T17:05:03.885Z"
+    },
+    {
+      "id": "vo_M01_039",
+      "speaker": "haru",
+      "text": "One day I drink from the cup. The sakazuki.",
+      "direction": "quiet, dreamy, half to himself; young male; earnest",
+      "mission": "M01",
+      "updated": "2026-11-21T13:45:38.676Z"
+    },
+    {
+      "id": "vo_M01_040",
+      "speaker": "ginko",
+      "text": "Every runner dreams of that cup. Run first.",
+      "direction": "dry, not unkind, brisk",
+      "mission": "M01",
+      "updated": "2026-11-21T13:45:38.722Z"
     }
   ]
 }

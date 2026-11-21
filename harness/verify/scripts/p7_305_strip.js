@@ -65,7 +65,7 @@ try {
   }
   await S.until('s2', () => {
     if (cut().waiting) waited = true;
-    return cut().shot === 'CH1_intro_s2' && cut().shotT >= 0.4;
+    return cut().shot === 'CH1_intro_s4' /* P7-395: the shot after s1 (s2 is cut) */ && cut().shotT >= 0.4;
   }, 30, { wallMs: 60000 });
   await window.__shot('p7_305_s2');
   names.push('p7_305_s2');

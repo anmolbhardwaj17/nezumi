@@ -1,7 +1,7 @@
 // P7-354: the mission intro scenes (src/data/cutscenes/<Mxx>_intro.json) on a mission's first story start. Page-side script
 // (async function body), on a page with intros=1 (automated pages play none by default). Real (trusted) keys for the skip.
 //   A  New Game on a fresh save: CH1_intro, skipped by holding Enter (real key), the Chapter 1 card, then M01_intro plays to
-//      its end (10 to 30 s), a still per shot (mission_intro_m01_<s>: letterbox, a subtitle in a shot with lines, the camera
+//      its end (7 to 30 s; P7-395: about 9 s), a still per shot (mission_intro_m01_<s>: letterbox, a subtitle in a shot with lines, the camera
 //      clear and not fallen back, no HUD), the save marks intro_M01 seen when it starts, then M01 control at spawn_nest.
 //   B  No replay: a retry (the results' Retry path, `restart`) and a Continue from the title start M01 with no intro.
 //   C  M02 from the den hub (M01 done): the story start plays M02_intro (stills s1, s2), a real Enter hold skips it at s2,
@@ -97,13 +97,14 @@ try {
   if (!seen().includes('intro_M01')) return fail(`A: intro_M01 is not saved as seen when it starts (${JSON.stringify(seen())})`);
   const totalA = cut().total;
   note(`A: M01_intro ${totalA} s, shots ${cut().timeline.map((s) => `${s.id} ${s.start}-${s.end}`).join(', ')}`);
-  if (totalA < 10 || totalA > 30) return fail(`A: M01_intro is ${totalA} s (wants 10 to 30)`);
+  // P7-395: about 9 s now (two shots).
+  if (totalA < 7 || totalA > 30) return fail(`A: M01_intro is ${totalA} s (wants 7 to 30)`);
   await shootShots('M01_intro', 'mission_intro_m01');
   await S.until('M01 control', () => ms().status === 'running' && ms().id === 'M01' && !ui().loading.visible && !cut().playing, 40, { paused: true, wallMs: 60000 });
   await S.frames(3);
   // P7-359: every line of M01_intro was heard: its voice clip started (none dropped).
   drainVoices();
-  const linesA = ['vo_M01_intro_010', 'vo_M01_intro_030', 'vo_M01_intro_040'];
+  const linesA = ['vo_M01_intro_010', 'vo_M01_intro_030']; // P7-395: Ginko's vo_M01_intro_040 is cut
   const heardA = voicesOf('vo_M01_intro_');
   note(`A: voices started ${JSON.stringify(heardA)}, dropped ${JSON.stringify(voicesOf('vo_M01_intro_', 'voice:drop'))}`);
   for (const id of linesA) if (!heardA.includes(id)) return fail(`A: the voice clip ${id} did not play`);

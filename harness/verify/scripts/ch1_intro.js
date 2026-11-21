@@ -8,6 +8,8 @@
 //      P7-222: short shots (still names ch1_intro_<s1..s8>; P7-362: seven shots, 40 to 45 s before the card) (P7-255: s1 is a 3D shot
 //      over the rooftops now, judged like the others; a painted still, if one comes back, must move: pan and rain clock), the four rules are typed on in their live shots (s2 stay unseen, s2b carry the
 //      capsule, s4 bring it home, s7 earn the cup), Haru carries the capsule in s2 and s2b.
+//      P7-395: three shots, 17 to 21 s before the card (s1 the city, s4 the clan's name and home, s8 Haru's name and the drip):
+//      one rule card is left (s4 bring it home), Haru carries the capsule in s1.
 //   B  Quit, a fresh save, New Game again: holding confirm 1 s skips to the Chapter 1 card, then M01 (events).
 //   C  Quit, Continue on that save: M01 starts and the intro never plays (events).
 const D = window.__nezumi.debug;
@@ -32,11 +34,12 @@ const camOf = () => {
 };
 // P7-222: twelve short shots; the rules typed on over live shots of the rat doing them (RULES), the painted still moving.
 // P7-362: cut to seven shots (about 41 s before the card): rule 2 now types on in s2b, rule 3 in s4.
-const SHOTS = ['CH1_intro_s1', 'CH1_intro_s2', 'CH1_intro_s2b', 'CH1_intro_s4', 'CH1_intro_s7', 'CH1_intro_s8a', 'CH1_intro_s8'];
-const RULES = { CH1_intro_s2: 'STAY UNSEEN.', CH1_intro_s2b: 'CARRY THE CAPSULE.', CH1_intro_s4: 'BRING IT HOME.', CH1_intro_s7: 'EARN THE CUP.' };
-const CARRY = ['CH1_intro_s2', 'CH1_intro_s2b'];
-const SCENE_MIN = 40; // P7-362: the shots before the card, on the cutscene clock
-const SCENE_MAX = 45.5;
+// P7-395: cut to three shots (about 19.5 s before the card): the rule card left is s4's.
+const SHOTS = ['CH1_intro_s1', 'CH1_intro_s4', 'CH1_intro_s8'];
+const RULES = { CH1_intro_s4: 'BRING IT HOME.' };
+const CARRY = ['CH1_intro_s1'];
+const SCENE_MIN = 17; // P7-395: the shots before the card, on the cutscene clock (P7-362: 40 to 45.5)
+const SCENE_MAX = 21;
 const holdConfirm = async (sec) => {
   window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', bubbles: true }));
   const t0 = performance.now();
@@ -126,7 +129,7 @@ try {
   await window.__shot('ch1_intro_card');
   const introClock = cut().t + 3.6;
   note(`rules seen ${JSON.stringify(caps)}; wall ${((performance.now() - wall0) / 1000).toFixed(1)} s from the first frame to the card`);
-  if (caps.length !== 4) return fail(`only ${caps.length} of the 4 rules were seen`);
+  if (caps.length !== Object.keys(RULES).length) return fail(`only ${caps.length} of the ${Object.keys(RULES).length} rules were seen`);
   await S.until('M01 control', () => ms().status === 'running' && ms().id === 'M01' && !ui().loading.visible && !ui().chapterCard.visible, 30, { paused: true, wallMs: 60000 });
   await S.frames(2);
   const firstCam = camOf();

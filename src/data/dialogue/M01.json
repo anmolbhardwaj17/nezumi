@@ -119,6 +119,25 @@
           "trigger": "event:reached_shrine",
           "voice": "vo_M01_008",
           "note": "quiet, earnest, a little shy"
+        },
+        {
+          "id": "M01_082",
+          "speaker": "haru",
+          "text": "One day I drink from the cup. The sakazuki.",
+          "emotion": "earnest",
+          "trigger": "event:reached_shrine",
+          "voice": "vo_M01_039",
+          "note": "P7-395: the cup and Haru wanting it, moved out of the opening. Quiet, dreamy, half to himself"
+        },
+        {
+          "id": "M01_084",
+          "speaker": "ginko",
+          "text": "Every runner dreams of that cup. Run first.",
+          "emotion": "dry",
+          "trigger": "event:reached_shrine",
+          "voice": "vo_M01_040",
+          "note": "P7-395: dry, not unkind, brisk",
+          "offscreen": "handler"
         }
       ]
     },

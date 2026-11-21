@@ -35,8 +35,8 @@ describe('Chapter 1 cutscene files (P2-121, P2-035)', () => {
         for (const id of s.lines ?? []) expect(allLines.has(id), id).toBe(true);
       }
     }
-    // P7-362: the opening's den is Kobu at the shrine and Haru asleep (the clan's close shots are cut).
-    expect(castOf(i).sort()).toEqual(['kobu']);
+    // P7-395: the opening's den is Haru asleep alone (Kobu at the shrine is cut with the cup).
+    expect(castOf(i).sort()).toEqual([]);
     expect(castOf(e).sort()).toEqual(['denki', 'ginko', 'kobu', 'miso', 'tetsu']);
     // P7-225: the intro's officer body is made ahead with the cast.
     expect(castHumansOf(i)).toEqual(['officer']);
@@ -44,7 +44,8 @@ describe('Chapter 1 cutscene files (P2-121, P2-035)', () => {
 
   it('the intro: the street, the den (one load each), 40 to 45 s, ending on the follow framing, then the Chapter 1 card', () => {
     // P7-255: a real 3D shot opens it (no painted still left; the Chapter 1 card shows the kitchen art at its end). P7-305: a
-    // close, low dolly down the shotengai in the rain onto Haru, the same region as s2 (a plain cut, no load), rain on the lens.
+    // close, low dolly down the shotengai in the rain onto Haru, the same region as the next shot (P7-395: s4, a plain cut, no
+    // load), rain on the lens.
     expect(i.shots.filter((s) => s.place?.image || s.stillFx)).toEqual([]);
     const s1 = i.shots[0];
     expect(s1?.place?.region).toBe('shotengai');
@@ -54,15 +55,16 @@ describe('Chapter 1 cutscene files (P2-121, P2-035)', () => {
     expect(s1?.lines).toEqual(['CH1_intro_010']);
     expect(s1?.captions?.[0]).toMatchObject({ kind: 'place', text: 'KUROHAMA' });
     expect(s1?.duration).toBe(6.2);
-    // The officer s2 shows is staged from s1 (behind its camera), so his programs are made under the load's cover.
+    // The officer (staged behind s1's camera for the cut s2; s1 is kept as it is, P7-305) stays in s1.
     expect(s1?.actors?.some((a) => a.do === 'human' && a.who === 'officer')).toBe(true);
     const regions = i.shots.filter((s) => !s.card && !s.place?.image).map((s) => s.place?.region);
     expect([...new Set(regions)]).toEqual(['shotengai', 'den']);
-    // P7-362: 40 to 45 s before the card, timed to the voice files (every kept line has its voice length plus a tail).
+    // P7-395: about 20 s before the card (P7-362 was 40 to 45), timed to the voice files (every kept line has its voice length
+    // plus a tail).
     const tl = buildTimeline(i, linesOf);
     const scene = tl.shots.find((s) => s.card)?.start ?? tl.total;
-    expect(scene).toBeGreaterThanOrEqual(40);
-    expect(scene).toBeLessThanOrEqual(45);
+    expect(scene).toBeGreaterThanOrEqual(17);
+    expect(scene).toBeLessThanOrEqual(21);
     for (const id of i.shots.flatMap((s) => s.lines ?? [])) expect(allLines.get(id)?.duration, id).toBeGreaterThan(0);
     const last = i.shots.at(-2);
     expect(last?.id).toBe('CH1_intro_s8');
@@ -75,23 +77,27 @@ describe('Chapter 1 cutscene files (P2-121, P2-035)', () => {
     expect((ts?.end ?? 0) - (ts?.lines.at(-1)?.end ?? 0)).toBeGreaterThanOrEqual(1.2);
   });
 
-  it('P7-222 the cinematic intro (P7-362 cut): the kept lines in order, short shots, the four rules typed over live 3D shots of the rat, moving cameras', () => {
+  it('P7-222 the cinematic intro (P7-395 cut): the kept lines in order, short shots, the rule typed over a live 3D shot, moving cameras', () => {
     const lines = i.shots.flatMap((s) => s.lines ?? []);
-    // P7-362: seven lines kept (the city, the wiretaps, the couriers, the clan, the cup, the boy who wants it, his name).
-    expect(lines).toEqual(['CH1_intro_010', 'CH1_intro_020', 'CH1_intro_030', 'CH1_intro_050', 'CH1_intro_110', 'CH1_intro_130', 'CH1_intro_150']);
+    // P7-395: three lines kept (the city, the clan and its home, his name and the drip). The wiretaps, the couriers, the cup and
+    // the boy who wants it are told in play (the M04 intro; M01 at the shrine).
+    expect(lines).toEqual(['CH1_intro_010', 'CH1_intro_050', 'CH1_intro_150']);
     const tl = buildTimeline(i, linesOf);
     const scene = tl.shots.filter((s) => !s.card);
-    expect(scene.map((s) => s.id)).toEqual(['CH1_intro_s1', 'CH1_intro_s2', 'CH1_intro_s2b', 'CH1_intro_s4', 'CH1_intro_s7', 'CH1_intro_s8a', 'CH1_intro_s8']);
+    expect(scene.map((s) => s.id)).toEqual(['CH1_intro_s1', 'CH1_intro_s4', 'CH1_intro_s8']);
     for (const s of scene) expect(s.end - s.start, s.id).toBeLessThanOrEqual(9);
+    // Every kept line plays whole inside its shot.
+    for (const s of scene) for (const l of s.lines) expect(l.end, l.id ?? s.id).toBeLessThanOrEqual(s.end + 1e-6);
     const rules = i.shots.flatMap((s) => (s.captions ?? []).filter((c) => c.kind === 'rule').map((c) => ({ shot: s, text: c.text })));
-    expect(rules.map((r) => r.text)).toEqual(['Stay unseen.', 'Carry the capsule.', 'Bring it home.', 'Earn the cup.']);
+    // P7-395: one rule card is left, over the kept shot of the clan's home (it costs no time).
+    expect(rules.map((r) => r.text)).toEqual(['Bring it home.']);
     for (const r of rules) {
       // A live 3D shot (not a painted still) whose camera moves.
       expect(r.shot.place?.image, r.shot.id).toBeUndefined();
       expect(r.shot.camera?.to, r.shot.id).toBeDefined();
     }
-    // The rat carries the capsule in the rules about carrying (rules 1 and 2: s2 and the close up s2b).
-    for (const id of ['CH1_intro_s2']) expect(i.shots.find((s) => s.id === id)?.actors?.some((a) => a.do === 'carry' && a.prop === 'capsule'), id).toBe(true);
+    // The rat carries the capsule in the opening shot (the courier premise is told in the M04 intro).
+    expect(i.shots[0]?.actors?.some((a) => a.do === 'carry' && a.prop === 'capsule')).toBe(true);
     // Every Japanese caption is a signage word; every 3D shot but the hand over drifts hand held.
     for (const s of i.shots) for (const c of s.captions ?? []) if (c.ja) expect(isKnownWord(c.ja), c.ja).toBe(true);
     for (const s of i.shots) if (!s.card && !s.place?.image && !s.handover) expect(s.camera?.sway ?? 0, s.id).toBeGreaterThan(0);

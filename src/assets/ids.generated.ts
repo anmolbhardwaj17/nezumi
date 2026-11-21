@@ -1147,6 +1147,8 @@ export const Voice_IDS = [
   'vo_M01_036',
   'vo_M01_037',
   'vo_M01_038',
+  'vo_M01_039',
+  'vo_M01_040',
   'vo_M01_intro_010',
   'vo_M01_intro_020',
   'vo_M01_intro_030',
