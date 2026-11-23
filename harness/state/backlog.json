@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-21T19:31:07.981Z",
+  "updated": "2026-11-23T22:16:08.156Z",
   "phases": [
     {
       "id": "P0",
@@ -24477,13 +24477,35 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "PAUSED 2026-11-22 by Anmol ('pause all tasks and work'). Built and committed as e143fc7e (verifying); the verifier was stopped before a verdict. Resume: snapshot e143fc7e and rerun the verifier (hue_all 3 runs, grade_all, pachinko_views, pk dim-corner legibility, quick mapping)."
       ],
       "created": "2026-11-21T18:30:40.436Z",
-      "started": "2026-11-21T18:44:01.084Z"
+      "started": "2026-11-21T18:44:01.084Z",
+      "done": "2026-11-23T22:16:08.081Z",
+      "summary": "Cause: P7-328 warm fills (0xffc8a8 end caps, warm gapFillColor) pushed pachinko_service_gap cast 0.0397 to 0.0425. Fix: neutral fills (0xe4e4e8, gap 0xd4c8c8), bake rebuilt; quick.json maps all 57 region dirs and grades.json to grade_all and hue_all. hue_all 3/3, grade_all, pachinko_views, pachinko_route_b OK; dim corners still read.",
+      "verified": "Verifier PASS snapshot e143fc7e",
+      "commit": "50a5ad2d"
+    },
+    {
+      "id": "P7-402",
+      "phase": "P7",
+      "title": "Polish: pachinko route_b_2 chimney climb and storm_drains reach tunnel borderline dim",
+      "desc": "From P7-401 verifier: pk_route_b_2 (island B west end caps) lightcheck WARN mean 0.098 dark 55%; hue_storm_drains_reach_tunnel WARN mean 0.081 dark 47%. Lift slightly with neutral fill, not warm (hue_all cast limit 0.04).",
+      "accept": [
+        "both views read clearly with no too-dim WARN",
+        "hue_all and grade_all pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-23T22:16:08.156Z"
     }
   ]
 }
