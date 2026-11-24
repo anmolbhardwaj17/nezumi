@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-24T09:17:52.843Z",
+  "updated": "2026-11-24T10:15:29.717Z",
   "phases": [
     {
       "id": "P0",
@@ -19746,12 +19746,16 @@
       "agent": "builder",
       "priority": 4,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-10T20:46:17.902Z",
       "order": 350,
-      "started": "2026-11-24T09:17:52.843Z"
+      "started": "2026-11-24T09:17:52.843Z",
+      "done": "2026-11-24T10:15:29.701Z",
+      "summary": "Text size 100/125/150 (HUD, subtitles, menus) and Reduce motion umbrella (shake, hit stop, slow motion, lens drops, bursts, slow fades, lightning, CSS motion). All 7 GAME.md accessibility items map to a setting and a test (ARCHITECTURE.md:402). fight_feedback_reduce: holds 0, slows 0, shakes started 0 of 4 (vs 4 of 4, peak 0.439 deg). 150% shots clean at 1280x720, 1080p, phone, tablet (menus scroll). P7-111/126/013 scenarios ok; quick 44/44 in snapshot. Gaps filed P7-411.",
+      "verified": "Verifier PASS snapshot 3b38dd8e",
+      "commit": "3b38dd8e"
     },
     {
       "id": "P7-197",
@@ -24694,6 +24698,44 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-24T09:17:30.069Z"
+    },
+    {
+      "id": "P7-411",
+      "phase": "P7",
+      "title": "Text size for cutscene subtitles, results cards, chapter cards and the loading card",
+      "desc": "From P7-196: access.textScale (100/125/150) covers HUD, in-play subtitles and menus, but the cutscene subtitle tilt, results cards, chapter cards and the loading card do not follow it yet.",
+      "accept": [
+        "each of the four follows Text size at 150 percent (shots at 1280x720, phone and tablet read by the verifier)",
+        "nothing cut off or overlapping",
+        "quick green"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T10:15:29.613Z"
+    },
+    {
+      "id": "P7-412",
+      "phase": "P7",
+      "title": "Polish: phone 150% step card folds sooner; separate fight_feedback_reduce shot names; Sprint key cap crowding",
+      "desc": "From P7-196 verifier: on phone at 150% the step card with a long hint stays about 326x211 px for 6 s and the resting stick hides under it; fold sooner or when touch starts. fight_feedback_reduce overwrites fight_feedback_*.png shots. Sprint row Shift cap crowds the LT glyph at 1280x720 (p7_196_1280x720_bindings.png).",
+      "accept": [
+        "step card folds within 2 s of touch on phone",
+        "reduce run has its own shot names",
+        "Sprint row caps clear"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T10:15:29.657Z"
     }
   ]
 }
