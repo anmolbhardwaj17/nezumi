@@ -394,7 +394,13 @@
    { "id": "kujo_facility", "region": "kujo_facility", "variant": { "time": "night", "weather": "clear" }, "feet": [15.6, 0, 4.5], "yaw": 1.5708, "pitch": 0.12 },
       { "id": "harbor", "region": "harbor", "variant": { "time": "night", "weather": "storm" }, "feet": [12.4, 0, 9.5], "yaw": 0.9, "pitch": 0.12 },
       { "id": "harbor_dock", "region": "harbor", "variant": { "time": "night", "weather": "storm" }, "feet": [30.0, 0, 26.0], "yaw": 1.2, "pitch": 0.12 },
-      { "id": "kurosawa_hq", "region": "kurosawa_hq", "variant": { "time": "night", "weather": "storm" }, "feet": [4.7, 0, 7.05], "yaw": 1.57, "pitch": 0.14 }
+      { "id": "kurosawa_hq", "region": "kurosawa_hq", "variant": { "time": "night", "weather": "storm" }, "feet": [4.7, 0, 7.05], "yaw": 1.57, "pitch": 0.14 },
+      {"id": "conn_den_kitchen", "region": "conn_den_kitchen", "variant": {"time": "night", "weather": "rain"}, "anchor": "spawn", "pitch": 0.12},
+      {"id": "conn_sento_drains", "region": "conn_sento_drains", "variant": {"time": "night", "weather": "clear"}, "anchor": "spawn", "pitch": 0.12},
+      {"id": "conn_koban_alley", "region": "conn_koban_alley", "variant": {"time": "night", "weather": "rain"}, "anchor": "spawn", "pitch": 0.12},
+      {"id": "conn_facility_harbor", "region": "conn_facility_harbor", "variant": {"time": "night", "weather": "storm"}, "anchor": "spawn", "pitch": 0.12},
+      {"id": "gonzo_arena", "region": "storm_drains", "variant": {"time": "night", "weather": "storm"}, "anchor": "arena", "yaw": -1.5708, "pitch": 0.2, "setup": "const a = D.region('anchorPos', { name: 'arena' }); const c = D.region('arena').center; const at = (t, side) => [a[0] + (c[0] - a[0]) * t + side, 0, a[2] + (c[1] - a[2]) * t]; if (!D.region('gonzo', { op: 'spawn', at: at(0.75, 0.3), yaw: 0.83 })) return 'no gonzo'; const r = D.region('rivals', { op: 'spawn', rats: [{ id: 'g1', at: at(0.3, -0.25), yaw: Math.PI / 2, aware: true, hold: 120 }, { id: 'g2', at: at(0.45, 0.35), yaw: Math.PI / 2, aware: true, hold: 120 }] }); if (!(await until(() => ((D.region('rivals') || {}).rats || []).length >= 2, 10000))) return 'the grunts never came'; return null;", "_note": "P7-193: Gonzo's arena with four fight rats in view (Gonzo, two grunts held in a stare down, Haru), from the arena start as storm_drains_arena_medium_dpr2."},
+      {"id": "shotengai_full", "region": "shotengai", "variant": {"time": "night", "weather": "rain"}, "feet": [38.4, 0, -0.5], "yaw": -1.6, "pitch": 0.2}
     ]
  }
 }

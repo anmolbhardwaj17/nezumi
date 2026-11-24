@@ -465,6 +465,11 @@ export interface BuiltRegion {
    * `--atlas-ab`).
    */
   bakeAtlasSkip?: false | readonly string[];
+  /**
+   * P7-193: the High preset's render scale while this region is current (0.5 to 1; the den hub's P2B-003 rule for a place).
+   * For a region whose pinned High perf view is over the 10.5 ms gpuCost budget at full resolution (TECH "Performance budgets").
+   */
+  highRenderScale?: number;
   /** AI humans that live in this region (patrol routes are anchor names of this region); the runtime spawns them on load. */
   actors?: ActorSpawn[];
   /** Sleeping alley cats (P2-023, `actors/cat`): where each one curls up; the runtime spawns them on load. */

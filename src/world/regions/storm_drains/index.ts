@@ -80,6 +80,8 @@ const BAKE_BUDGET = { chamber: 12_000, reach: 1_800 } as const;
 const HALF_PI = Math.PI / 2;
 /** Where the culvert's trickle runs (x): down the culvert's west half and over the landing's lip, clear of entrance_grate. */
 const TRICKLE_X = -0.42;
+/** P7-193: the High preset's render scale in the storm drains (`BuiltRegion.highRenderScale`). */
+export const STORM_DRAINS_HIGH_RENDER_SCALE = 0.9;
 
 /**
  * Look numbers (render only: none reaches the light gem). Started from the den kitchen pipe's dark teal (STYLE_BIBLE "Chapter
@@ -1094,6 +1096,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     // geometry (bakecheck --atlas-ab, IQR 0.02): here the vertex bake programs run 0.14 ms under the plain ones, a driver
     // layout the atlas variant does not get (P5-085 saw the same sensitivity).
     bakeAtlasSkip: false,
+    // P7-193: High draws at 0.9 of its pixel ratio here. At full resolution the storm view (storm_drains_storm) measured
+    // 10.7 to 10.8 ms gpuCost on an idle machine, over the 10.5 ms High budget, and the entrance chamber 10.3; at 0.9 they
+    // read 9.0 and 8.5 (the cost is fill: water, wet brick, AO and SSR on every pixel).
+    highRenderScale: STORM_DRAINS_HIGH_RENDER_SCALE,
     reverb: 'pipe',
     // P5-008: the brick floors and quays are wet in any weather: the claws sound damp on them (foley only).
     foleyDamp: true,

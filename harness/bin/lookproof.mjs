@@ -466,7 +466,22 @@ async function perfRun(set) {
           if (!(await until(() => D.ui('den').active && D.ui('state').screen === 'play' && !D.ui('state').loading.visible, 60000))) return 'the den hub never opened';
         } else await D.loadRegion(v.region, v.variant);
         if (!(await until(() => D.state().region === v.region && D.state().player && D.state().player.grounded, 20000))) return `region ${v.region} or the rat on the ground never came`;
-        if (!D.region('cameraPlace', { feet: v.feet, yaw: v.yaw, pitch: v.pitch })) return 'cameraPlace failed';
+        // P7-193: `setup` stages the view's actors (the Gonzo arena's fight); `anchor` places on a named anchor or the rat's spawn.
+        if (v.setup) {
+          const err = await new Function('D', 'until', `return (async () => { ${v.setup}\n })();`)(D, until);
+          if (err) return `setup: ${err}`;
+        }
+        let feet = v.feet;
+        let yaw = v.yaw;
+        if (v.anchor === 'spawn') {
+          const p = D.state().player;
+          feet = [p.pos[0], p.pos[1], p.pos[2]];
+          if (typeof yaw !== 'number') yaw = p.yaw;
+        } else if (typeof v.anchor === 'string') {
+          feet = D.region('anchorPos', { name: v.anchor });
+          if (!feet) return `no anchor ${v.anchor} in ${v.region}`;
+        }
+        if (!D.region('cameraPlace', { feet, yaw, pitch: v.pitch })) return 'cameraPlace failed';
         D.hud(false);
         return window.devicePixelRatio === 2 ? null : `devicePixelRatio ${window.devicePixelRatio}`;
       }, v).catch((e) => firstLine(e)), T.stageMs, 'staging');

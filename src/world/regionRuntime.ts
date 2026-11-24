@@ -1606,6 +1606,9 @@ export class RegionRuntime {
       old.onLeave?.();
       this.releaseRegionBus(old);
     }
+    // P7-193: the new region's High render scale (lifted when a region without one comes in).
+    this.regionScaleOff?.();
+    this.regionScaleOff = typeof built.highRenderScale === 'number' && built.highRenderScale < 1 ? scaleRender('high', built.highRenderScale) : null;
     if (old && background) this.leftBehind.push(old);
     const oldNow = old && !background ? old : null;
     lap('commit');
@@ -1754,6 +1757,8 @@ export class RegionRuntime {
   private occluderSweep = 0;
   /** Debug (P2B-003): the remover of a `region('renderScale')` render scale. */
   private debugScaleOff: (() => void) | null = null;
+  /** P7-193: lifts the current region's High render scale (`BuiltRegion.highRenderScale`). */
+  private regionScaleOff: (() => void) | null = null;
   /** Debug (P2B-003): the remover of a `region('reflectScale')` reflection scale. */
   private debugReflectOff: (() => void) | null = null;
   private sceneSetup: Parameters<RenderSystem['setScene']>[2] = null;

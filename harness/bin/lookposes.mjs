@@ -90,7 +90,17 @@ export function validatePoses(poses, { root = ROOT } = {}) {
     for (const q of perf.presets || []) if (!['low', 'medium', 'high'].includes(q)) errs.push(`perf: unknown preset "${q}"`);
     for (const v of perf.views) {
       const vw = `perf view ${v?.id ?? '?'}`;
-      if (checkVariant(vw, v.region, v.variant)) checkPlace(vw, v);
+      if (!checkVariant(vw, v.region, v.variant)) continue;
+      // P7-193: a perf view may stand on an anchor (`anchor: 'spawn'` is the rat's own spawn and facing) instead of feet, and run
+      // a `setup` (the body of an async function of D and until, returning an error text or nothing) before the camera is placed.
+      if (v.setup !== undefined && (typeof v.setup !== 'string' || !v.setup.trim())) errs.push(`${vw}: setup must be a script text`);
+      if (v.anchor !== undefined) {
+        if (typeof v.anchor !== 'string' || !v.anchor) errs.push(`${vw}: anchor must be a name`);
+        if (v.feet !== undefined) errs.push(`${vw}: give feet or an anchor, not both`);
+        if (v.anchor !== 'spawn' && !isNum(v.yaw)) errs.push(`${vw}: yaw must be a number`);
+        if (v.yaw !== undefined && !isNum(v.yaw)) errs.push(`${vw}: yaw must be a number`);
+        if (!isNum(v.pitch)) errs.push(`${vw}: pitch must be a number`);
+      } else checkPlace(vw, v);
     }
   }
   return errs;
