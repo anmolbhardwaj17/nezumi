@@ -3,7 +3,7 @@
 // (set by the scenario before the script):
 //   'm05'       M05 at cp_alley (the arcade's back landing): walk east off the landing along the flooded floor toward the
 //               meter box and AC4. The gate sweeps the rat back (mission retry, reason swept, toast "Swept away") before any
-//               objective is done; it is back on arcade_back. Position of the sweep quoted.
+//               objective is done; it is back on arcade_step. Position of the sweep quoted.
 //   'm18_alley' M18 from the start (denki_vent): off the vent's ledge onto the floor, west toward the arcade's back door:
 //               swept back to the start (no checkpoint yet). Then from cp_ac4 (AC4's top, before the swing): the line at
 //               hook_ac_s, let go at once (gadget) into the water: back on cp_ac4. Then from cp_ac5 (AC5's top, after the
@@ -134,8 +134,8 @@ try {
     const wb = warnedBefore(t0, 'M05 floor', 'm05_swept');
     if (wb) return fail(wb, result);
     if (back.checkpoint !== 'cp_alley' || back.done.includes('m05_line')) return fail(`not back at cp_alley with the line still to do: ${JSON.stringify(back)}`, result);
-    const a = anchor('arcade_back');
-    if (Math.hypot(back.at[0] - a[0], back.at[2] - a[2]) > 0.3) return fail(`not on arcade_back: ${JSON.stringify(back.at)}`, result);
+    const a = anchor('arcade_step'); // P7-423: cp_alley lands on arcade_step (clear of the door leaf)
+    if (Math.hypot(back.at[0] - a[0], back.at[2] - a[2]) > 0.3) return fail(`not on arcade_step: ${JSON.stringify(back.at)}`, result);
     await S.shot('gate_m05_back');
   } else if (MODE === 'm18_alley') {
     // 1. From the start: off the vent's ledge onto the floor, west toward the arcade's back door.

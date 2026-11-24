@@ -266,7 +266,8 @@ try {
   await hop('drain_entrance', 'den', 'drain_exit');
   await D.loadRegion('shotengai', { time: 'night', weather: 'rain' });
   await frames(5);
-  await hop('alley_mouth', 'back_alley', 'arcade_back');
+  // P7-423: the trip in through arcade_back lands on arcade_step (`arriveAt`), clear of the arcade's ajar back door.
+  await hop('alley_mouth', 'back_alley', 'arcade_step');
   await hop('arcade_back', 'shotengai', 'alley_mouth');
   await D.loadRegion('ramen_kitchen', { time: 'night', weather: 'heavy_rain' });
   await frames(5);

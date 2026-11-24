@@ -561,6 +561,12 @@ export interface BuiltRegion {
    * its top (the climb), while a trip back arrives at its foot (the `via` anchor).
    */
   linkAt?: Record<string, string>;
+  /**
+   * P7-423: where a trip in through a link arrives when that is not the link's own anchor (via anchor to arrival anchor): the
+   * alley's arcade_back stands at the tip of the arcade's ajar back door, so a camera behind a rat arriving there sat behind the
+   * door leaf; arrivals land on arcade_step instead, out of the link's walk-onto radius.
+   */
+  arriveAt?: Record<string, string>;
   /** P2-171: context hints by place (the first box holding the feet wins). */
   hints?: RegionHint[];
   /**

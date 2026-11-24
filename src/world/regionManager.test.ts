@@ -184,6 +184,11 @@ describe('RegionManager', () => {
     expect(mgr.arrivalAnchor(a, 'b')).toBe('door');
     // coming from nowhere: no start, so the first spawn* anchor
     expect(mgr.arrivalAnchor(a, 'zzz')).toBe('spawn');
+    // P7-423: `arriveAt` moves a link's arrival to another anchor (an unknown one is ignored)
+    a.arriveAt = { door: 'spawn' };
+    expect(mgr.arrivalAnchor(a, 'b')).toBe('spawn');
+    a.arriveAt = { door: 'nowhere' };
+    expect(mgr.arrivalAnchor(a, 'b')).toBe('door');
     disposeRegion(a);
     mgr.disposeAll();
   });

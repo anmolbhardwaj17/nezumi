@@ -47,7 +47,7 @@ describe('M05 def', () => {
       expect(ANCHORS[o.region ?? '']?.[o.anchor], `${o.id} ${o.anchor}`).toBeDefined();
     }
     expect(SHOTENGAI_ANCHORS[m.start.anchor]).toBeDefined();
-    expect(m.objectives[0]).toMatchObject({ type: 'reach', anchor: 'arcade_back', region: 'back_alley' });
+    expect(m.objectives[0]).toMatchObject({ type: 'reach', anchor: 'arcade_step', region: 'back_alley' }); // P7-423: the trip in lands there
     for (const c of m.checkpoints) {
       expect(ANCHORS[c.region]?.[c.anchor], c.id).toBeDefined();
       if (c.face) expect(ANCHORS[c.region]?.[c.face], `${c.id} face`).toBeDefined();

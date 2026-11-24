@@ -1066,6 +1066,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     hideSpots: BACK_ALLEY_HIDE_SPOTS,
     // P2-172: the arcade's back door is 0.9 m wide.
     linkRadius: { arcade_back: 0.45 },
+    // P7-423: a trip in from the arcade or the parlour lands on arcade_step, clear of the ajar door leaf (camera behind it).
+    arriveAt: { arcade_back: 'arcade_step' },
     // P3-035: the rival rats' nav grid (M20's thief runs from the arcade's back to the drain culvert).
     ratNav: { min: [0.05, -1.45], max: [14.0, 1.45] },
     water: flood ? [{ ...FLOOD_ZONE }] : [],

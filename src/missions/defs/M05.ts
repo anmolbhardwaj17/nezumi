@@ -10,7 +10,7 @@ import { SWEPT } from '../runtime/retry';
  *    mouth                                                      walks the north half of the arcade floor hosing it, his
  *                                                               stream a moving water flow zone that carries a rat ahead of
  *                                                               him, into his view; the lantern line and the bike rail go over
- *                                                               and round him; done on arrival at back_alley.arcade_back
+ *                                                               and round him; done on arrival at back_alley.arcade_step (P7-423)
  *                                                               through the alley mouth)
  *  2 The alley floor is flooded: climb AC units and cross the  m05_line (reach AC4's top, a_ac4_top: the AC stack and the
  *    laundry line                                               laundry line over the flood, or the gas pipe and the meter box)
@@ -35,7 +35,7 @@ export const M05_MISSION: MissionDef = {
   start: { region: 'shotengai', anchor: 'ramen_noren' },
   variant: { time: 'night', weather: 'heavy_rain', era: 'present' },
   objectives: [
-    { id: M05.alley, type: 'reach', text: "Get to the alley mouth across the arcade, out of the sweeper's hose", hint: 'Stay off the floor: take the lantern line or the bike rail', tip: 'The hose sweeps the arcade floor. Stay above it and keep moving.', anchor: 'arcade_back', radius: 0.5, region: 'back_alley' },
+    { id: M05.alley, type: 'reach', text: "Get to the alley mouth across the arcade, out of the sweeper's hose", hint: 'Stay off the floor: take the lantern line or the bike rail', tip: 'The hose sweeps the arcade floor. Stay above it and keep moving.', anchor: 'arcade_step', radius: 0.5, region: 'back_alley' },
     { id: M05.line, type: 'reach', text: 'Climb the AC units and cross the laundry line: the alley is flooded', hint: 'Walk into the coil guard to climb', tip: 'AC units are steps. Climb them one after another, then walk the line.', anchor: 'a_ac4_top', radius: 0.35, region: 'back_alley', after: [M05.alley] },
     { id: M05.cat, type: 'reach', text: 'Sneak past the sleeping cat on the crates to the broken vent', hint: '{hold} {sneak} to sneak', tip: 'He is asleep. Keep him that way and sneak past the crates.', anchor: 'denki_vent', radius: 0.3, region: 'back_alley', after: [M05.line] },
     { id: M05.denki, type: 'talk', text: 'Meet Denki', dialogue: 'M05_denki', auto: true, region: 'back_alley', after: [M05.cat] },
@@ -44,7 +44,8 @@ export const M05_MISSION: MissionDef = {
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal. cp_line stands on AC4's top, the cat a step away on the crates.
-    { id: 'cp_alley', region: 'back_alley', anchor: 'arcade_back', done: [M05.alley], face: 'ac_units' },
+    // P7-423: cp_alley (and the trip in from the arcade) lands on arcade_step: on arcade_back the camera sat behind the ajar door.
+    { id: 'cp_alley', region: 'back_alley', anchor: 'arcade_step', done: [M05.alley], face: 'ac_units' },
     { id: 'cp_line', region: 'back_alley', anchor: 'a_ac4_top', done: [M05.line], face: 'denki_vent' },
   ],
   // Three wedges: on the tobacconist's awning past the lantern line's end, on AC2's top past the laundry line's start, and on

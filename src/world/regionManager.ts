@@ -383,11 +383,14 @@ export class RegionManager {
 
   /**
    * Where the player arrives in `to` when coming from `from`: the anchor of the target's link back to `from`, else
-   * `start`, else the first anchor named like `spawn*`.
+   * `start`, else the first anchor named like `spawn*`. A region's `arriveAt` (P7-423) moves a link's arrival to another anchor.
    */
   arrivalAnchor(to: BuiltRegion, from: string): string | undefined {
     const back = [...(to.links ?? []), ...(this.defs[to.id]?.links ?? [])].find((l) => l.to === from && l.via in to.anchors);
-    if (back) return back.via;
+    if (back) {
+      const at = to.arriveAt?.[back.via];
+      return at !== undefined && at in to.anchors ? at : back.via;
+    }
     if ('start' in to.anchors) return 'start';
     return Object.keys(to.anchors).find((k) => k.startsWith('spawn'));
   }
