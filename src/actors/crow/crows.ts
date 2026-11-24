@@ -238,11 +238,12 @@ export class Crow {
         pos: b.spot,
         span: span * (S.start + (S.end - S.start) * u),
         opacity: S.startOpacity + (S.endOpacity - S.startOpacity) * u,
-        soft: 0.75 - 0.6 * u,
+        soft: 0.6 - 0.45 * u,
         yaw,
         // A ring from the start of the dive; dark once the spot is fixed (the hit circle). P7-178: stronger before the aim (0.35
-        // was lost on the dark tar of roof A by the opening's stain).
-        ring: b.aimFixed ? 0.6 + 0.4 * smooth((u - (1 - CROW.dive.aimFix / CROW.dive.time)) / 0.12) : 0.6 * smooth(u / 0.2),
+        // was lost on the dark tar of roof A by the opening's stain). P7-207: stronger and sooner again, and a darker, sharper
+        // disc from the start (still faint on roof A's speckled tar before the aim locked).
+        ring: b.aimFixed ? 0.8 + 0.2 * smooth((u - (1 - CROW.dive.aimFix / CROW.dive.time)) / 0.12) : 0.8 * smooth(u / 0.12),
       });
       return;
     }
@@ -503,6 +504,17 @@ export class CrowSystem {
     c.brain.lockExtra = Math.max(0, hold);
     for (const o of this.list.values()) if (o !== c && o.brain) o.brain.calm(calm);
     return true;
+  }
+
+  /** P7-207: every flying crow drops its lock and waits at least `secs` s (a dive in progress goes on). */
+  calmAll(secs: number): void {
+    for (const c of this.list.values()) c.brain?.calm(secs);
+  }
+
+  /** P7-207: true while any crow is in its dive (its shadow is on the roof). */
+  anyDiving(): boolean {
+    for (const c of this.list.values()) if (c.brain?.mode === 'dive') return true;
+    return false;
   }
 
   info(id?: string): CrowInfo[] {

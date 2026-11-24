@@ -144,7 +144,7 @@ export const M22_SOLUTION: Solution = {
     // overhead with the line up and the cover tagged (the still), then the shadow grows round the rat
     // (the still), the guard rolls aside late in the dive this first time, then as soon as it has grown.
     crowGuard(true, { at: 0.62, toward: rollToward, when: rollSafe }),
-    optionally([waitUntil('the taught dive', (w) => w.events().some((e) => e.type === 'mission:event' && (e.data as { type?: string } | undefined)?.type === 'crow_teach'), { timeout: 25 }), wait(0.6), shot('m22_teach_look')]),
+    optionally([waitUntil('the taught dive', (w) => w.events().some((e) => e.type === 'mission:event' && (e.data as { type?: string } | undefined)?.type === 'crow_teach'), { timeout: 40 }), wait(0.6), shot('m22_teach_look')]),
     waitUntil("a crow's dive at the rat", diving(0.55), { timeout: 25 }),
     shot('m22_beat1_shadow'),
     waitUntil('the dive to end', (w) => diveOver(w) || !diving()(w), { timeout: 4 }),

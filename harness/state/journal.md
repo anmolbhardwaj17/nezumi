@@ -3225,3 +3225,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-25 00:22 [P7-422] added: Phone results screen (844x390): Quit to title button cut off at the bottom of the panel
 - 2026-11-25 00:22 [P7-423] added: back_alley arcade_back landings (M05 cp_alley, arrivals from pachinko and shotengai) may put the camera behind the ajar door leaf; shoot and move to arcade_step (update swing_gates.js line 137)
 - 2026-11-25 00:22 [P7-424] added: Polish: unit test for stepHintDirector ignoring script:true retries; M20 beat1 pachinko hall borderline dim
+- 2026-11-25 00:22 [P7-206] start (attempt 1): Polish: shrine close-ups
+- 2026-11-25 00:22 [P7-207] start (attempt 1): Polish: M22 rooftops and crow dive close-ups
+- 2026-11-25 00:22 [P7-209] start (attempt 1): Polish: outro close-ups

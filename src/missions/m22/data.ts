@@ -107,6 +107,9 @@ export const TEACH = {
   lineSecs: 9,
   coverSecs: 7,
   hintId: 'm22_crow_dive',
+  /** P7-207: the opening holds the crows until no story line is on screen or waiting for this long (s), at most `briefMax` s. */
+  briefQuiet: 0.6,
+  briefMax: 30,
   line: 'A crow is diving: run under cover or press {dodge} just before it lands',
 } as const;
 

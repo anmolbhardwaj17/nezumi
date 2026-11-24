@@ -80,6 +80,11 @@ export interface CombatInput {
   stamina: number;
   /** Unit move stick direction in the world, or null when it is centred. */
   stick: [number, number] | null;
+  /**
+   * P7-207: with no stick a dodge rolls straight back unless this says the roll there drops off the floor (a ladder gap, a
+   * roof edge): then it takes the first safe of right, left and forward (back when none is).
+   */
+  dodgeSafe?: (dir: [number, number]) => boolean;
   /** The body's heading (rad, yaw 0 faces +z). */
   facing: number;
   /** A heading to lunge along (toward a rat target, `aimLunge`), or null for the facing. */
@@ -139,14 +144,21 @@ export function rollSide(dir: [number, number], facing: number): 1 | -1 {
   return dir[0] * r[0] + dir[1] * r[1] < -0.3 ? -1 : 1;
 }
 
-/** The dodge direction: along the stick, straight back from the facing with no stick. */
-export function dodgeDir(stick: [number, number] | null, facing: number): [number, number] {
+/**
+ * The dodge direction: along the stick, straight back from the facing with no stick. P7-207: with no stick and a `safe` test,
+ * the first of back, right, left and forward that it calls safe (back when none is): a stickless dodge never rolls off an edge.
+ */
+export function dodgeDir(stick: [number, number] | null, facing: number, safe?: (dir: [number, number]) => boolean): [number, number] {
   if (stick) {
     const l = Math.hypot(stick[0], stick[1]);
     if (l > 1e-6) return [stick[0] / l, stick[1] / l];
   }
   const f = fwd(facing);
-  return [-f[0], -f[1]];
+  const back: [number, number] = [-f[0], -f[1]];
+  if (!safe || safe(back)) return back;
+  const r = right(facing);
+  const options: Array<[number, number]> = [r, [-r[0], -r[1]], f];
+  return options.find((d) => safe(d)) ?? back;
 }
 
 /**
@@ -339,7 +351,7 @@ export function stepCombat(s: CombatState, i: CombatInput, dt: number): CombatSt
     s.dodgeBuf = 0;
     s.act = 'dodge';
     s.t = 0;
-    s.dir = dodgeDir(i.stick, i.facing);
+    s.dir = dodgeDir(i.stick, i.facing, i.dodgeSafe);
     s.side = rollSide(s.dir, i.facing);
     s.queued = false;
     s.buffered = false;

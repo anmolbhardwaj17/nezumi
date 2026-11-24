@@ -94,6 +94,10 @@ const VERB_TURN_RATE = MOVE.verbTurnRate;
 const COYOTE = MOVE.coyote;
 /** Steps of grounded history a fall height is measured from (the movement probe's `SUPPORT_LOOKBACK`). */
 const SUPPORT_STEPS = 6;
+/** P7-207: a stickless dodge avoids a roll whose path has no floor within this far (m) under the feet. */
+const DODGE_DROP = 0.3;
+/** P7-207: ... and the floor must go on this far (m) past the roll's end. */
+const DODGE_EDGE_MARGIN = 0.25;
 const LAND_CLIPS = ['land_squash', 'land_roll', 'crouch_land', 'hard_land'] as const;
 /** Pull up and climb top mantle time (s, P2-109: MOVE.ledge.pull). */
 const MANTLE_TIME = MOVE.ledge.pull;
@@ -1673,6 +1677,7 @@ export class PlayerSystem {
         galloping: sprintActive && this.velocity >= COMBAT.lunge.gallop,
         stamina: this.stamina.value,
         stick: len > 0.3 ? moveDir : null,
+        dodgeSafe: (d) => this.dodgeFloorAhead(feet, d),
         facing: this.facing,
         aim: aimLunge(feet, this.facing, bodies),
         lock: biteLock ? { yaw: biteLock.yaw, step: biteLock.step } : null,
@@ -1822,6 +1827,22 @@ export class PlayerSystem {
       this.stamina.exhausted = true;
       this.ctx?.bus.emit('stamina:exhausted', { exhausted: true });
     }
+  }
+
+  /**
+   * P7-207: floor all along a dodge roll's path from `feet` along `dir` (rays down at a third, two thirds and the end of
+   * `COMBAT.dodge.dist`, and `DODGE_EDGE_MARGIN` past it, each finding a floor within `DODGE_DROP` m under the feet): false
+   * at a gap or an edge (the roll must not end at the lip of a drop, like the rooftops' ladder gap).
+   */
+  private dodgeFloorAhead(feet: readonly number[], dir: [number, number]): boolean {
+    const dist = COMBAT.dodge.dist;
+    const y = feet[1] ?? 0;
+    for (const k of [1 / 3, 2 / 3, 1, 1 + DODGE_EDGE_MARGIN / dist]) {
+      const x = (feet[0] ?? 0) + dir[0] * dist * k;
+      const z = (feet[2] ?? 0) + dir[1] * dist * k;
+      if (!this.physics.raycastWorld({ x, y: y + 0.1, z }, { x: 0, y: -1, z: 0 }, 0.1 + DODGE_DROP)) return false;
+    }
+    return true;
   }
 
   /**

@@ -181,7 +181,7 @@
           "weather": "rain"
         }
       },
-      "framing": "Wide from behind Haru toward the hatch, rain light on the floor. Ginko beside him. The night's work is done.",
+      "framing": "From behind Haru toward the hatch, rain light on the floor, Ginko beside him (P7-209: closer, so the pair fills the frame). The night's work is done.",
       "duration": 3.5,
       "exposure": 1.1,
       "actors": [
@@ -197,33 +197,33 @@
       "camera": {
         "from": {
           "at": [
-            2.3,
-            0.32,
+            2.5,
+            0.27,
             -1.0
           ],
           "look": {
             "at": [
-              3.95,
-              0.05,
-              -0.5
+              3.75,
+              0.06,
+              -0.6
             ]
           },
-          "fov": 50
+          "fov": 44
         },
         "to": {
           "at": [
-            2.42,
-            0.3,
-            -0.97
+            2.56,
+            0.26,
+            -0.98
           ],
           "look": {
             "at": [
-              3.95,
-              0.05,
-              -0.5
+              3.75,
+              0.06,
+              -0.6
             ]
           },
-          "fov": 49
+          "fov": 43
         },
         "ease": "inOut"
       },

@@ -902,8 +902,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at('led_beads', BENCH.cx - 0.05, 0.23, BENCH.cz - 0.05, 0.3);
   at('cable_coil', BENCH.cx - 0.3, 0.23, BENCH.cz + 0.08, 0.5, { scale: 0.35 });
   // Chopsticks, bowls and loose thimbles around Miso's corner; coins and a bundle of rubber bands at the shop.
-  at('chopsticks', STOVE.cx + 0.1, 0, STOVE.cz + 0.4, 0.4);
-  at('bowl_ramen', STOVE.cx + 0.28, 0, STOVE.cz + 0.5, 0, { scale: 0.45 });
+  // P7-209: toned down (a placement tint): by the stove's fire they glowed hot in M02's outro close shots.
+  at('chopsticks', STOVE.cx + 0.1, 0, STOVE.cz + 0.4, 0.4, { tint: 0xa8a098 });
+  at('bowl_ramen', STOVE.cx + 0.28, 0, STOVE.cz + 0.5, 0, { scale: 0.45, tint: 0xa8a098 });
   // P2-135: the thimble and the matchbox lie beside the shop puddle, not in it (a red box in the water read as blood).
   at('thimble', -0.34, 0, 0.72, 0.0);
   at('coin', -0.3, 0, 1.2, 0.5);
@@ -978,7 +979,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const scatterGrime = split.decals.filter((it) => it.id === 'decal_grime_smudge');
   decals.addAll(split.decals.filter((it) => it.id !== 'decal_grime_smudge').map((it) => d(it.id, it.pos[0], it.pos[2], it.yaw, it.scale)));
   decals.addAll([
-    d('decal_water_ring', STOVE.cx + 0.05, STOVE.cz + 0.38, 0.4, 1.1),
+    // P7-209: a dark damp ring, not a pale one (it read as a glowing floor ring by the stove in M02's outro).
+    { ...d('decal_water_ring', STOVE.cx + 0.05, STOVE.cz + 0.38, 0.4, 1.1), tint: 0x5a544c },
     d('decal_water_ring', TETSU.cx + 0.4, TETSU.cz + 0.62, 1.3, 1.4),
     d('decal_water_ring', TRENCH.x1 + 0.65, 0.3, 0.2, 1.0),
     d('decal_receipt_crumpled', NESTS.haru.x + 0.5, NESTS.haru.z - 0.5, 0.7, 0.9),

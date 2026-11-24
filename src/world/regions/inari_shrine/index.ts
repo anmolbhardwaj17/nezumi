@@ -185,7 +185,8 @@ export const SHRINE_LOOK = {
   } satisfies SkyShade,
   /** The offering cloth (P4-023: a warm off white; the pale one burned in the hall lantern and the candle). */
   cloth: 0x969084,
-  clothDrape: 0x8e887c,
+  /** P7-206: a shade lower again (the drape was the brightest flat area by the lantern); each pleat varies under it. */
+  clothDrape: 0x847d70,
   /** The torii's lacquer in the fog's damp (P4-023: wet lacquer; the lanterns' highlights run down the posts). */
   lacquer: { roughness: 0.3, env: 1.3 },
   /**
@@ -986,6 +987,12 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     col([T.x0 - 0.01, T.top - 0.04, T.z0 - 0.01], [T.x1 + 0.01, T.top, T.z1 + 0.01], 'offering_cloth', 'cloth');
     // The drape: the south (sando) side and the west end hang in soft pleats to 6 cm off the gravel, a red band along the
     // hem, a purple woven border where it folds over the table's edge (P7-246: a flat plane before).
+    // P7-206: the drape read as a plain cream box (the brightest flat area): each pleat now takes its own shade (the folds
+    // facing away a step darker), the hem sags a little unevenly, the foot carries a damp grey band where the gravel splashes
+    // it, a few water stains run down from the edge, and paper shide hang over the front. `decal_offering_spread` (the cloth's
+    // printed spread) stays a future art hook on the top.
+    const ih = (i: number, k: number): number => ((Math.imul(i * 7919 + k * 104729 + 13, 2654435761) >>> 0) % 997) / 997;
+    let pleatN = 0;
     const pleats = (a: V3, b: V3, out: V3): void => {
       const len = Math.hypot(b[0] - a[0], b[2] - a[2]);
       const n = Math.max(2, Math.round(len / 0.055));
@@ -1001,15 +1008,51 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
         const yaw = -Math.atan2(p1[2] - p0[2], p1[0] - p0[0]);
         const cx = (p0[0] + p1[0]) / 2;
         const cz = (p0[2] + p1[2]) / 2;
-        // The cloth (the folds shade themselves by facing) and its red hem.
-        pb.box('cloth', SHRINE_LOOK.clothDrape, [w + 0.002, T.top - 0.1, 0.004], { at: [cx, (T.top + 0.1) / 2, cz], rot: [0, yaw, 0] });
-        pb.box('cloth', 0xb82a20, [w + 0.002, 0.04, 0.006], { at: [cx, 0.08, cz], rot: [0, yaw, 0] });
+        // The cloth (the folds shade themselves by facing, and each its own shade) and its red hem, a little uneven.
+        const n0 = pleatN++;
+        const shade = new THREE.Color(SHRINE_LOOK.clothDrape).multiplyScalar((i % 2 ? 0.93 : 1.0) - 0.06 * ih(n0, 1));
+        const sag = 0.012 * ih(n0, 2);
+        const hem = 0.1 - sag;
+        pb.box('cloth', shade.getHex(), [w + 0.002, T.top - hem, 0.004], { at: [cx, (T.top + hem) / 2, cz], rot: [0, yaw, 0] });
+        pb.box('cloth', 0xb82a20, [w + 0.002, 0.04, 0.006], { at: [cx, hem - 0.02, cz], rot: [0, yaw, 0] });
+        // The damp foot: a grey brown band over the hem (splashed from the gravel), proud of the cloth by a hair.
+        const nx = out[0] * 0.0032;
+        const nz = out[2] * 0.0032;
+        pb.box('cloth', new THREE.Color(0x5e5850).multiplyScalar(0.9 + 0.15 * ih(n0, 3)).getHex(), [w + 0.002, 0.05 + 0.03 * ih(n0, 4), 0.002], { at: [cx + nx, hem + 0.045, cz + nz], rot: [0, yaw, 0] });
+        // Now and then a water stain runs down from the table's edge (a long pale brown streak).
+        if (ih(n0, 5) > 0.7) {
+          const sl = 0.18 + 0.3 * ih(n0, 6);
+          pb.box('cloth', 0x6e6458, [w * 0.6, sl, 0.002], { at: [cx + nx, T.top - 0.07 - sl / 2, cz + nz], rot: [0, yaw, 0] });
+        }
       }
     };
     pleats([T.x0 - 0.01, 0, T.z0 - 0.012], [T.x1 + 0.012, 0, T.z0 - 0.012], [0, 0, -1]);
     pleats([T.x0 - 0.012, 0, T.z0 - 0.01], [T.x0 - 0.012, 0, T.z1 + 0.012], [-1, 0, 0]);
     pbox('p', 'cloth', 0x4a2a5a, [T.x0 - 0.038, T.top - 0.05, T.z0 - 0.038], [T.x1 + 0.014, T.top + 0.001, T.z0 - 0.032]);
     pbox('p', 'cloth', 0x4a2a5a, [T.x0 - 0.038, T.top - 0.05, T.z0 - 0.038], [T.x0 - 0.032, T.top + 0.001, T.z1 + 0.014]);
+    // P7-206: a straw shimenawa cord along the front's border with three paper shide hanging from it (zigzag strips), and a
+    // gold kitsune crest stitched in the middle of the front.
+    pcyl('p', 'cloth', 0xb8a070, [T.x0 - 0.04, T.top - 0.055, T.z0 - 0.042], [T.x1 + 0.016, T.top - 0.055, T.z0 - 0.042], 0.009, 6);
+    for (const sx of [T.x0 + 0.16, (T.x0 + T.x1) / 2, T.x1 - 0.14]) {
+      for (let k = 0; k < 4; k++) {
+        const zig = k % 2 ? 0.012 : -0.012;
+        pb.box('paper', 0xe8e4da, [0.03, 0.042, 0.002], { at: [sx + zig, T.top - 0.08 - k * 0.04, T.z0 - 0.044 - k * 0.0015], rot: [0.04, 0, k % 2 ? 0.08 : -0.08] });
+      }
+    }
+    {
+      const cx = (T.x0 + T.x1) / 2;
+      const cy = T.top - 0.38;
+      pb.cyl('cloth', 0x8a6a2a, 0.07, 0.07, 0.002, { at: [cx, cy, T.z0 - 0.031], rot: [Math.PI / 2, 0, 0] }, 16);
+      pb.cyl('cloth', 0x5a2a20, 0.055, 0.055, 0.002, { at: [cx, cy, T.z0 - 0.0325], rot: [Math.PI / 2, 0, 0] }, 16);
+      // The fox's head in the ring: two ears and a narrow snout (gold thread).
+      pb.box('cloth', 0xa8843a, [0.05, 0.035, 0.002], { at: [cx, cy - 0.005, T.z0 - 0.034] });
+      pb.box('cloth', 0xa8843a, [0.014, 0.04, 0.002], { at: [cx, cy - 0.035, T.z0 - 0.034] });
+      for (const s of [-1, 1]) pb.box('cloth', 0xa8843a, [0.014, 0.03, 0.002], { at: [cx + s * 0.018, cy + 0.025, T.z0 - 0.034], rot: [0, 0, s * -0.35] });
+    }
+    // At the cloth's foot on the gravel: a cup of sake someone set down, two coins, a fallen fried tofu leaf.
+    pb.lathe('plastic', 0xf0ece2, [[0.001, 0], [0.02, 0.0], [0.026, 0.024], [0.028, 0.026]], { at: [T.x0 + 0.28, 0.005, T.z0 - 0.09] }, 10);
+    for (const [dx, dz] of [[0.42, -0.07], [0.46, -0.1]] as const) pb.cyl('enamel', 0xa8843a, 0.011, 0.011, 0.002, { at: [T.x0 + dx, 0.006, T.z0 + dz], rot: [0.1, 0, 0.12] }, 10);
+    pb.box('cloth', 0xb87a3a, [0.05, 0.008, 0.032], { at: [T.x0 + 0.64, 0.008, T.z0 - 0.08], rot: [0, 0.6, 0.05] });
     // The offerings: two sanbo trays on their stands (inari sushi, rice), a pair of sake bottles, cups, a candle, coins,
     // and the Dobu-kai drop (a small paper packet) under the near tray's edge.
     const y = T.top;
@@ -1698,7 +1741,18 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     disposers.push(() => groveMist.dispose());
   }
   // Low mist banks lying on the precinct in the fog (one draw, no depth write: never a cover).
-  const mist = variant.weather === 'fog' ? createGroundMist(mistBanks(STEPS_TOP_X + 0.4, ROOF.edgeX + 1.0, 3.6, SHRINE_MIST.step, 11).map((b) => ({ ...b, z: b.z + TORII.z })), { color: SHRINE_MIST.color, opacity: SHRINE_MIST.opacity }) : null;
+  // P7-206: the banks overlapped into one flat pale band between the lanterns and the tunnel: each bank now has its own
+  // strength (some near clear), height and shade, so the band reads as drifting layers with gaps.
+  const mist = variant.weather === 'fog'
+    ? createGroundMist(
+        mistBanks(STEPS_TOP_X + 0.4, ROOF.edgeX + 1.0, 3.6, SHRINE_MIST.step, 11).map((b, i) => {
+          const k = ((Math.imul(i * 7919 + 31, 2654435761) >>> 0) % 997) / 997;
+          const j = ((Math.imul(i * 104729 + 17, 2246822519) >>> 0) % 997) / 997;
+          return { ...b, z: b.z + TORII.z, a: 0.25 + 0.95 * k, h: b.h * (0.7 + 1.1 * j), shade: 0.72 + 0.4 * j };
+        }),
+        { color: SHRINE_MIST.color, opacity: SHRINE_MIST.opacity },
+      )
+    : null;
   if (mist) {
     mist.mesh.name = 'ish_mist';
     root.add(mist.mesh);

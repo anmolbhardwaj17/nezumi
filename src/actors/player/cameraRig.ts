@@ -422,7 +422,7 @@ export const CAMERA = {
   /** Shake angle under this (deg) counts as none (`shakeDeg`). */
   shakeFloor: 1e-4,
   /** Smoothing time constants in seconds. */
-  tau: { orbit: 0.045, distOut: 0.18, liftUp: 0.08, liftDown: 0.3, fov: 0.2, shot: 0.25, subtitle: 0.22 },
+  tau: { orbit: 0.045, distOut: 0.18, liftUp: 0.08, liftDown: 0.3, fov: 0.2, shot: 0.25, subtitle: 0.22, shotOffset: 0.3 },
 } as const;
 
 /**
@@ -446,6 +446,11 @@ export interface CameraShot {
   easeOut?: boolean;
   /** P7-178: the release's time constant (s) for an `easeOut` shot (default `CAMERA.tau.shot`). */
   outTau?: number;
+  /**
+   * P7-207: the `pivotOffset` eases in (and back out once the shot is cleared) over `CAMERA.tau.shotOffset` instead of jumping
+   * (M22's taught dive moves the view out from between the ladder's grab rails).
+   */
+  easeOffset?: boolean;
 }
 
 export interface CameraFrameInput {
@@ -623,6 +628,9 @@ export class CameraRig {
   private fov: number = CAMERA.fov.base;
   private shot: CameraShot | null = null;
   private shotW = 0;
+  /** P7-207: the eased pivot offset of an `easeOffset` shot (and its release); `offEaseOn` while it is not back at zero. */
+  private readonly offS = new THREE.Vector3();
+  private offEaseOn = false;
   /** P7-178: the cleared shot's aim the view eases back from (an `easeOut` shot), or null. */
   private shotOut: [number, number, number] | null = null;
   private shotOutTau: number = CAMERA.tau.shot;
@@ -1095,6 +1103,8 @@ export class CameraRig {
     this.bossVel.clear();
     this.shotW = this.shot ? 1 : 0;
     this.shotOut = null;
+    this.offS.set(0, 0, 0);
+    this.offEaseOn = false;
     this.subtitleS = this.subtitleOn;
     this.subtitleHold = this.subtitleOn ? CAMERA.subtitleHold : 0;
     this.ahead.reset();
@@ -2027,7 +2037,15 @@ export class CameraRig {
       }
     }
 
-    const off = this.shot?.pivotOffset;
+    let off = this.shot?.pivotOffset;
+    if (this.shot?.easeOffset || (this.offEaseOn && !this.shot)) {
+      const tgt = this.shot?.easeOffset && this.shot.pivotOffset ? this.shot.pivotOffset : ([0, 0, 0] as const);
+      const k = 1 - Math.exp(-step / CAMERA.tau.shotOffset);
+      this.offS.set(this.offS.x + (tgt[0] - this.offS.x) * k, this.offS.y + (tgt[1] - this.offS.y) * k, this.offS.z + (tgt[2] - this.offS.z) * k);
+      this.offEaseOn = this.shot?.easeOffset === true || this.offS.lengthSq() > 1e-6;
+      if (!this.offEaseOn) this.offS.set(0, 0, 0);
+      off = [this.offS.x, this.offS.y, this.offS.z];
+    }
     // Behind the shoulder in tunnels: the pivot moves to the view's right (-cos yaw, sin yaw), so the rat sits a little left.
     // On a tube rail none: the camera stays on the pipe's centre line (P2-076 attempt 3).
     const sh = this.shot || rail ? 0 : CAMERA.tunnel.shoulder * sq;

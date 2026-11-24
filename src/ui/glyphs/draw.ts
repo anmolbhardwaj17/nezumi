@@ -225,14 +225,42 @@ export function actionGlyphEl(bindings: BindingMap, action: ActionId, device: Pr
 export function renderPromptText(parent: HTMLElement, text: string, bindings: BindingMap, device: PromptDevice, padFamily: PadFamily, size = 24): Glyph[] {
   const drawn: Glyph[] = [];
   parent.replaceChildren();
-  for (const part of parsePromptText(promptTextFor(text, device))) {
+  // P7-207: a key cap never starts or ends a wrapped line alone ("...press" / "[X] just before it lands"): the word
+  // before it and the word after it stay on its line in one no-wrap run.
+  const parts = parsePromptText(promptTextFor(text, device));
+  let keep: HTMLElement | null = null;
+  let lead = '';
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i]!;
     if ('text' in part) {
-      parent.append(document.createTextNode(part.text));
+      let t = part.text;
+      if (keep) {
+        const m = /^\s?\S*/.exec(t);
+        const head = m ? m[0] : '';
+        keep.append(document.createTextNode(head));
+        t = t.slice(head.length);
+        keep = null;
+      }
+      const next = parts[i + 1];
+      if (next && !('text' in next)) {
+        const m = /(\S+\s?)$/.exec(t);
+        lead = m && m[1] ? m[1] : '';
+        t = t.slice(0, t.length - lead.length);
+      }
+      if (t) parent.append(document.createTextNode(t));
       continue;
     }
     const g = actionGlyph(bindings, part.action, device, padFamily);
     drawn.push(g);
-    parent.append(glyphEl(g, size));
+    if (!keep) {
+      keep = document.createElement('span');
+      keep.className = 'prompt-keep';
+      keep.style.whiteSpace = 'nowrap';
+      if (lead) keep.append(document.createTextNode(lead));
+      lead = '';
+      parent.append(keep);
+    }
+    keep.append(glyphEl(g, size));
   }
   return drawn;
 }

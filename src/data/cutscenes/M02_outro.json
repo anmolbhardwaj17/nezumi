@@ -1,7 +1,7 @@
 {
   "id": "M02_outro",
   "mission": "M02",
-  "note": "P7-189 outro, staged in P7-190: the mission's last objective (in place of the end talk), then the fade to the results. Reuses existing line ids, no new story. Cameras checked in engine (scenario outro_ch12: every rat whole or out of frame, no probe fallback). Obaa Miso by her pantry takes the chashu and the cheese rind (M02_end). Last shot: she goes to the stove and Haru follows. P7-269: the two shots on white fur take a softer key swung off the camera axis (`key.side`), so the fur keeps its shading.",
+  "note": "P7-189 outro, staged in P7-190: the mission's last objective (in place of the end talk), then the fade to the results. Reuses existing line ids, no new story. Cameras checked in engine (scenario outro_ch12: every rat whole or out of frame, no probe fallback). Obaa Miso by her pantry takes the chashu and the cheese rind (M02_end). Last shot: she goes to the stove and Haru follows. P7-269: the two shots on white fur take a softer key swung off the camera axis (`key.side`), so the fur keeps its shading. P7-209: s1 and s2 a step darker with a weaker key, s3 darker (the bowl, the chopsticks and the floor ring by the stove glowed hot).",
   "region": "den",
   "variant": {
     "time": "night",
@@ -24,7 +24,7 @@
       },
       "framing": "Low two shot at the pantry. Miso, flour on her apron, pleased and scolding. Haru small in front of her.",
       "duration": 5,
-      "exposure": 1.1,
+      "exposure": 1.0,
       "actors": [
         {
           "who": "haru",
@@ -107,7 +107,7 @@
           0.08,
           -0.91
         ],
-        "scale": 0.6,
+        "scale": 0.45,
         "side": -0.9
       }
     },
@@ -124,7 +124,7 @@
       "framing": "Closer on Miso, paws on her hips, then a wave toward the stove.",
       "lineDelay": 0.3,
       "duration": 4,
-      "exposure": 1.1,
+      "exposure": 1.0,
       "actors": [],
       "lines": [
         "M02_280"
@@ -168,7 +168,7 @@
           0.08,
           -1.1
         ],
-        "scale": 0.6,
+        "scale": 0.45,
         "side": -0.9
       }
     },
@@ -184,7 +184,7 @@
       },
       "framing": "From behind Haru toward the stove: Miso goes to her stove and Haru follows to her pantry spot. The haul is in.",
       "duration": 3,
-      "exposure": 0.95,
+      "exposure": 0.88,
       "actors": [
         {
           "who": "miso",

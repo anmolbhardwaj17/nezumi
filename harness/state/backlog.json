@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-24T18:52:41.923Z",
+  "updated": "2026-11-24T18:52:58.334Z",
   "phases": [
     {
       "id": "P0",
@@ -20113,10 +20113,11 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-11T11:57:36.042Z"
+      "created": "2026-11-11T11:57:36.042Z",
+      "started": "2026-11-24T18:52:58.226Z"
     },
     {
       "id": "P7-207",
@@ -20128,10 +20129,11 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-11T15:19:55.269Z"
+      "created": "2026-11-11T15:19:55.269Z",
+      "started": "2026-11-24T18:52:58.281Z"
     },
     {
       "id": "P7-208",
@@ -20162,14 +20164,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P7-180: M43 Tetsu's tail passes through the cage back bars; Haru's tail hangs over the table edge in M43 s1 and s3; M27 s1 a dark table leg stands between the pair; M22 Ginko speaks off screen, never seen.",
         "From P7-181: M44 closing wide reads rats small with a crate in front of the trolley; M22 s2 Haru close has a lot of empty floor; M22 crow-hit outro variant never exercised in a framing run (no debug hit event); outro_framing sees Karasu as a vertical column only, tail not checked by tool.",
         "From P7-191: M50_karasu s1 and CH4_end s1 are wide with Haru small; outro_m50_s2 faint red dot on Haru's paws (cheese glint?); regenerate p7191 after sheets for CH4_end and M50 (builder's came from neg runs)."
       ],
-      "created": "2026-11-11T19:15:03.621Z"
+      "created": "2026-11-11T19:15:03.621Z",
+      "started": "2026-11-24T18:52:58.334Z"
     },
     {
       "id": "P7-210",

@@ -78,7 +78,7 @@ export const CROW = {
   /** Flap bursts while circling: one burst of `flaps` beats every `every` s (glide between). */
   flap: { hz: 3.2, flaps: 3, every: 4.5 },
   /** The ground shadow under a circling crow: faint and soft; the telegraph grows from `start` to `end` wing span (m). */
-  shadow: { circleOpacity: 0.16, circleSpan: 0.55, start: 0.4, end: 1.05, startOpacity: 0.45, endOpacity: 0.9 },
+  shadow: { circleOpacity: 0.16, circleSpan: 0.55, start: 0.4, end: 1.05, startOpacity: 0.62, endOpacity: 0.92 },
 } as const;
 
 /** Karasu's perched idles (s): how long each lasts and the quiet between them. */

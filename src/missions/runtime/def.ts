@@ -484,6 +484,8 @@ export interface MissionScriptHost {
    * wait `calm` s, and the camera looks up at it through the lock and the start of its stoop. False when it cannot now. Optional so script tests need none.
    */
   crowTeach?(o: CrowTeach): boolean;
+  /** P7-207: every flying crow drops a lock and waits at least `secs` s (M22 holds the sky while Ginko briefs). Optional. */
+  crowsCalm?(secs: number): void;
   /**
    * P7-179: a local camera hint: the follow camera turns to look along `yaw` (rad, the view's heading: 0 looks +z, -pi/2 looks
    * -x) and holds it like look input (no ledge overlook stop or side swing turns it away; look input still wins for a while),

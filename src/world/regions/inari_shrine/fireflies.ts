@@ -14,7 +14,7 @@ export const FIREFLY_ZONES: ReadonlyArray<{ box: readonly [number, number, numbe
   // Beyond the south bamboo fence among the side shrines and the bushes.
   { box: [4.5, 0.15, -2.4, 29.0, 1.4, -0.2], n: 22 },
   // Low along the south fence inside (seen at rat height).
-  { box: [4.5, 0.12, 0.45, 20.5, 0.9, 1.6], n: 7 },
+  { box: [4.5, 0.12, 0.45, 20.5, 0.9, 1.6], n: 10 },
   // Over the north fence among the camellias and the bamboo.
   { box: [4.0, 1.0, 10.0, 15.2, 2.6, 11.6], n: 9 },
   { box: [21.0, 1.0, 10.0, 29.0, 2.6, 11.4], n: 4 },
@@ -38,12 +38,13 @@ void main() {
   p.z += aSpan.z * (0.55 * sin(t * 0.17 + aSeed.y * 6.2832) + 0.3 * sin(t * 0.41 + aSeed.z * 7.0));
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
-  // On for a couple of seconds, off for a few (each its own period and phase).
+  // On for a couple of seconds, off for a few (each its own period and phase). P7-206: on longer (more lit at once) and
+  // never quite out (a faint ember between flashes), a 4 px floor so a far one is still a dot at 1x.
   float period = 3.5 + aSeed.w * 4.0;
   float ph = fract(t / period + aSeed.x);
-  vGlow = smoothstep(0.0, 0.18, ph) * (1.0 - smoothstep(0.32, 0.55, ph));
-  float px = 0.05 * uScale / max(0.2, -mv.z);
-  gl_PointSize = clamp(px, 2.0, 16.0) * (0.6 + 0.4 * vGlow);
+  vGlow = 0.12 + 0.88 * smoothstep(0.0, 0.15, ph) * (1.0 - smoothstep(0.45, 0.7, ph));
+  float px = 0.06 * uScale / max(0.2, -mv.z);
+  gl_PointSize = clamp(px, 4.0, 14.0) * (0.7 + 0.3 * vGlow);
 }
 `;
 
@@ -53,9 +54,12 @@ varying float vGlow;
 void main() {
   vec2 d = gl_PointCoord - 0.5;
   float r = dot(d, d) * 4.0;
-  float a = (exp(-r * 9.0) + 0.35 * exp(-r * 2.5)) * vGlow;
+  // P7-206: a hot pale core (readable at 1x) inside the green halo; the halo stays small (no blobs).
+  float core = exp(-r * 22.0);
+  float a = (1.3 * core + 0.6 * exp(-r * 8.0) + 0.18 * exp(-r * 2.5)) * vGlow;
   if (a < 0.01) discard;
-  gl_FragColor = vec4(uColor * a, a);
+  vec3 col = mix(uColor, vec3(1.0, 1.0, 0.82) * 2.2, core);
+  gl_FragColor = vec4(col * a, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }

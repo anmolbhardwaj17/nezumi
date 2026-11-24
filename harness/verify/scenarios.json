@@ -18081,7 +18081,7 @@
      "timeout": 150000
     }
    ],
-   "_note": "P7-176: the Inari shrine dressing in night fog, 8 rat height views with the real follow camera, the HUD hidden and the visual clock held: ish_dress_<forecourt|steps|tunnel|offering|south_grounds|north_grounds|sky_line|hall_pool>. FAILS when a camera is not clear or region('shrineDress') reports no pieces. NEZUMI_QUERY=ishBefore=1 shoots the same views as ish_dress_before_<view> (the before set is kept in harness/reports/p7176/)."
+   "_note": "P7-176: the Inari shrine dressing in night fog, 8 rat height views with the real follow camera, the HUD hidden and the visual clock held: ish_dress_<forecourt|steps|tunnel|offering|south_grounds|north_grounds|sky_line|hall_pool>; P7-206 adds two held debug camera looks at a side shrine and its kitsune from the hill side of the south fence (ish_dress_hokora, ish_dress_kitsune). FAILS when a camera is not clear or region('shrineDress') reports no pieces. NEZUMI_QUERY=ishBefore=1 shoots the same views as ish_dress_before_<view> (the before set is kept in harness/reports/p7176/)."
   },
   {
    "name": "rooftops_dress",
@@ -18602,7 +18602,7 @@
      "timeout": 180000
     }
    ],
-   "_note": "P7-178: M22 fresh at the ladder: the first crow to lock on is a taught dive (mission:event crow_teach): its lock is held longer, the other crows wait, the camera looks up at it circling overhead (crow on screen high in the frame; shot m22_teach_look) with the hint line 'A crow is diving: run under cover or press X just before it lands', one crow eye and no overlap between the marker, the eye and the cover tags; the look follows the crow into the start of its stoop and lets go: by 0.5 of the dive the rat and the grown shadow are on screen, one alert crow eye, no stacked markers, no other crow locking or diving (shot m22_teach_shadow); a dodge then (input only) makes it miss, crow_dodged, no pip lost (shot m22_teach_dodged)."
+   "_note": "P7-178: M22 fresh at the ladder (P7-207: the crows wait out Ginko's opening lines first, up to 45 s): the first crow to lock on is a taught dive (mission:event crow_teach): its lock is held longer, the other crows wait, the camera looks up at it circling overhead (crow on screen high in the frame; shot m22_teach_look) with the hint line 'A crow is diving: run under cover or press X just before it lands', one crow eye and no overlap between the marker, the eye and the cover tags; the look follows the crow into the start of its stoop and lets go: by 0.5 of the dive the rat and the grown shadow are on screen, one alert crow eye, no stacked markers, no other crow locking or diving (shot m22_teach_shadow); a dodge then (input only) makes it miss, crow_dodged, no pip lost (shot m22_teach_dodged)."
   },
   {
    "name": "m22_gust",

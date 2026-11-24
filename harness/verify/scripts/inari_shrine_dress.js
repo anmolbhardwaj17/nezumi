@@ -1,7 +1,8 @@
 // P7-176 Inari shrine dressing (night fog, M23). Page-side script (async function body). Eight rat height views with the
 // real follow camera (`cameraPlace`), the HUD hidden and the region's visual clock held (two builds give the same frame):
 // the forecourt, the steps, the torii tunnel, the offering table, the south grounds, the north grounds, the sky line over
-// the hall, the hall's lantern pool. Shots ish_dress_<view>. Checks: every view's camera is clear and the dressing's
+// the hall, the hall's lantern pool, and (P7-206) a side shrine with its kitsune from the hill side of the south fence.
+// Shots ish_dress_<view>. Checks: every view's camera is clear and the dressing's
 // counts (region('shrineDress')) are logged. FAILS when a camera is not clear or the dressing is missing. The page query
 // ishBefore=1 (NEZUMI_QUERY) shoots the same views as ish_dress_before_<view> without the dressing check (the before set).
 const D = window.__nezumi.debug;
@@ -21,6 +22,12 @@ const VIEWS = [
   { name: 'sky_line', feet: [17.2, 0.015, 4.9], yaw: P / 2 + 0.35, pitch: -0.32 },
   { name: 'hall_pool', feet: [19.3, 0.015, 4.4], yaw: yawTo([19.3, 0, 4.4], [21.55, 0, 3.4]) - 0.4, pitch: 0.22 },
 ];
+// P7-206: rat height looks (a held debug camera, no rat: the hill has no walkable floor) at a side shrine (hokora) and its
+// small kitsune from the hill side of the bamboo fence; the only other view of them is through the fence's grid.
+const CAMS = [
+  { name: 'hokora', pos: [14.3, 0.2, 0.15], target: [14.25, 0.3, -0.6] },
+  { name: 'kitsune', pos: [14.4, 0.15, -0.18], target: [14.72, 0.25, -0.5] },
+];
 try {
   D.ui('setting', { path: 'access.subtitles', value: false });
   D.region('aiCones', { on: false });
@@ -39,6 +46,15 @@ try {
     D.hud(false);
     await S.shot(`ish_dress_${BEFORE ? 'before_' : ''}${v.name}`);
     D.hud(true);
+  }
+  if (!BEFORE) {
+    for (const c of CAMS) {
+      D.setCamera({ pos: c.pos, target: c.target });
+      await S.waitSim(0.4);
+      D.hud(false);
+      await S.shot(`ish_dress_${c.name}`);
+      D.hud(true);
+    }
   }
   D.region('visualClock', { at: null });
   const perf = D.perf ? D.perf() : null;

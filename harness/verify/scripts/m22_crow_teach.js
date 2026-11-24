@@ -47,7 +47,7 @@ try {
   const tEv = -1;
 
   // 1: the taught lock.
-  await until('the taught dive (crow_teach)', () => evAfter(tEv, mEvent('crow_teach')).length > 0, 30);
+  await until('the taught dive (crow_teach), after Ginko\'s briefing (P7-207)', () => evAfter(tEv, mEvent('crow_teach')).length > 0, 45);
   const teachEv = evAfter(tEv, mEvent('crow_teach'))[0];
   const id = teachEv.data.data ? teachEv.data.data.by : null;
   note(`teach ${JSON.stringify(teachEv.data)} at ${(S.clock().t - t0).toFixed(2)}s`);

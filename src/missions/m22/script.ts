@@ -181,6 +181,14 @@ export function createM22Script(host: MissionScriptHost): MissionScript {
   /** P7-178: the crows diving now (a taught dive waits for a sky with no other dive in it). */
   const diving = new Set<string>();
   let taught = host.kept?.(KEEP.taught) === true;
+  /**
+   * P7-207: until when (sim s) the crows are held off at the opening so Ginko's briefing and the taught dive's hint box never
+   * share the screen: released once no story line is on screen or waiting (`TEACH.briefQuiet` s), or at this cap. Null: none.
+   */
+  let briefHold: number | null = null;
+  /** P7-207: no idle nudge before this (sim s): the taught dive's hint line is up. */
+  let teachUntil = -Infinity;
+  let briefQuietAt: number | null = null;
 
   /**
    * P7-178: the first lock in the opening step is a taught dive (`TEACH`): the crow holds its lock while the camera looks up at
@@ -192,6 +200,7 @@ export function createM22Script(host: MissionScriptHost): MissionScript {
     taught = true;
     host.keep?.(KEEP.taught);
     host.bus.emit('player:hint', { id: TEACH.hintId, text: TEACH.line, every: true, secs: TEACH.lineSecs });
+    teachUntil = host.elapsed() + TEACH.lineSecs;
     host.markCover?.(COVER_SPOTS, TEACH.coverSecs);
     host.emit('crow_teach', { by: id });
   };
@@ -315,6 +324,7 @@ export function createM22Script(host: MissionScriptHost): MissionScript {
         // Ginko's opening and the crows' lesson (beat 1), then the bonus; after a restart only the lesson.
         if (host.fresh) fire('start', beat);
         fire(`beat:${BEAT_OF[id] ?? 1}`, beat);
+        if (!taught) briefHold = host.elapsed() + TEACH.briefMax;
         once(EV.optionalGoal);
         break;
       case M22.bridge:
@@ -396,9 +406,14 @@ export function createM22Script(host: MissionScriptHost): MissionScript {
       if (e.phase === 'dive') diving.add(e.id);
       else if (e.phase === 'hit' || e.phase === 'miss' || e.phase === 'roost') diving.delete(e.id);
       if (e.phase === 'lock') {
+        const wasTaught = taught;
         teach(e.id);
-        // The first lock of the run: Haru stood in open sun.
-        once(EV.exposed, { by: e.id });
+        // The first lock of the run: Haru stood in open sun. P7-207: when that lock is the taught dive its hint says it, so
+        // Ginko's line stays unsaid (the event is still raised): one text box at a time.
+        if (!wasTaught && taught && !said.has(EV.exposed)) {
+          said.add(EV.exposed);
+          host.emit(EV.exposed, { by: e.id });
+        } else once(EV.exposed, { by: e.id });
       }
     }),
     host.bus.on('gust:phase', (e) => {
@@ -504,7 +519,14 @@ export function createM22Script(host: MissionScriptHost): MissionScript {
       }
       if (feet && ready) stepRoofs(feet);
       queue.step();
-      if (cur && (PLAY as readonly string[]).includes(cur) && !queue.busy) {
+      if (briefHold !== null) {
+        // P7-207: the sky waits for Ginko's briefing (a rolling calm; the teach's own calm takes over after).
+        if (queue.busy) briefQuietAt = null;
+        else briefQuietAt ??= now;
+        if (cur !== M22.shade || now >= briefHold || (briefQuietAt !== null && now - briefQuietAt >= TEACH.briefQuiet)) briefHold = null;
+        else host.crowsCalm?.(0.4);
+      }
+      if (cur && (PLAY as readonly string[]).includes(cur) && !queue.busy && briefHold === null && now >= teachUntil) {
         if (now - progressAt > IDLE_NUDGE && !idleFired.has('nudge')) {
           idleFired.add('nudge');
           fire(`idle:${IDLE_NUDGE}`, beatNow());

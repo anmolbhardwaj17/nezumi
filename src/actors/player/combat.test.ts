@@ -104,6 +104,13 @@ describe('combat state machine (P3-013)', () => {
   it('dodge direction: along the stick, straight back without; the roll side follows the stick', () => {
     expect(dodgeDir(null, 0)).toEqual([-0, -1]);
     expect(dodgeDir([2, 0], 0)).toEqual([1, 0]);
+    // P7-207: with no stick and a safety test, a roll back off an edge (z < 0 is a drop) turns to the rat's right (-x).
+    const noDropBehind = (d: [number, number]): boolean => d[1] > -0.5;
+    expect(dodgeDir(null, 0, noDropBehind)).toEqual([-1, 0]);
+    expect(dodgeDir(null, 0, (d) => d[1] > 0.5)).toEqual([0, 1]);
+    expect(dodgeDir(null, 0, () => false)).toEqual([-0, -1]);
+    // A stick wins over the safety test.
+    expect(dodgeDir([0, -1], 0, noDropBehind)).toEqual([0, -1]);
     // Facing +z, +x is the rat's left: a dodge toward -x rolls right, toward +x rolls left.
     expect(rollSide([-1, 0], 0)).toBe(1);
     expect(rollSide([1, 0], 0)).toBe(-1);

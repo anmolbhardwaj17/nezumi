@@ -15,6 +15,9 @@ export interface MistBank {
   /** Width and height of the bank (m). */
   w: number;
   h: number;
+  /** P7-206: this bank's strength (0..1 times the mist's opacity, default 1) and its shade (x the colour, default 1). */
+  a?: number;
+  shade?: number;
 }
 
 export interface GroundMistOpts {
@@ -55,12 +58,15 @@ export function mistBanks(x0: number, x1: number, halfWidth: number, step: numbe
 
 const VERT = /* glsl */ `
 attribute vec4 aBank;
+attribute vec2 aLook;
 uniform float uFloor;
 uniform float uNear;
 varying vec2 vUv;
 varying float vFade;
 varying float vSeed;
+varying vec2 vLook;
 void main() {
+  vLook = aLook;
   vec3 c = vec3(aBank.x, uFloor, aBank.y);
   vec2 to = cameraPosition.xz - c.xz;
   float d = length(to);
@@ -83,6 +89,7 @@ uniform float uDrift;
 varying vec2 vUv;
 varying float vFade;
 varying float vSeed;
+varying vec2 vLook;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
   vec2 i = floor(p);
@@ -97,9 +104,9 @@ void main() {
   float ends = smoothstep(0.0, 0.35, vUv.x) * smoothstep(0.0, 0.35, 1.0 - vUv.x);
   vec2 w = vec2(vUv.x * 3.0 + uTime * uDrift + vSeed, vUv.y * 1.6 + vSeed * 0.3);
   float n = noise(w) * 0.65 + noise(w * 2.7 + 5.3) * 0.35;
-  float a = prof * ends * (0.45 + 0.75 * n) * vFade * uOpacity;
+  float a = prof * ends * (0.45 + 0.75 * n) * vFade * uOpacity * vLook.x;
   if (a < 0.002) discard;
-  gl_FragColor = vec4(uColor, a);
+  gl_FragColor = vec4(uColor * vLook.y, a);
 }
 `;
 
@@ -112,6 +119,9 @@ export function createGroundMist(banks: readonly MistBank[], o: GroundMistOpts =
   const data = new Float32Array(banks.length * 4);
   banks.forEach((b, i) => data.set([b.x, b.z, b.w, b.h], i * 4));
   geo.setAttribute('aBank', new THREE.InstancedBufferAttribute(data, 4));
+  const look = new Float32Array(banks.length * 2);
+  banks.forEach((b, i) => look.set([b.a ?? 1, b.shade ?? 1], i * 2));
+  geo.setAttribute('aLook', new THREE.InstancedBufferAttribute(look, 2));
   geo.instanceCount = banks.length;
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
