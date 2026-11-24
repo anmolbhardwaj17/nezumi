@@ -5,6 +5,10 @@
 //   - renames every delivered asset file (public/assets, listed in the asset manifest) by its content hash and rewrites the
 //     manifest, which itself is saved as assets/manifest-<hash>.json and named in a meta tag of index.html;
 //   - writes sw.js (src/web/swSource.ts; the version is the page's hash) and _headers (Cloudflare Pages cache rules).
+// P7-198: every build also adds the compressed twins of the delivered files (build/mediaEncode.mjs: KTX2 textures, Opus WebM
+// and AAC m4a audio, cached in node_modules/.cache/nezumi-media). The ship build writes them into its hashed manifest; the
+// verify build writes assets/variants.json and names it in a meta tag (src/assets/variants.ts), because verify serves
+// public/assets/manifest.json before dist/. `NEZUMI_MEDIA=0` skips them (the game then uses the webp and mp3 files).
 // The pure rules are in src/web/shipPlan.ts (unit tested).
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -13,6 +17,7 @@ import {
   HASHED_ASSET_RE,
   MANIFEST_META,
   assetBuckets,
+  downloadPaths,
   formatSizeReport,
   hashFromDigest,
   hashedName,
@@ -22,6 +27,8 @@ import {
   rewriteManifest,
 } from '../src/web/shipPlan.ts';
 import { serviceWorkerSource } from '../src/web/swSource.ts';
+import { VARIANTS_META, applyVariants } from '../src/assets/variants.ts';
+import { encodeMedia } from './mediaEncode.mjs';
 
 const readJson = (file, fallback) => {
   try {
@@ -151,6 +158,7 @@ function sizeReport(root, outDir, graph, manifest) {
   // The page and what a browser fetches with it (not the share image or the install icons).
   for (const f of all) if (/^(index\.html|sw\.js|favicon\.svg|site\.webmanifest)$/.test(f)) add('boot', 'js', f);
   if (manRel) add('boot', 'js', manRel);
+  if (all.includes('assets/variants.json')) add('boot', 'js', 'assets/variants.json');
   for (const [region, list] of graph.regionChunks) if (ctx.regions.has(region)) for (const f of list) add(`region:${region}`, 'js', f);
   for (const f of all) {
     const r = binRegion(f);
@@ -162,7 +170,7 @@ function sizeReport(root, outDir, graph, manifest) {
     ['models', 'images'],
   ]) {
     for (const [id, e] of Object.entries(manifest[section] ?? {})) {
-      const rels = [e.path, e.normal].filter((v) => typeof v === 'string' && v);
+      const rels = downloadPaths(e);
       for (const bucket of assetBuckets(id, usedBy.get(id), ctx)) for (const rel of rels) add(bucket, kind, rel);
     }
   }
@@ -212,13 +220,31 @@ export function shipPlugin({ ship = false } = {}) {
     closeBundle: {
       order: 'post',
       sequential: true,
-      handler() {
+      async handler() {
         const log = (s) => console.log(s);
-        let manifest = readJson(path.join(outDir, 'assets', 'manifest.json'), {
+        const manFile = path.join(outDir, 'assets', 'manifest.json');
+        let manifest = readJson(manFile, {
           images: {},
           audio: {},
           models: {},
         });
+        // P7-198: the compressed twins of the delivered files.
+        if (process.env.NEZUMI_MEDIA !== '0' && fs.existsSync(manFile)) {
+          const { variants, stats } = await encodeMedia({ root, outDir, manifest, log });
+          const nTex = Object.keys(variants.images).length;
+          const nAud = Object.keys(variants.audio).length;
+          log(
+            `media twins: ${nTex} textures as KTX2 (${stats.ktx2Encoded} files encoded now), ${nAud} audio files as WebM and m4a (${stats.audioEncoded} encoded now), ${stats.seconds} s${stats.failed.length ? `; FAILED ${stats.failed.length}: ${stats.failed.slice(0, 3).join(' | ')}` : ''}`,
+          );
+          manifest = applyVariants(manifest, variants);
+          if (ship) fs.writeFileSync(manFile, `${JSON.stringify(manifest)}\n`);
+          else if (nTex + nAud > 0) {
+            fs.writeFileSync(path.join(outDir, 'assets', 'variants.json'), `${JSON.stringify(variants)}\n`);
+            const indexFile = path.join(outDir, 'index.html');
+            const html = fs.readFileSync(indexFile, 'utf8');
+            fs.writeFileSync(indexFile, html.replace('</head>', `  <meta name="${VARIANTS_META}" content="assets/variants.json">\n  </head>`));
+          }
+        }
         if (ship) {
           const r = hashPublicAssets(outDir, log);
           manifest = r.manifest;

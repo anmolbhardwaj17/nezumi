@@ -32,6 +32,13 @@ const SIZED_BPP: Record<number, number> = {
   0x8c3a: 4, 0x8c3d: 4, // R11F_G11F_B10F, RGB9_E5
   0x81a5: 2, 0x81a6: 4, 0x8cac: 4, 0x88f0: 4, 0x8cad: 8, // depth formats
   0x8d48: 1, 0x8d46: 1, // STENCIL_INDEX8
+  // P7-198: block compressed formats (texStorage2D allocates them; bytes per texel of a 4 x 4 block).
+  0x83f0: 0.5, 0x83f1: 0.5, 0x8c4c: 0.5, 0x8c4d: 0.5, // BC1 (S3TC DXT1) and its sRGB forms
+  0x83f2: 1, 0x83f3: 1, 0x8c4e: 1, 0x8c4f: 1, // BC2, BC3 (DXT3, DXT5) and sRGB
+  0x8e8c: 1, 0x8e8d: 1, // BC7 (BPTC) and sRGB
+  0x93b0: 1, 0x93d0: 1, // ASTC 4x4 and sRGB
+  0x8d64: 0.5, 0x9274: 0.5, 0x9275: 0.5, 0x9276: 0.5, 0x9277: 0.5, // ETC1, ETC2 RGB8 and sRGB, punch through alpha
+  0x9278: 1, 0x9279: 1, // ETC2 RGBA8 EAC and sRGB
 };
 
 const CHANNELS: Record<number, number> = {

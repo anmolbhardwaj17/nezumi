@@ -28,8 +28,23 @@ export function hashFromDigest(digest: Uint8Array): string {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_');
 }
 
-/** The manifest fields that name a file (registry.ts reads `path` and `normal`). */
-export const MANIFEST_FILE_FIELDS = ['path', 'normal'] as const;
+/** The manifest fields that name a file (registry.ts reads `path` and `normal`; P7-198 adds the compressed twins). */
+export const MANIFEST_FILE_FIELDS = ['path', 'normal', 'ktx2', 'normalKtx2', 'webm', 'm4a'] as const;
+
+/**
+ * P7-198: the files a current desktop or phone browser downloads for a manifest entry: the KTX2 twins of a texture (when
+ * both maps have one, as the registry requires) and the Opus WebM twin of audio, else the delivered files. The size report
+ * counts these, not every twin the build carries.
+ */
+export function downloadPaths(e: Record<string, unknown>): string[] {
+  const s = (k: string): string | null => (typeof e[k] === 'string' && e[k] ? (e[k] as string) : null);
+  const path = s('path');
+  if (!path) return [];
+  if (s('webm')) return [s('webm') as string];
+  const normal = s('normal');
+  if (s('ktx2') && (!normal || s('normalKtx2'))) return [s('ktx2') as string, ...(normal ? [s('normalKtx2') as string] : [])];
+  return [path, ...(normal ? [normal] : [])];
+}
 
 type ManifestSection = Record<string, Record<string, unknown>>;
 export interface ShipManifest {

@@ -3,6 +3,9 @@ import { PLACEHOLDER_HINTS, type ImageId, type MusicId, type SfxId, type Texture
 import { makePlaceholderPixels, type PlaceholderHint } from './placeholders';
 import { roughnessField, type RoughnessSpec } from './roughnessField';
 import { texAnisotropy } from '../render/textureQuality';
+import { Ktx2Source, formatName } from './ktx2';
+import { probeAudioFormat } from './audioFormat';
+import { VARIANTS_META, applyVariants, audioPath, decodeThumb, mipsFrom, type AudioFormat, type VariantsFile } from './variants';
 
 export type AudioId = SfxId | MusicId | VoiceId;
 
@@ -14,11 +17,19 @@ export interface ManifestImage {
   /** P2B-008: 'roughness' when ingest packed the roughness field into the normal map's alpha. */
   normalAlpha?: string;
   kind?: string;
+  /** P7-198: the build's KTX2 twins of the colour and normal maps (src/assets/variants.ts). */
+  ktx2?: string;
+  normalKtx2?: string;
+  /** P7-198: base64 of the colour map's 8 x 8 RGBA thumbnail (for code that averages a map's colour). */
+  thumb?: string;
 }
 export interface ManifestAudio {
   path: string;
   duration?: number | null;
   type?: string;
+  /** P7-198: the build's Opus WebM and AAC m4a twins. */
+  webm?: string;
+  m4a?: string;
 }
 /** A rigged character model (P2-042): `model_human_<archetype>` written by ingest to public/assets/models/. */
 export interface ManifestModel {
@@ -44,6 +55,21 @@ function manifestPath(): string {
   const meta = typeof document === 'undefined' ? null : document.querySelector('meta[name="nezumi-asset-manifest"]');
   const v = meta?.getAttribute('content') ?? '';
   return /^assets\/[A-Za-z0-9._-]+\.json$/.test(v) ? v : 'assets/manifest.json';
+}
+
+/** P7-198: the verify build's variants file (src/assets/variants.ts), or null (dev, and ship builds that merge them). */
+function variantsPath(): string | null {
+  const meta = typeof document === 'undefined' ? null : document.querySelector(`meta[name="${VARIANTS_META}"]`);
+  const v = meta?.getAttribute('content') ?? '';
+  return /^assets\/[A-Za-z0-9._-]+\.json$/.test(v) ? v : null;
+}
+
+/** P7-198: how the registry uses the build's compressed twins (`useCompressed`). */
+export interface CompressedOptions {
+  /** KTX2 textures (default true; `?ktx2=0` turns them off for an A/B). */
+  textures?: boolean;
+  /** Audio twin: 'probe' (default) tests what this browser decodes; a format forces it; null keeps the delivered files. */
+  audio?: AudioFormat | 'probe';
 }
 
 const PLACEHOLDER_SIZE = 128;
@@ -89,6 +115,55 @@ export class AssetRegistry {
     } catch {
       /* no manifest: placeholders only */
     }
+    const vp = variantsPath();
+    if (vp) {
+      try {
+        const res = await fetch(`${this.baseUrl}${vp}`, { cache: 'no-cache' });
+        if (res.ok) this.manifest = applyVariants(this.manifest, (await res.json()) as VariantsFile);
+      } catch {
+        /* no twins: the delivered files */
+      }
+    }
+  }
+
+  // ---- P7-198: compressed twins (KTX2 textures, Opus or AAC audio) ----
+
+  private ktx2: Ktx2Source | null = null;
+  private audioFmt: AudioFormat = null;
+  private ktx2Failed = 0;
+
+  /**
+   * Turns on the build's compressed twins where this device can use them: KTX2 textures when the GPU has a block format,
+   * the audio twin this browser decodes. Until it resolves (and when nothing fits) the delivered webp and mp3 files are used.
+   */
+  async useCompressed(renderer: THREE.WebGLRenderer | null, opts: CompressedOptions = {}): Promise<void> {
+    const wantTex = opts.textures !== false && Object.values(this.manifest.images).some((e) => !!e.ktx2);
+    const [k, fmt] = await Promise.all([
+      wantTex && renderer ? Ktx2Source.create(renderer).catch(() => null) : Promise.resolve(null),
+      opts.audio === undefined || opts.audio === 'probe' ? probeAudioFormat() : Promise.resolve(opts.audio),
+    ]);
+    this.ktx2 = k;
+    this.audioFmt = fmt;
+  }
+
+  /** Check staging only (`audio('format')`): which audio twin later fetches use (each format is its own URL, so no cache mixes them). */
+  setAudioFormat(fmt: AudioFormat): void {
+    this.audioFmt = fmt;
+  }
+
+  /** Debug: which twins are in use and the GPU formats of the resident KTX2 textures. */
+  compressedStats(): { ktx2: boolean; audioFormat: AudioFormat; formats: Record<string, number>; webpTextures: number; ktx2Failed: number } {
+    const formats: Record<string, number> = {};
+    let webp = 0;
+    for (const e of this.textures.values())
+      for (const t of [e.texture, e.normal]) {
+        if (!t || t.name.startsWith('placeholder:')) continue;
+        if ((t as THREE.CompressedTexture).isCompressedTexture) {
+          const k = (t as THREE.CompressedTexture).mipmaps.length ? formatName(t.format) : 'pending';
+          formats[k] = (formats[k] ?? 0) + 1;
+        } else webp++;
+      }
+    return { ktx2: this.ktx2 !== null, audioFormat: this.audioFmt, formats, webpTextures: webp, ktx2Failed: this.ktx2Failed };
   }
 
   setManifest(m: Partial<AssetManifest>): void {
@@ -231,7 +306,7 @@ export class AssetRegistry {
   /** URL of the ingested audio file, or null when Anmol has not delivered it yet (the AudioBus then synthesizes). */
   getAudioUrl(id: AudioId): string | null {
     const e = this.manifest.audio[id];
-    return e ? this.resolve(e.path) : null;
+    return e ? this.resolve(audioPath(e, this.audioFmt)) : null;
   }
 
   /**
@@ -255,10 +330,11 @@ export class AssetRegistry {
       return hit.texture;
     }
     const file = this.manifest.images[id];
-    const texture = file ? this.fromFile(id, file) : this.placeholderTexture(id);
+    const k = this.ktx2Of(file);
+    const texture = file ? (k ? this.fromKtx2(id, file, k, false) : this.fromFile(id, file)) : this.placeholderTexture(id);
     const entry: TextureEntry = { texture, refs: 1 };
     if (file?.normal) {
-      entry.normal = this.normalFromFile(id, file.normal);
+      entry.normal = k && file.normalKtx2 ? this.fromKtx2(id, file, file.normalKtx2, true) : this.normalFromFile(id, file.normal);
       entry.packed = file.normalAlpha === 'roughness';
     }
     this.textures.set(id, entry);
@@ -277,7 +353,8 @@ export class AssetRegistry {
       return hit.texture;
     }
     const file = this.manifest.images[id];
-    const texture = file ? this.fromFile(id, file, maxWidth) : this.placeholderTexture(id);
+    const k = this.ktx2Of(file);
+    const texture = file ? (k ? this.fromKtx2(id, file, k, false, maxWidth) : this.fromFile(id, file, maxWidth)) : this.placeholderTexture(id);
     this.textures.set(key, { texture, refs: 1 });
     return texture;
   }
@@ -418,6 +495,58 @@ export class AssetRegistry {
     return tex;
   }
 
+  /** P7-198: the KTX2 colour map to use for an entry, or null (no twin, KTX2 off, or a normal map with no twin). */
+  private ktx2Of(file: ManifestImage | undefined): string | null {
+    if (!this.ktx2 || !file?.ktx2) return null;
+    if (file.normal && !file.normalKtx2) return null;
+    return file.ktx2;
+  }
+
+  /**
+   * P7-198: a KTX2 texture. The object is handed out at once (empty until the worker's transcode lands, like a webp still
+   * decoding); `maxWidth` uploads only the mip levels no wider than it (`getScaledTexture`). A file that fails falls back to
+   * the webp on the same object, so materials holding it never notice.
+   */
+  private fromKtx2(id: string, file: ManifestImage, url: string, normal: boolean, maxWidth?: number): THREE.Texture {
+    const ktx2 = this.ktx2 as Ktx2Source;
+    const tex = new THREE.CompressedTexture([], file.w ?? 1, file.h ?? 1);
+    tex.name = normal ? `${id}:normal` : id;
+    this.configure(tex);
+    tex.generateMipmaps = false;
+    tex.flipY = false;
+    if (normal) tex.colorSpace = THREE.NoColorSpace;
+    else {
+      const thumb = decodeThumb(file.thumb);
+      if (thumb) tex.userData['thumb'] = { data: thumb, width: 8, height: 8 };
+    }
+    this.track(
+      ktx2.load(this.resolve(url)).then(
+        (src) => {
+          const mips = mipsFrom(src.mipmaps as THREE.CompressedTextureMipmap[], maxWidth);
+          const top = mips[0];
+          if (!top) throw new Error('no mip levels');
+          tex.mipmaps = mips;
+          tex.image = { width: top.width, height: top.height };
+          tex.format = src.format;
+          tex.type = src.type;
+          tex.minFilter = mips.length > 1 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
+          tex.needsUpdate = true;
+        },
+      ).catch(() => {
+        // Expected only for a broken or missing twin: the delivered webp on the same texture object.
+        this.ktx2Failed++;
+        (tex as { isCompressedTexture: boolean }).isCompressedTexture = false;
+        tex.mipmaps = [];
+        tex.generateMipmaps = true;
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        const path = normal ? file.normal : file.path;
+        if (!path) return undefined;
+        return loadPixels(tex, this.resolve(path), () => undefined, !normal && maxWidth !== undefined && (file.w ?? Infinity) > maxWidth ? maxWidth : undefined);
+      }),
+    );
+    return tex;
+  }
+
   private normalFromFile(id: string, path: string): THREE.Texture {
     const tex = new THREE.Texture();
     tex.name = `${id}:normal`;
@@ -474,7 +603,9 @@ export class AssetRegistry {
       for (const t of [e.texture, e.normal]) {
         if (!t || t.anisotropy === a) continue;
         t.anisotropy = a;
-        if (t.image) t.needsUpdate = true;
+        // A KTX2 texture still being transcoded has a size but no levels yet: its upload comes when they land (P7-198).
+        const pending = (t as THREE.CompressedTexture).isCompressedTexture && (t as THREE.CompressedTexture).mipmaps.length === 0;
+        if (t.image && !pending) t.needsUpdate = true;
         n++;
       }
     return n;

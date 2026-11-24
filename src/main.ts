@@ -157,6 +157,13 @@ async function boot(): Promise<void> {
 
   await Promise.all([initRapier(), initNav()]); // both WASM modules must be ready before any physics world or navmesh exists
   await assets.init(import.meta.env.BASE_URL);
+  // P7-198: the build's compressed twins (KTX2 textures, Opus or AAC audio) where this device takes them. `?ktx2=0` keeps
+  // the webp textures and `?audioalt=0|webm|m4a` the delivered audio or forces a twin (A/B checks).
+  {
+    const q = new URLSearchParams(location.search);
+    const alt = q.get('audioalt');
+    await assets.useCompressed(renderer, { textures: q.get('ktx2') !== '0', audio: alt === '0' ? null : alt === 'webm' || alt === 'm4a' ? alt : 'probe' });
+  }
   await assets.preloadModels(); // rigged character models the manifest lists (P2-042); none today is the normal case
   let world: TestScene = buildTestScene(window.innerWidth / window.innerHeight);
   render.setScene(world.scene, world.camera, null);
@@ -2093,6 +2100,13 @@ async function boot(): Promise<void> {
             assets.stageAudio(entries);
             return Object.keys(entries).map((id) => ({ id, url: assets.getAudioUrl(id as AudioId) }));
           }
+          // P7-198: `format {format: 'webm' | 'm4a' | null}` picks the audio twin later fetches use; `urls {ids}` names the files.
+          if (cmd === 'format') {
+            const f = args['format'];
+            assets.setAudioFormat(f === 'webm' || f === 'm4a' ? f : null);
+            return assets.compressedStats().audioFormat;
+          }
+          if (cmd === 'urls') return (Array.isArray(args['ids']) ? (args['ids'] as unknown[]).map(String) : []).map((id) => ({ id, url: assets.getAudioUrl(id as AudioId) }));
           if (cmd === 'music') {
             audio.music(String(args['id']), { ...(typeof args['layer'] === 'string' ? { layer: args['layer'] as 'bed' | 'tension' | 'chase' | 'fight' } : {}), ...(typeof args['gain'] === 'number' ? { gain: args['gain'] } : {}), ...(typeof args['fade'] === 'number' ? { fade: args['fade'] } : {}) });
             return true;

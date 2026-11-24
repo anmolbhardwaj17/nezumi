@@ -5639,6 +5639,8 @@ export class RegionRuntime {
       registryFileTextures: assets.residentFileCount,
       // P5-045: texture files still loading (their GPU upload comes later): a leak check settles on 0 before it counts.
       textureFilesLoading: assets.filesLoading,
+      // P7-198: KTX2 in use, the GPU formats the resident KTX2 textures got, webp textures left, and the audio twin.
+      compressed: assets.compressedStats(),
       // Rigged character models (P2-042): parsed models, how many users hold them, and their textures.
       registryModels: assets.modelStats.models,
       modelUsers: assets.modelIds().reduce((n, id) => n + assets.modelRefCount(id), 0),

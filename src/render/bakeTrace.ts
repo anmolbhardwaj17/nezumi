@@ -55,7 +55,8 @@ export function textureAverage(tex: THREE.Texture): THREE.Color {
   if (hit) return hit;
   const out = new THREE.Color(0.5, 0.5, 0.5);
   const space = tex.colorSpace === THREE.SRGBColorSpace ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace;
-  const img = tex.image as (CanvasImageSource & { data?: ArrayLike<number>; width?: number; height?: number }) | null;
+  // P7-198: a KTX2 texture has no pixels on the CPU; the registry gives it an 8 x 8 thumbnail of the colour map.
+  const img = ((tex.userData['thumb'] as unknown) ?? tex.image) as (CanvasImageSource & { data?: ArrayLike<number>; width?: number; height?: number }) | null;
   try {
     if (img && img.data && img.width && img.height) {
       const d = img.data;

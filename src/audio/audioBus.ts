@@ -1819,8 +1819,13 @@ async function defaultCreateSound(url: string, opts: { loop: boolean; volume: nu
         // Howler makes its own context instead.
       }
     }
+    // P7-198: the registry hands out a WebM (Opus) or m4a (AAC) twin only after a real decode test passed in this browser;
+    // Howler's own WebM test asks for Vorbis, so tell it the twin is playable.
+    const twin = /\.(webm|m4a)(?:[?#]|$)/i.exec(url)?.[1]?.toLowerCase();
+    const codecs = (Howler as unknown as { _codecs?: Record<string, boolean> })._codecs;
+    if (twin && codecs && !codecs[twin]) codecs[twin] = true;
     return await new Promise<SoundLike | null>((resolve) => {
-      const h = new Howl({ src: [url], loop: opts.loop, volume: opts.volume, onload: () => resolve(h), onloaderror: () => resolve(null) });
+      const h = new Howl({ src: [url], ...(twin ? { format: [twin] } : {}), loop: opts.loop, volume: opts.volume, onload: () => resolve(h), onloaderror: () => resolve(null) });
     });
   } catch {
     return null;

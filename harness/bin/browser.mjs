@@ -400,7 +400,7 @@ async function runAction(ctx, step) {
             const file = path.resolve(base, rel);
             if (!file.startsWith(base + path.sep) || !fs.existsSync(file)) return route.fulfill({ status: 404, body: '' });
             const ext = path.extname(file).toLowerCase();
-            const type = { '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.json': 'application/json' }[ext] ?? 'application/octet-stream';
+            const type = { '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.webm': 'audio/webm', '.m4a': 'audio/mp4', '.json': 'application/json' }[ext] ?? 'application/octet-stream';
             return route.fulfill({ status: 200, contentType: type, body: fs.readFileSync(file) });
           };
           await page.route(FIX_RE, fixRoute);

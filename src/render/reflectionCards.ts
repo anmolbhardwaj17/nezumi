@@ -151,7 +151,8 @@ const averages = new WeakMap<THREE.Texture, { image: unknown; color: THREE.Color
 /** Linear average colour of a texture's pixels where it can be read now, or null (not decoded yet, or no DOM). */
 export function textureAverage(tex: THREE.Texture | null): THREE.Color | null {
   if (!tex) return new THREE.Color(1, 1, 1);
-  const img = tex.image as unknown;
+  // P7-198: a KTX2 texture has no pixels on the CPU; the registry gives it an 8 x 8 thumbnail of the colour map.
+  const img = (tex.userData['thumb'] as unknown) ?? (tex.image as unknown);
   if (!img) return null;
   let data: ArrayLike<number> | null = null;
   let stride = 4;

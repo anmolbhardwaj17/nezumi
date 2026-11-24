@@ -1,0 +1,8 @@
+{
+  "_note": "P7-198 fixture manifest (never shipped): the audio_twins scenario lays it over the real one. The .webm (Opus) and .m4a (AAC) twins were made from the fixture files by build/mediaEncode.mjs, the same encoder the build runs on public/assets audio.",
+  "audio": {
+    "sfx_coin_pickup": { "path": "/__fixtures/audio/sfx_tone.ogg", "webm": "/__fixtures/audio/sfx_tone.webm", "m4a": "/__fixtures/audio/sfx_tone.m4a", "duration": 0.25, "type": "sfx" },
+    "mus_stealth_ch1": { "path": "/__fixtures/audio/music_loop.ogg", "webm": "/__fixtures/audio/music_loop.webm", "m4a": "/__fixtures/audio/music_loop.m4a", "duration": 2, "type": "music" },
+    "vo_M01_005": { "path": "/__fixtures/audio/voice_tone.mp3", "webm": "/__fixtures/audio/voice_tone.webm", "m4a": "/__fixtures/audio/voice_tone.m4a", "duration": 1.2, "type": "voice" }
+  }
+}

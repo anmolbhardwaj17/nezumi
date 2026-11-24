@@ -723,6 +723,11 @@
     { "path": "src/debug/frame", "scenarios": ["den_hub_high_dpr2"] },
     { "path": "src/debug/gpuTimer", "scenarios": ["den_hub_high_dpr2"] },
     { "path": "src/assets/", "scenarios": ["prefab_gallery", "title_keyart"] },
+    { "path": "src/assets/registry.ts", "scenarios": ["prefab_gallery", "title_keyart", "audio_twins", "audio_files"] },
+    { "path": "src/assets/variants.ts", "scenarios": ["audio_twins", "prefab_gallery"] },
+    { "path": "src/assets/ktx2.ts", "scenarios": ["prefab_gallery", "title_keyart"] },
+    { "path": "src/assets/audioFormat.ts", "scenarios": ["audio_twins"] },
+    { "path": "build/mediaEncode.mjs", "scenarios": ["audio_twins", "prefab_gallery"] },
     { "path": "public/assets/", "scenarios": ["prefab_gallery", "title_keyart"] },
 
     { "path": "harness/verify/scripts/lib/", "scenarios": ["move_feel", "camera_walkoff", "ui_prompts", "hud_eyes", "m02_caught_flow", "move_snag"] },
