@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-24T20:40:47.611Z",
+  "updated": "2026-11-24T21:21:35.428Z",
   "phases": [
     {
       "id": "P0",
@@ -22712,11 +22712,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-15T01:29:08.785Z",
-      "started": "2026-11-24T20:40:11.101Z"
+      "started": "2026-11-24T20:40:11.101Z",
+      "done": "2026-11-24T21:21:35.167Z",
+      "summary": "Compact title, pause and briefing key hints and NO SAVE/SOON tags 10-11 to 12 px; hint line stays one line (Change only on pages with a slider or choice, Fullscreen only without). menu_compact 1280 and 1920 ok, ui_fullscreen ok.",
+      "verified": "Verifier PASS snapshot d769b5bf",
+      "commit": "d769b5bf"
     },
     {
       "id": "P7-317",
@@ -24769,11 +24773,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-24T10:15:29.613Z",
-      "started": "2026-11-24T20:40:11.148Z"
+      "started": "2026-11-24T20:40:11.148Z",
+      "done": "2026-11-24T21:21:35.257Z",
+      "summary": "Text size now reaches the loading card, chapter cards, results cards and cutscene framing (subtitle limit -0.6 to -0.465 at 150 percent keeps the rat above the subtitles). New text_scale_cards scenarios desktop, phone, portrait, tablet check 100 and 150 percent: inside window, no overlap, text grows 1.35x. All pass, quick ok.",
+      "verified": "Verifier PASS snapshot d769b5bf",
+      "commit": "d769b5bf"
     },
     {
       "id": "P7-412",
@@ -24950,11 +24958,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-24T18:52:41.808Z",
-      "started": "2026-11-24T20:40:11.047Z"
+      "started": "2026-11-24T20:40:11.047Z",
+      "done": "2026-11-24T21:21:35.102Z",
+      "summary": "Results screen picks the first layout that fits (full, fit-compact 2x2 buttons, fit-short, fit-stack for portrait); buttons never scroll, 44 px at any text size, only rows above scroll with a fade cue. Verifier: 844x390 and 390x844 at 150% all four buttons visible incl. Quit to title; text_scale_cards desktop and tablet ok; M01 ok.",
+      "verified": "Verifier PASS snapshot d769b5bf",
+      "commit": "d769b5bf"
     },
     {
       "id": "P7-423",
@@ -25060,6 +25072,36 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-24T20:40:47.611Z"
+    },
+    {
+      "id": "P7-430",
+      "phase": "P7",
+      "title": "Phone landscape menus still use 10 px tags (.menu-row .tag in the max-height 480 block); cutscene subtitle limit should follow Subtitle size large too (from P7-411)",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T21:21:35.373Z"
+    },
+    {
+      "id": "P7-431",
+      "phase": "P7",
+      "title": "Polish: phone landscape results at 150 percent: rows scroll (4 of 7), a two-column row layout would avoid it; gap between faded row and buttons; portrait chapter card empty dark band above the art",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T21:21:35.428Z"
     }
   ]
 }
