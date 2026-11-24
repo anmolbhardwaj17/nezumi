@@ -145,6 +145,9 @@ export function facingOf(meanWorldNormal: THREE.Vector3 | null): THREE.Vector3 |
   return new THREE.Vector3(meanWorldNormal.x / h, 0, meanWorldNormal.z / h);
 }
 
+/** P7-150: texture averages already read, by texture and the image read (a texture whose file arrives later is read again). */
+const averages = new WeakMap<THREE.Texture, { image: unknown; color: THREE.Color }>();
+
 /** Linear average colour of a texture's pixels where it can be read now, or null (not decoded yet, or no DOM). */
 export function textureAverage(tex: THREE.Texture | null): THREE.Color | null {
   if (!tex) return new THREE.Color(1, 1, 1);
@@ -548,14 +551,24 @@ export class ReflectionCards {
     live.add(this);
   }
 
-  /** Averages emissive textures decoded since the last call into the card colours (a few a frame, at most). */
-  private resolveTextures(): void {
+  /**
+   * Averages emissive textures decoded since the last call into the card colours. `maxReads`: at most that many textures
+   * read now (each is about 1 ms: a canvas draw and a read back); one read already (`averages`) is free.
+   */
+  private resolveTextures(maxReads = Infinity): void {
     if (this.pending === 0) return;
     let left = 0;
     let changed = false;
+    let reads = 0;
     this.sources.forEach((s, i) => {
       if (!s.tex) return;
-      const avg = textureAverage(s.tex);
+      const known = averages.get(s.tex);
+      let avg: THREE.Color | null = known && known.image === s.tex.image ? known.color : null;
+      if (!avg && s.tex.image && reads < maxReads) {
+        reads++;
+        avg = textureAverage(s.tex);
+        if (avg) averages.set(s.tex, { image: s.tex.image, color: avg });
+      }
       if (!avg) {
         left++;
         return;
@@ -567,6 +580,22 @@ export class ReflectionCards {
     });
     if (changed) this.colorAttr.needsUpdate = true;
     this.pending = left;
+  }
+
+  /**
+   * P7-150: reads the card colours in the background, one texture a frame, from the build on (a connector trip's: while
+   * the rat walks), so the first frame that shows the cards reads none: they were 11 ms of the first ramen_kitchen frame
+   * after the pipe hand over. Stops once all are read, at dispose, or after 30 s (a texture never decoded: `update` reads it).
+   */
+  resolveAhead(): void {
+    if (typeof requestAnimationFrame !== 'function' || this.pending === 0) return;
+    const t0 = performance.now();
+    const step = (): void => {
+      if (!live.has(this) || this.pending === 0 || performance.now() - t0 > 30000) return;
+      this.resolveTextures(1);
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
   /**
@@ -662,6 +691,7 @@ export function createReflectionCardHook(quality: () => QualityPreset): RegionBu
     const cards = new ReflectionCards(sources, puddlesUnder(b.root), b.cardLook ? { ...CARD_LOOK, ...b.cardLook } : CARD_LOOK);
     b.root.add(cards.mesh);
     byRoot.set(b.root, cards);
+    cards.resolveAhead();
     // A card lies on the floor under the planar puddles' plane: never drawn again into their reflection pass (High).
     const unskip = skipInReflections(cards.mesh);
     const prevDispose = b.dispose.bind(b);

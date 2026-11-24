@@ -94,6 +94,7 @@ import { WaterZones, type FlowZone } from '../systems/water';
 import { WaterLevel, type IslandChange } from '../systems/waterLevel';
 import { makePupCarry, type PupCarry } from '../actors/pup/pupCarry';
 import { HumanNav, buildHumanNav, navInputFromRegion, navSignature } from './nav/navmesh';
+import { buildHumanNavAhead } from './nav/navAhead';
 import { navReady } from './nav/recast';
 import type { KillVolume, VerbContext } from '../actors/player/verbs';
 import { loadVariant, parseVariant, WEATHER_PRESETS, type RegionLook, type RegionVariant } from '../render/look';
@@ -433,6 +434,8 @@ export class RegionRuntime {
   private navCache: { key: string; sig: string; nav: HumanNav } | null = null;
   /** P7-356: the next region's navmesh built ahead under a plain trip's cover while the current region keeps its own. */
   private navAhead: { key: string; sig: string; nav: HumanNav } | null = null;
+  /** P7-093: moves on at every `setupNav`, so a navmesh the worker finishes after its region's swap is dropped. */
+  private navGen = 0;
   private navHelper: THREE.Object3D | null = null;
   /** Navmesh debug draw state survives region loads, like the collider draw. */
   private navDebugOn = false;
@@ -3497,12 +3500,22 @@ export class RegionRuntime {
    * P2-076: builds the human navmesh of a region that is not current yet (the next one of a connector trip) into the nav
    * cache, so the swap reuses it. Only while the current region has none (the connector), so nothing in use is dropped.
    */
-  private prebuildNav(built: BuiltRegion, variant: RegionVariant): void {
+  private async prebuildNav(built: BuiltRegion, variant: RegionVariant): Promise<void> {
     const key = `${built.id}|${variant.time}|${variant.weather}|${variant.era}`;
     if (this.navCache?.key === key || this.navAhead?.key === key) return;
     const { input, sig } = this.navInputOf(built);
     if (!input) return;
-    const nav = buildHumanNav(input);
+    // P7-093: recast's build runs in the nav worker (it was one 13 ms task in the kitchen, 50 ms and more under load); only
+    // the import is here. A swap (`setupNav`) while it builds moves `navGen` on: the late navmesh is dropped then.
+    const gen = this.navGen;
+    const tw = performance.now();
+    const ahead = await buildHumanNavAhead(input);
+    if (gen !== this.navGen || this.manager.preloadedRegion(built.id) !== built) {
+      ahead?.dispose();
+      return;
+    }
+    if (ahead !== undefined) this.markTrip(`${built.id} nav worker ${round1(performance.now() - tw)} ms (build ${ahead?.info.buildMs ?? '-'} ms there, import ${ahead?.info.importMs ?? '-'} ms here)`);
+    const nav = ahead === undefined ? buildHumanNav(input) : ahead;
     if (!nav) return;
     // P7-356: a region with a navmesh of its own (a plain trip, not a connector) keeps it; the new one waits beside it.
     this.navAhead?.nav.dispose();
@@ -3520,6 +3533,7 @@ export class RegionRuntime {
 
   private setupNav(built: BuiltRegion, scene: THREE.Scene, variant: RegionVariant): void {
     this.nav = null;
+    this.navGen++;
     const { input, sig } = this.navInputOf(built);
     const key = `${built.id}|${variant.time}|${variant.weather}|${variant.era}`;
     // P7-356: the navmesh built ahead for this region takes the cache's place (the old region's goes); any other is dropped.
@@ -4714,6 +4728,8 @@ export class RegionRuntime {
     // The region's texture files decoded, so the compile below uploads them (not the first frame that draws them).
     await assets.whenLoaded();
     if (this.manager.preloadedRegion(id) !== built || this.prewarmOff) return;
+    // P7-093: the navmesh builds in its worker while the compile below runs (P7-258: a cutscene's cut builds it under its black).
+    const navJob = o.cut ? null : this.prebuildNav(built, v).catch(() => undefined);
     this.markTrip(`${id} precompile`);
     let stats: Awaited<ReturnType<RenderSystem['precompile']>>;
     try {
@@ -4729,8 +4745,7 @@ export class RegionRuntime {
     if (this.manager.preloadedRegion(id) === built) {
       // P7-258: programs only (a cutscene's look ahead short of memory): the load still warms up (uploads), not skipped.
       if (!programsOnly) this.prewarmed.add(built);
-      // P7-258: a cutscene's cut builds the navmesh under its black (a 50 ms frame here, mid shot).
-      if (!o.cut) this.prebuildNav(built, v);
+      await navJob;
       this.markTrip(`${id} nav`);
       await new Promise<void>((r) => requestAnimationFrame(() => r()));
       if (!this.drawnIndexes.has(built)) this.drawnIndexes.set(built, DrawnOccluders.build(built.root));

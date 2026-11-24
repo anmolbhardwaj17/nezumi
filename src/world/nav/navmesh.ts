@@ -52,6 +52,8 @@ export interface NavInfo {
   obstacles: number;
   floorTriangles: number;
   buildMs: number;
+  /** P7-093: built in the nav worker: the main thread's import ms (the build's own ms are `buildMs`, in the worker). */
+  importMs?: number;
   /** Bounds of the walkable surface: [min, max]. */
   bounds: [Vec3Tuple, Vec3Tuple];
 }
@@ -264,38 +266,55 @@ export function humanNavConfig(): Record<string, number> {
   };
 }
 
-/** Builds the human navmesh for `input`, or null if recast produced nothing (an empty or all blocked floor). Needs `await initNav()`. */
-export function buildHumanNav(input: NavInput): HumanNav | null {
-  const { core, generators } = recast();
-  const t0 = performance.now();
+/** The triangles recast is given for `input`: the floors plus every obstacle's closed volume. */
+export function navTris(input: NavInput): Tris {
   const tris: Tris = { positions: [...input.floors.positions], indices: [...input.floors.indices] };
   for (const o of input.obstacles) addObstacle(o, tris);
-  const r = generators.generateSoloNavMesh(tris.positions, tris.indices, humanNavConfig());
+  return tris;
+}
+
+/**
+ * P7-093: the recast part of a navmesh build (the long part: 3 to 13 ms in the kitchen, 4x that on a loaded machine), on
+ * plain arrays, for the page or the nav worker (`navWorker.ts`): the detour mesh as bytes (`exportNavMesh`) and its info,
+ * or null when recast made nothing walkable. Needs `await initNav()`.
+ */
+export function navBuildJob(positions: ArrayLike<number>, indices: ArrayLike<number>, obstacles: number, floorTriangles: number): { data: Uint8Array; info: NavInfo } | null {
+  const { core, generators } = recast();
+  const t0 = performance.now();
+  const r = generators.generateSoloNavMesh(positions, indices, humanNavConfig());
   if (!r.success) return null;
   const mesh = r.navMesh;
-  const query = new core.NavMeshQuery(mesh);
-  const [pos, idx] = core.getNavMeshPositionsAndIndices(mesh);
-  let polygons = 0;
-  for (let i = 0; i < mesh.getMaxTiles(); i++) polygons += mesh.getTile(i).header()?.polyCount() ?? 0;
-  if (polygons === 0) {
-    query.destroy();
+  try {
+    let polygons = 0;
+    for (let i = 0; i < mesh.getMaxTiles(); i++) polygons += mesh.getTile(i).header()?.polyCount() ?? 0;
+    if (polygons === 0) return null;
+    const [pos, idx] = core.getNavMeshPositionsAndIndices(mesh);
+    const min: Vec3Tuple = [Infinity, Infinity, Infinity];
+    const max: Vec3Tuple = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) {
+      min[k] = Math.min(min[k] as number, pos[i + k] as number);
+      max[k] = Math.max(max[k] as number, pos[i + k] as number);
+    }
+    const data = core.exportNavMesh(mesh);
+    const info: NavInfo = { polygons, triangles: idx.length / 3, vertices: pos.length / 3, obstacles, floorTriangles, buildMs: Number((performance.now() - t0).toFixed(1)), bounds: [min, max] };
+    return { data, info };
+  } finally {
     mesh.destroy();
-    return null;
   }
-  const min: Vec3Tuple = [Infinity, Infinity, Infinity];
-  const max: Vec3Tuple = [-Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) {
-    min[k] = Math.min(min[k] as number, pos[i + k] as number);
-    max[k] = Math.max(max[k] as number, pos[i + k] as number);
-  }
-  const info: NavInfo = {
-    polygons,
-    triangles: idx.length / 3,
-    vertices: pos.length / 3,
-    obstacles: input.obstacles.length,
-    floorTriangles: input.floors.indices.length / 3,
-    buildMs: Number((performance.now() - t0).toFixed(1)),
-    bounds: [min, max],
-  };
-  return new HumanNav(mesh, query, info);
+}
+
+/** P7-093: a navmesh from `navBuildJob`'s bytes (a fraction of a ms: no recast build on this thread). Needs `await initNav()`. */
+export function navFromData(data: Uint8Array, info: NavInfo): HumanNav {
+  const { core } = recast();
+  const { navMesh } = core.importNavMesh(data);
+  return new HumanNav(navMesh, new core.NavMeshQuery(navMesh), info);
+}
+
+/** Builds the human navmesh for `input`, or null if recast produced nothing (an empty or all blocked floor). Needs `await initNav()`. */
+export function buildHumanNav(input: NavInput): HumanNav | null {
+  const t0 = performance.now();
+  const tris = navTris(input);
+  const job = navBuildJob(tris.positions, tris.indices, input.obstacles.length, input.floors.indices.length / 3);
+  if (!job) return null;
+  return navFromData(job.data, { ...job.info, buildMs: Number((performance.now() - t0).toFixed(1)) });
 }

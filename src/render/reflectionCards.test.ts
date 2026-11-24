@@ -86,6 +86,53 @@ describe('card sources', () => {
   });
 });
 
+describe('card colours read ahead (P7-150)', () => {
+  it('resolveAhead reads one texture a frame in the background, a shared texture once, before the first update', () => {
+    const tex = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255, 255, 0, 0, 255]), 2, 1);
+    let reads = 0;
+    const img = tex.image as { data: Uint8Array };
+    const data = img.data;
+    Object.defineProperty(img, 'data', { get: () => (reads++, data) });
+    const late = new THREE.Texture(); // not decoded yet
+    const root = new THREE.Group();
+    const mats = [0, 1, 2].map((i) => {
+      const m = emissive(0xffffff, 2);
+      m.emissiveMap = i < 2 ? tex : late;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), m);
+      mesh.position.set(i * 2, 1.5, 0);
+      root.add(mesh);
+      return m;
+    });
+    const src = collectCardSources(root, mats.map((m) => ({ material: m, emissiveBase: 2 })));
+    expect(src.length).toBe(3);
+    const cards = new ReflectionCards(src, []);
+    const queue: FrameRequestCallback[] = [];
+    const g = globalThis as { requestAnimationFrame?: (cb: FrameRequestCallback) => number };
+    const had = g.requestAnimationFrame;
+    g.requestAnimationFrame = (cb) => queue.push(cb);
+    try {
+      cards.resolveAhead();
+      for (let f = 0; f < 4 && queue.length > 0; f++) queue.splice(0).forEach((cb) => cb(0));
+      const col = (cards.mesh.geometry.getAttribute('iColor') as THREE.BufferAttribute).array;
+      const at = src.findIndex((x) => x.center.x < 1);
+      expect(col[at * 3 + 1]).toBe(0); // red texture: green gone
+      const readsAfter = reads;
+      expect(readsAfter).toBeGreaterThan(0);
+      // The texture decodes later: the loop is still running and reads it; the shared texture is never read again.
+      late.image = { data: new Uint8Array([0, 0, 255, 255]), width: 1, height: 1 };
+      for (let f = 0; f < 4 && queue.length > 0; f++) queue.splice(0).forEach((cb) => cb(0));
+      expect(queue.length).toBe(0); // all read: the loop stopped
+      expect(reads).toBe(readsAfter);
+      const lt = src.findIndex((x) => x.center.x > 3);
+      expect(col[lt * 3]).toBe(0);
+    } finally {
+      if (had) g.requestAnimationFrame = had;
+      else delete g.requestAnimationFrame;
+      cards.dispose();
+    }
+  });
+});
+
 describe('mirror geometry', () => {
   it('a point h over the floor mirrors at D x c / (c + h) for an eye c up: tall things mirror close to the camera', () => {
     // A sign 2.0 to 2.6 m up, 5 m away, eye 0.2 m up: its mirror lies 0.37 to 0.45 m in front of the camera.

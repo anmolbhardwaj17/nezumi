@@ -88,11 +88,15 @@ const goto = async (x, z, o = {}) => {
 };
 // Each shot's wall clock span (ms since the epoch), to line up with other pages' long frames (P2-169 attempt 2).
 const shotWalls = [];
+// P7-093: frames around a shot (the capture stalls the page) are left out of the first trip's main thread gap.
+let shotHold = 0;
 const shot = async (name) => {
   const w0 = Date.now();
+  shotHold = 1e9;
   try {
     return await S.shot(name);
   } finally {
+    shotHold = 3;
     shotWalls.push(`${name} ${w0}+${Date.now() - w0}`);
   }
 };
@@ -228,9 +232,18 @@ const recStart = () => {
   rec.t0 = performance.now();
   rec.on = true;
 };
+// P7-093: every long task (over 50 ms) of the whole first trip, from the travel call to a second after the kitchen
+// arrival (the background build of both regions, the walk and the hand over), each named by the trip marks around it.
+// `gap`: the main thread's longest gap between 2 ms timers over the same span (a task under 50 ms shows here, not as a long task).
+const tripLong = { on: false, list: [], gap: { ms: 0, at: 0, stage: '' } };
+// P7-150: the game's own CPU ms (and parts) and the page's GPU ms of the first kitchen frames after the hand over.
+const kFirst = { frames: [] };
 let lto = null;
 try {
-  lto = new PerformanceObserver((list) => list.getEntries().forEach((e) => rec.on && rec.long.push(`${Math.round(e.startTime - rec.t0)}+${Math.round(e.duration)}`)));
+  lto = new PerformanceObserver((list) => list.getEntries().forEach((e) => {
+    if (rec.on) rec.long.push(`${Math.round(e.startTime - rec.t0)}+${Math.round(e.duration)}`);
+    if (tripLong.on) tripLong.list.push({ at: e.startTime, ms: Math.round(e.duration) });
+  }));
   lto.observe({ entryTypes: ['longtask'] });
 } catch {
   lto = null;
@@ -405,9 +418,12 @@ const tick = (t) => {
       }
       rec.prevFresh = draws.fresh.length ? freshText(draws.fresh) : null;
       rec.frames.push(f);
+      if (reg === 'ramen_kitchen' && kFirst.frames.length < 3) kFirst.frames.push({ wall: ms, cpu: D.region('renderTimes').cpu.slice(-1)[0] || null, gi: f.gi });
     }
     rec.last = t;
   } else rec.last = 0;
+  if (shotHold > 0) shotHold--;
+  else if (tripLong.on && draws.lag > tripLong.gap.ms) tripLong.gap = { ms: +draws.lag.toFixed(1), at: performance.now(), stage };
   draws.fresh = [];
   draws.lag = 0;
   glSlow.prev = glSlow.calls.slice(0, 12).join(', ') || 'none';
@@ -472,6 +488,7 @@ try {
   await S.waitSim(0.3);
 
   // ---- Up, the first trip.
+  tripLong.on = true;
   const up = await enter('kitchen_pipe');
   await S.waitSim(0.35);
   await shot('conn_up_enter');
@@ -585,6 +602,10 @@ try {
   // lit patch (0.35 m round the anchor), so the shot is taken just outside it (inside it the hand over's fade has begun).
   await goto(exitA[0] + 0.42, exitA[2], { tol: 0.04, keep: true });
   await shot('conn_up_exit');
+  // P7-150 diagnostic: NEZUMI_QUERY=connprof=1 takes a JS CPU profile of the hand over to the kitchen and logs its slowest
+  // frames' top functions (names only on an unminified build: npx vite build --minify false).
+  const prof = new URLSearchParams(location.search).get('connprof') === '1' && typeof window.__cpuProfile === 'function';
+  if (prof) await window.__cpuProfile('start');
   recStart();
   await goto(exitA[0], exitA[2], { tol: 0.06, keep: true, done: () => region() !== ID });
   stop();
@@ -595,7 +616,33 @@ try {
   if (gradeUp.built && gradeUp.lateBuilds > 0) return fail(`a grade LUT was built when it was first shown, not in the background build (${gradeUp.lateBuilds})`);
   await S.waitSim(1.0);
   rec.on = false;
+  tripLong.on = false;
+  if (prof) {
+    const fr = await window.__cpuProfile('stop', { frames: 3, top: 25 });
+    for (const f of fr || []) note(`P7-150 profile frame ${f.ms} ms (${f.samples} samples): self ${f.self.map((x) => `${x.name} ${x.ms}`).join(', ')} || inclusive ${f.incl.map((x) => `${x.name} ${x.ms}`).join(', ')}`);
+  }
   const upFrames = rec.frames.splice(0);
+  // P7-093: the first trip's long tasks, each with the trip marks inside it (or the last one before it).
+  const tripTasks = (() => {
+    const c = D.region('connector');
+    const marks = (c.marks || []).map(([m, at]) => ({ m, t: c.marksAt + at }));
+    return tripLong.list.map((x) => {
+      const inside = marks.filter((k) => k.t >= x.at && k.t <= x.at + x.ms + 1).map((k) => k.m);
+      const before = marks.filter((k) => k.t < x.at).pop();
+      return { ms: x.ms, marks: inside.length ? inside.join(' | ') : `after ${before ? before.m : 'the travel call'}` };
+    });
+  })();
+  const tripLongest = tripTasks.reduce((a, b) => (b.ms > a ? b.ms : a), 0);
+  const tripGap = (() => {
+    const c = D.region('connector');
+    const before = (c.marks || []).map(([m, at]) => ({ m, t: c.marksAt + at })).filter((k) => k.t <= tripLong.gap.at).pop();
+    return { ms: tripLong.gap.ms, mark: before ? before.m : 'none', stage: tripLong.gap.stage };
+  })();
+  note(`P7-093 first trip longest main thread gap ${tripGap.ms} ms (after trip mark "${tripGap.mark}", route "${tripGap.stage}")`);
+  note(`P7-093 first trip long tasks (load ${(await (window.__hostLoad ? window.__hostLoad().catch(() => null) : null))?.avg1 ?? '?'}): longest ${tripLongest} ms; ${tripTasks.map((x) => `${x.ms} ms [${x.marks}]`).join('; ') || 'none'}`);
+  // P7-150: the first kitchen frames' game CPU (and where it went) and GPU.
+  const firstK = kFirst.frames.map((x) => ({ wall: x.wall, cpu: x.cpu ? x.cpu.ms : null, parts: x.cpu, gpu: draws.gpu && draws.gpu.byFrame.has(x.gi) ? draws.gpu.byFrame.get(x.gi) : null }));
+  note(`P7-150 first kitchen frames: ${firstK.map((x) => `wall ${x.wall} ms, cpu ${x.cpu} ms ${JSON.stringify(x.parts)}, gpu ${x.gpu} ms`).join('; ')}`);
   await shot('conn_up_arrive');
   const upRec = upDone.last;
   note(`UP first trip: ${upRec.seconds} s (mode ${upRec.mode}), kitchen ready after ${upRec.readyAfter} s, swap ${upRec.swapMs} ms, drip hits ${upRec.hits}`);
@@ -761,7 +808,7 @@ try {
   return {
     ok: true,
     log,
-    summary: { walkWorstFrameMs: Math.max(...walk.frames), walkWorstFrame: walk.worst, firstTripSec: upRec.seconds, repeatDownSec: downRec.seconds, repeatUpSec: againRec.seconds, kitchenReadyAfterSec: upRec.readyAfter, swapMs: upRec.swapMs, tripStarts: starts, tripStartGapMs: Math.max(...starts.map((x) => x.gap)), worstHandoverFrameMs: Math.max(upWorst, downWorst), handoverJudged: { kitchen: upJudge.judged, den: downJudge.judged, over: [...upJudge.over, ...downJudge.over] }, kitchenHandoverWorstMs: upWorst, denHandoverWorstMs: downWorst, denSwapMs: downRec.swapMs, dripHits: upRec.hits },
+    summary: { walkWorstFrameMs: Math.max(...walk.frames), walkWorstFrame: walk.worst, firstTripSec: upRec.seconds, repeatDownSec: downRec.seconds, repeatUpSec: againRec.seconds, kitchenReadyAfterSec: upRec.readyAfter, swapMs: upRec.swapMs, tripStarts: starts, tripStartGapMs: Math.max(...starts.map((x) => x.gap)), worstHandoverFrameMs: Math.max(upWorst, downWorst), handoverJudged: { kitchen: upJudge.judged, den: downJudge.judged, over: [...upJudge.over, ...downJudge.over] }, kitchenHandoverWorstMs: upWorst, denHandoverWorstMs: downWorst, denSwapMs: downRec.swapMs, dripHits: upRec.hits, firstTripLongestTaskMs: tripLongest, firstTripLongTasks: tripTasks, firstTripGap: tripGap, firstKitchenFrame: firstK[0] || null, firstKitchenFrames: firstK },
   };
 } catch (e) {
   rec.done = true;

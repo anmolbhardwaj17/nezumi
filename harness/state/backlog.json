@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-24T04:51:23.452Z",
+  "updated": "2026-11-24T04:51:34.689Z",
   "phases": [
     {
       "id": "P0",
@@ -6493,13 +6493,14 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Flake seen 2026-11-15 (P7-297 quick, load 75): region_travel alley trip 3 texture leak label_atlas, passed alone. File a bug if it repeats at the gate."
       ],
       "created": "2026-10-13T16:09:44.747Z",
-      "order": 240
+      "order": 240,
+      "started": "2026-11-24T04:51:34.642Z"
     },
     {
       "id": "P7-094",
@@ -17625,11 +17626,12 @@
       "agent": "builder",
       "priority": 4,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-11-05T10:05:04.054Z",
-      "order": 250
+      "order": 250,
+      "started": "2026-11-24T04:51:34.688Z"
     },
     {
       "id": "P6-048",

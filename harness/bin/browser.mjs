@@ -318,6 +318,28 @@ async function runAction(ctx, step) {
             return null;
           }
         });
+        // P7-150: a JS CPU profile (CDP Profiler, 100 us samples) read by frame (cpuprofile.mjs): `await
+        // window.__cpuProfile('start')`, then `await window.__cpuProfile('stop', {frames: 3, top: 20})` -> the slowest frames
+        // with their top self and inclusive functions (names only on an unminified build), or null.
+        let profCdp = null;
+        await page.exposeFunction('__cpuProfile', async (op, o) => {
+          try {
+            if (!profCdp) {
+              profCdp = await page.context().newCDPSession(page);
+              await profCdp.send('Profiler.enable');
+            }
+            if (op === 'start') {
+              await profCdp.send('Profiler.setSamplingInterval', { interval: 100 });
+              await profCdp.send('Profiler.start');
+              return true;
+            }
+            const { profile } = await profCdp.send('Profiler.stop');
+            const { profileFrames } = await import('./cpuprofile.mjs');
+            return profileFrames(profile, o && typeof o === 'object' ? o : {});
+          } catch {
+            return null;
+          }
+        });
         // P7-357: a slow network for the rest of the page's life (CDP Network.emulateNetworkConditions, cache off):
         // `await window.__netThrottle({latencyMs: 400, kbps: 1600})`, `await window.__netThrottle(null)` turns it off. The game's
         // voice clips then arrive late, as on a phone over a tunnel.

@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { TEST_ROOM, TEST_ROOM_FURNITURE, testRoom } from '../regions/test_room';
 import { boxFromBounds } from '../../physics/colliders';
 import type { Vec3Tuple } from '../../core/events';
-import { HumanNav, HUMAN_AGENT, addObstacle, buildHumanNav, colliderBounds, humanNavConfig, navInputFromRegion, type NavInput, type Tris } from './navmesh';
+import { HumanNav, HUMAN_AGENT, addObstacle, buildHumanNav, colliderBounds, humanNavConfig, navBuildJob, navFromData, navInputFromRegion, navTris, type NavInput, type Tris } from './navmesh';
+import { buildHumanNavAhead } from './navAhead';
 import { initNav } from './recast';
 import { judgeBudget } from '../../testing/cpuBudget';
 import { BUDGETS, NAV_ROOM } from '../../testing/budgets';
@@ -159,3 +160,26 @@ function segmentHitsRect(a: Vec3Tuple, b: Vec3Tuple, x0: number, z0: number, x1:
   }
   return false;
 }
+
+describe('navmesh built off the main thread (P7-093)', () => {
+  it('the worker job on typed arrays, imported, is the same mesh with the same paths as the page build', () => {
+    const tris = navTris(NAV_ROOM);
+    const job = navBuildJob(new Float32Array(tris.positions), new Uint32Array(tris.indices), NAV_ROOM.obstacles.length, NAV_ROOM.floors.indices.length / 3);
+    expect(job).not.toBeNull();
+    const a = navFromData(job!.data, job!.info);
+    const b = buildHumanNav(NAV_ROOM)!;
+    try {
+      const { buildMs: _a, ...ia } = a.info;
+      const { buildMs: _b, ...ib } = b.info;
+      expect(ia).toEqual(ib);
+      for (const [p, q] of [[[1, 0, 3], [7, 0, 3]], [[0.5, 0, 0.5], [7.5, 0, 5.5]]] as Array<[Vec3Tuple, Vec3Tuple]>) expect(a.findPath(p, q)).toEqual(b.findPath(p, q));
+    } finally {
+      a.dispose();
+      b.dispose();
+    }
+  });
+
+  it('without workers (vitest) the ahead build says so (undefined): the caller builds on the page', async () => {
+    expect(await buildHumanNavAhead(NAV_ROOM)).toBeUndefined();
+  });
+});

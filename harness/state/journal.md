@@ -3181,3 +3181,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-24 09:45 [P7-008] start (attempt 1): Prebuild or lazy-build rat looks to cut the first region load
 - 2026-11-24 10:21 [P7-406] added: Cold den load to 1.3 s: cut or prewarm the den shader warm up
 - 2026-11-24 10:21 [P7-008] done: PARTIAL, follow-up P7-406. Rat looks mesh in workers started ahead of the load (title warms den looks). Cold den load median 2703 to 1885 ms (verifier 1805), ratShapes 0 on the main thread; player 363 to 7 ms. 1.3 s not met: shader warm up about 1.05 to 1.4 s. rat_lineup pixel-identical; shotengai first load no stall; M01, M05 ok; quick FRESH OK. (verified: Verifier PASS snapshot ae1fb50e)
+- 2026-11-24 10:21 [P7-093] start (attempt 1): First connector trip walk hitches: slice buildHumanNav, decode textures off the main thread
+- 2026-11-24 10:21 [P7-150] start (attempt 1): Perf: first ramen_kitchen frame after the connector hand-over costs ~35 ms
