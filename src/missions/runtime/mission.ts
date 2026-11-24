@@ -205,7 +205,14 @@ export interface MissionHost {
    * P2-113: runs the caught flow around `reload` (the checkpoint restart): the catch hold, the fade to black, the reload,
    * control back, the fade in and the reason toast. Optional: without it (tests) the restart runs at once.
    */
-  retryCover?(info: RetryInfo, reload: (choice?: RetryChoice) => Promise<RetryToast | void>): Promise<void>;
+  retryCover?(info: RetryInfo, reload: (choice?: RetryChoice) => Promise<RetryToast | void>, ahead?: (fadeMs: number) => void): Promise<void>;
+  /**
+   * P7-108: builds the region a retry reloads (`id` with the run's look) ahead, under the caught flow's fade, so the reload
+   * under the black swaps in a fresh copy built and compiled already (a same-region retry rebuilt and warmed it there).
+   * `fadeMs`: the fade's length (the build keeps a light pace while it is light). Optional (tests): without it the reload
+   * builds as before.
+   */
+  retryAhead?(id: string, variant: Record<string, string>, fadeMs: number): void;
   /**
    * P7-171: whether the caught flow may offer "Skip this part" after three fails in a row at one checkpoint (Settings,
    * Gameplay: Offer skip after 3 tries). Optional: without it (tests) the skip is offered.
@@ -649,8 +656,13 @@ export class MissionRuntime {
       const total = run.def.checkpoints.length;
       return { text: 'Part skipped', back: target.kind === 'checkpoint' ? `On to checkpoint ${target.index + 1} of ${total}` : 'On to the end' };
     };
+    // P7-108: the checkpoint's region (the restart's `where`) built ahead under the fade (a skip to another place drops it).
+    const back = latest ? latest.def.region : run.def.start.region;
+    const ahead = (fadeMs: number): void => {
+      if (this.run === run && this.status === 'retrying') this.deps.host.retryAhead?.(back, this.variantFor(run.def), fadeMs);
+    };
     const cover = this.deps.host.retryCover;
-    void (cover ? cover(info, reload) : reload());
+    void (cover ? cover(info, reload, ahead) : reload());
   }
 
   /** P7-171: the skip facts a restart (or a skip) carries over from the old run to the new one. */

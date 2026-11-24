@@ -1366,6 +1366,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // P7-312: the cedar grove (`cedars.ts`): the first row, the second row and the two sacred cedars, built after the lights
   // (their light is written into the vertex colours).
   const grove = groveCedars();
+  // P7-108: a frame back between the big parts below (a sliced build: a retry's build ahead under a light fade, a trip).
+  await ctx.slice?.();
   // ---- P7-176 dressing (`dressing.ts`): the life round the tunnel. Beyond the fences (nothing walks there): the second
   // row of cedars, the two sacred cedars by the steps with their shimenawa and roots, the side shrines with their kitsune
   // and votive torii, bushes, ferns, a bamboo clump; inside, flat or high (no collider): moss in the stone joints, needle
@@ -1520,6 +1522,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       paperWind.add(`ish_omikuji_${k}`, 'paper', paperQuads([[[x - w, top[1], top[2]], [x + w, top[1], top[2]], [x + w + lean, top[1] - len, top[2] + 0.004], [x - w + lean, top[1] - len, top[2] + 0.004]]], k % 5 === 0 ? 0xe8dcc0 : 0xf2eee6), { pivot: top, down: [0, -1, 0], axis: [0, 0, 0.9], phase: k * 0.97 });
     }
   }
+  await ctx.slice?.();
   // P4-023 reacting clutter (P2B-029): the leaves, coins, scraps and butts lying on the open floors (the gravel, the paving,
   // the street, the stoop) move when the rat brushes them; the ones on the plinths, the kento's foot and the table stay put.
   const onFloor = (pl: Placement): boolean => {
@@ -1557,6 +1560,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const decalsBuilt = decals.build();
   root.add(decalsBuilt.group);
   disposers.push(() => decalsBuilt.dispose());
+  await ctx.slice?.();
   // P7-312 the ground blend (`groundBlend.ts`, render only): stones piled against every paving edge, a damp soil and moss
   // band on the gravel along it and moss in the slabs' rim joints, dew puddles on the slabs and the gravel (they catch the
   // lanterns).
@@ -1605,6 +1609,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     }
   }
 
+  await ctx.slice?.();
   // ---- The human navmesh floor: the precinct at y 0 (hidden; the solid colliders taller than a step are its obstacles).
   const navFloor = new THREE.Mesh(tiledBox(PRECINCT_X1() - STEPS_TOP_X - 0.2, 0.3, PRECINCT_Z1() - PRECINCT_Z0() - 0.8, 1), gravelMat);
   geosOwn.push(navFloor.geometry);

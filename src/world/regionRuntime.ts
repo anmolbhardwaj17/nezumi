@@ -129,7 +129,7 @@ import { bisector, solveCatchCam, type CatchCamPose, type CatchCamStats, type V3
 import { humanName, type Captor } from '../missions/runtime/retry';
 import { REGION_DEFS } from '../data/regions';
 import { REGION_LOADERS } from './regions';
-import { RegionManager, disposeRegion } from './regionManager';
+import { RegionManager, disposeRegion, sliceBudgetNow, type SliceBudget } from './regionManager';
 import type { AmbienceSpec, BuiltRegion, RegionAnchor, RegionBuildHook, RegionHint } from './region';
 import { pickRespawnAim, yawToward, type RespawnAim } from './respawnAim';
 import type { TestScene as World } from './testScene';
@@ -251,13 +251,19 @@ const PLAYER_SHAPE_WAIT_MS = 800;
  * Past this a task is long; the whole swap was one 1 to 2.4 s task. `?coverslice=<ms>` tunes it (debug).
  */
 const COVER_SLICE_MS = 50;
+/**
+ * P7-108: a retry's build ahead keeps a background trip's pace (a stage a frame) for this share of the caught flow's fade
+ * (its first half: the picture is still half seen), then works in `COVER_SLICE_MS` slices as the black comes in. No fade
+ * (reduced motion): slices at once.
+ */
+const RETRY_AHEAD_LIGHT = 0.5;
 /** P7-114: the loading bar's place after each part of a covered load's compile (`RenderSystem.precompile` phases). */
 const COVER_PHASES: Record<string, number> = { compiled: 0.5, depth: 0.55, programs: 0.6, textures: 0.66 };
 /** P7-114: a yield that gives the next frame back only once `budgetMs` of work ran since the last one (a sliced load). */
-const budgetStep = (budgetMs: number): (() => Promise<void>) => {
+const budgetStep = (budgetMs: SliceBudget): (() => Promise<void>) => {
   let at = performance.now();
   return async () => {
-    if (performance.now() - at < budgetMs) return;
+    if (performance.now() - at < sliceBudgetNow(budgetMs)) return;
     await nextFrame();
     at = performance.now();
   };
@@ -1423,6 +1429,90 @@ export class RegionRuntime {
   lastCoverAhead: { id: string; ms: number; ready: boolean } | null = null;
 
   /**
+   * P7-108: a checkpoint retry's region built ahead: a fresh copy of `id` (the region on screen for a same-region retry, as
+   * `coverAhead` builds one for another look) built, hooked, compiled and uploaded in slices while the caught flow fades to
+   * black (`RetryFlow.run`'s `ahead`). The reload under the black then swaps it in like a plain trip's region (`load`
+   * awaits what is left of it): no rebuild and full warm up in the black. A fresh build, not the old region reset in place,
+   * so nothing a run changed (actors, moved props, opened doors, lights, a script's pieces) can leak into the retry.
+   * `fadeMs`: the fade's length (its first half keeps a background trip's pace). Skipped (the reload builds as before) on a
+   * connector trip, while one is already under way, `?retryahead=0`, or on a Low preset on a small device (`cutAheadPick`).
+   */
+  retryAhead(id: string, input?: Record<string, string>, fadeMs = 0): void {
+    if (!this.manager.has(id) || this.trip || this.travelling || this.retryJob || this.retryAheadOff) return;
+    const variant = this.manager.variantFor(id, loadVariant(input, this.lastVariant ?? this.render.variant));
+    // The look ahead's memory rule: `full` (uploaded too, the swap skips its warm up) only when both copies fit the preset's
+    // GPU budget; else `programs` (built and compiled, nothing uploaded: the reload's warm up uploads with the old copy
+    // still resident, the same peak as before); none on a Low preset on a small device.
+    const level = this.render.quality.level;
+    const mem = textureMemory();
+    const now = mem.textureMB >= 0 ? mem.textureMB + mem.renderbufferMB : cutAheadBaseMB(this.world?.scene ?? null, this.render.renderer, level);
+    const first = cutAheadPick(level, now, CUT_AHEAD.regionMB[level], { lowMemory: lowMemoryDevice() });
+    if (!first) {
+      this.lastRetryAhead = { id, ms: 0, mode: null, ready: false, skipped: `memory: ${now.toFixed(0)} MB resident on ${level}` };
+      return;
+    }
+    const again = id === this.regionId;
+    const gen = ++this.retryGen;
+    const t0 = performance.now();
+    // While the fade is still light (its first half) the build takes a background trip's pace (every stage its own frame:
+    // the picture under the fade keeps moving), then the loading screen's slices as the black comes in.
+    const lightMs = fadeMs * RETRY_AHEAD_LIGHT;
+    const budget = (): number => (performance.now() - t0 < lightMs ? 0 : COVER_SLICE_MS);
+    // Debug: the wall clock marks of the build and the compile (`region('connector').marks`, as a trip's).
+    this.tripT0 = t0;
+    this.tripMarks = [];
+    let mode: CutAheadMode = first;
+    const p = (async (): Promise<void> => {
+      await this.manager.preload(id, variant, { budgetMs: budget, again });
+      const built = this.manager.preloadedRegion(id);
+      if (gen !== this.retryGen || !built || !this.manager.preloadedAs(id, variant)) return;
+      // Checked again with what its own textures add, now that it is built (as the cutscene look ahead does).
+      if (mode === 'full') mode = cutAheadPick(level, now, Math.max(cutAheadAddMB(built.root, this.world?.scene ?? null), CUT_AHEAD.regionMB[level]), { lowMemory: lowMemoryDevice() }) ?? 'programs';
+      await this.prewarm(id, variant, { budgetMs: budget, programsOnly: mode === 'programs' });
+    })()
+      .catch(() => undefined)
+      .then(() => {
+        const b = this.manager.preloadedRegion(id);
+        const ready = b !== null && this.manager.preloadedAs(id, variant) && (mode === 'programs' || this.prewarmed.has(b));
+        this.lastRetryAhead = { id, ms: Math.round(performance.now() - t0), mode, ready };
+        // Outlived (a load of another place came first, the mission left): what it built goes.
+        if (gen !== this.retryGen) this.manager.drop(id);
+      });
+    this.retryJob = { id, variant, gen, p };
+  }
+
+  /** P7-108: the retry build under way (or done and not swapped in yet). */
+  private retryJob: { id: string; variant: RegionVariant; gen: number; p: Promise<void> } | null = null;
+  private retryGen = 0;
+  /** Debug (P7-108): `?retryahead=0` turns the retry build ahead off (the A/B and the negative control). */
+  private readonly retryAheadOff = typeof location !== 'undefined' && new URLSearchParams(location.search).get('retryahead') === '0';
+  /** Debug (P7-108): the last retry build ahead (`region('loadProfile').retryAhead` on the load that took it). */
+  lastRetryAhead: { id: string; ms: number; mode: CutAheadMode | null; ready: boolean; skipped?: string } | null = null;
+
+  /**
+   * P7-108: the load of `id` takes the retry build made ahead for it (waits for what is left of it, under the black): `full`
+   * when a `full` copy with this look is ready (swapped in without its warm up). Any other load drops a retry build made for
+   * another place.
+   */
+  private async takeRetryAhead(id: string, variant: RegionVariant): Promise<CutAheadMode | null> {
+    const job = this.retryJob;
+    if (!job) return null;
+    this.retryJob = null;
+    if (job.id !== id) {
+      // Outlived (a skip to another place, the mission left): what it built goes (its own end drops it if still building).
+      this.retryGen++;
+      void job.p.then(() => this.manager.drop(job.id));
+      return null;
+    }
+    // What is left of it runs out under the black (never a second build or compile beside it). A `programs` copy is taken
+    // by `manager.prepare` below and warmed up (uploaded) as a plain load; a `full` one swaps in as a trip's region.
+    await job.p;
+    const b = this.manager.preloadedRegion(id);
+    if (b === null || !this.manager.preloadedAs(id, variant)) return null;
+    return this.prewarmed.has(b) ? 'full' : 'programs';
+  }
+
+  /**
    * P7-397: region `id` is loaded now with the look `input` asks for (as `load` would resolve it), and no trip is under way,
    * so a cutscene that only needs that place can play in it without a reload (the opening's M01_intro in CH1_intro's den).
    */
@@ -1460,7 +1550,9 @@ export class RegionRuntime {
     const budget = opts.onProgress && !this.trip && !this.travelling ? this.coverSliceMs() : 0;
     // The region on screen in another look too (M10 to M11 in the arcade, a mission's den to the hub): its programs are new.
     const again = id === this.regionId;
-    const coverAhead = budget > 0 && (!again || !this.manager.isCurrent(id, variant)) ? await this.coverAhead(id, variant, opts.onProgress, budget, again) : null;
+    // P7-108: a checkpoint retry's region was built ahead under the caught flow's fade (`retryAhead`): swapped in as is.
+    const retryAhead = await this.takeRetryAhead(id, variant);
+    const coverAhead = retryAhead === 'full' ? true : budget > 0 && (!again || !this.manager.isCurrent(id, variant)) ? await this.coverAhead(id, variant, opts.onProgress, budget, again) : null;
     // A region made ready under the cover swaps like a plain trip's (its warm up draw kept short), its grade cut, not faded.
     if (coverAhead) opts = { ...opts, rewarm: true, cut: true };
     const built = await this.manager.prepare(id, variant, opts.onProgress, coverAhead ? 0 : budget);
@@ -1622,7 +1714,7 @@ export class RegionRuntime {
     if (id === 'shotengai' && this.render.variant.time === 'day') this.startMorning();
     this.game.bus.emit('region:loaded', { id });
     lap('loadedEvent');
-    this.loadProfile = { region: id, ...(coverAhead ? { coverAhead: 1 } : {}), buildMs, hooksMs, texWaitMs, shapeWaitMs, standIns: this.standIns?.labels.join(',') ?? '', ratShapes: ratShapeStats.built - shapes0.built, ratShapeMs: round1(ratShapeStats.ms - shapes0.ms), ...prof };
+    this.loadProfile = { region: id, ...(retryAhead ? { retryAhead, retryAheadMs: this.lastRetryAhead?.ms ?? -1 } : coverAhead ? { coverAhead: 1 } : {}), buildMs, hooksMs, texWaitMs, shapeWaitMs, standIns: this.standIns?.labels.join(',') ?? '', ratShapes: ratShapeStats.built - shapes0.built, ratShapeMs: round1(ratShapeStats.ms - shapes0.ms), ...prof };
   }
 
   /** P2B-103: the bus scope each built region was handed in `onPhysics`. */
@@ -4707,7 +4799,7 @@ export class RegionRuntime {
    * P2-076: compiles a preloaded region's shader programs (and the rat's, for that region's lights, both plain and
    * see-through) and uploads its textures in the background, so the swap to it has no long frame (`RenderSystem.precompile`).
    */
-  private async prewarm(id: string, variant: RegionVariant, o: { programsOnly?: boolean; carried?: boolean; cut?: boolean; budgetMs?: number; progress?: LoadProgress } = {}): Promise<void> {
+  private async prewarm(id: string, variant: RegionVariant, o: { programsOnly?: boolean; carried?: boolean; cut?: boolean; budgetMs?: SliceBudget; progress?: LoadProgress } = {}): Promise<void> {
     const programsOnly = o.programsOnly === true;
     const built = this.manager.preloadedRegion(id);
     if (!built || this.prewarmOff) return;
@@ -6216,6 +6308,10 @@ export class RegionRuntime {
     // actor's skinned mesh as drawn (three's Raycaster, debug only) from the camera to the rat's skull, back top, hips and
     // body centre; `blockedBy` is the camera's own bone box answer, `dither` and `ditherOn` the see-through state.
     if (cmd === 'cameraActors') return this.cameraActors();
+    // P7-108 read only: what a checkpoint retry must put back (actors, moving bodies, interactables), for the retry checks.
+    if (cmd === 'retryDigest') return this.retryDigest();
+    // P7-108 read only: the last retry build ahead (region, wall ms, ready, or why it was skipped) and one under way.
+    if (cmd === 'retryAhead') return { last: this.lastRetryAhead, job: this.retryJob ? { id: this.retryJob.id, gen: this.retryJob.gen } : null, off: this.retryAheadOff };
     // Negative control only (P2-159): `{on: true}` makes the camera ignore guards and cats on the line (kept across loads).
     if (cmd === 'actorOccluderOff') return (this.actorOccOff = a['on'] === true);
     if (cmd === 'navInfo') return this.nav ? { present: true, ...this.nav.info, cacheKey: this.navCache?.key ?? null, debugDraw: this.navHelper !== null } : { present: false };
@@ -8258,6 +8354,38 @@ export class RegionRuntime {
       cutscene: aim ? { aim: [aim.x, aim.y, aim.z], subtitleTilt: Number(this.cutsceneTilt.toFixed(4)) } : null,
       /** P2-133: the last checkpoint respawn aim (facing, camera yaw, arm, the rig's lift and arm, candidates tried). */
       respawnAim: this.lastAim,
+    };
+  }
+
+  /**
+   * P7-108 debug: the region's live state a checkpoint retry resets: every actor's root (guards, cats, crows, rivals...),
+   * every moving physics body (dynamic props, kinematic doors and bodies) and the interactables, rounded to 1 cm.
+   */
+  private retryDigest(): Record<string, unknown> | null {
+    if (!this.world || !this.physics) return null;
+    const r = (v: number): number => Math.round(v * 100) / 100;
+    const actors = this.actorOccluderList()
+      .map((o) => {
+        const at = o.root.getWorldPosition(new THREE.Vector3());
+        return { id: o.id, pos: [r(at.x), r(at.y), r(at.z)] };
+      })
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const bodies: Array<{ kind: string; pos: number[] }> = [];
+    let fixed = 0;
+    this.physics.world.forEachRigidBody((b) => {
+      if (b.isFixed()) return void fixed++;
+      const t = b.translation();
+      bodies.push({ kind: b.isDynamic() ? 'dynamic' : 'kinematic', pos: [r(t.x), r(t.y), r(t.z)] });
+    });
+    bodies.sort((a, b) => a.pos[0]! - b.pos[0]! || a.pos[2]! - b.pos[2]! || a.pos[1]! - b.pos[1]!);
+    return {
+      region: this.regionId ?? null,
+      actors,
+      bodies,
+      fixedBodies: fixed,
+      colliders: this.physics.world.colliders.len(),
+      interactables: this.liveInteractables.map((i) => i.id).sort(),
+      children: this.built?.root.children.length ?? 0,
     };
   }
 

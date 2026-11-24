@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-24T08:08:59.182Z",
+  "updated": "2026-11-24T08:09:19.127Z",
   "phases": [
     {
       "id": "P0",
@@ -11349,11 +11349,12 @@
       "agent": "builder",
       "priority": 4,
       "kind": "perf",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-23T10:30:37.200Z",
-      "order": 270
+      "order": 270,
+      "started": "2026-11-24T08:09:07.946Z"
     },
     {
       "id": "P4-053",
@@ -12467,7 +12468,8 @@
       "notes": [
         "P4-097 verifier: chapter2 transition shows a 150 ms black frame at about 16050 ms in 4 of 5 runs (under limit); flakecheck last.json drops scenario notes, keep them.",
         "P4-100 verifier: add a unit test for the sim-clock cost arc and a fight shot mid-fade.",
-        "P5-039: entering the connector takes 4 to 15 mission seconds at the pipe mouth (preload plus prewarm) on a loaded machine; perf look for players."
+        "P5-039: entering the connector takes 4 to 15 mission seconds at the pipe mouth (preload plus prewarm) on a loaded machine; perf look for players.",
+        "Correction: the M30 beat freeze bug is P7-407 (p4); P7-408 is the p5 polish."
       ],
       "created": "2026-10-29T05:24:10.448Z",
       "order": 260,

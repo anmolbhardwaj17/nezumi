@@ -703,7 +703,7 @@ export class RenderSystem {
   /** P7-399: slices run by `precompile` so far (a progress beat: `RegionRuntime.workBeat`). */
   precompileBeats = 0;
 
-  async precompile(root: THREE.Object3D, setup: SceneLookSetup, variant: RegionVariant, extras: ReadonlyArray<THREE.Object3D> = [], variants: ReadonlyArray<() => () => void> = [], prepare?: (scene: THREE.Scene) => void, opts: { programsOnly?: boolean; budgetMs?: number; onPhase?: (phase: string) => Promise<void> | void } = {}): Promise<{ programs: number; waited: number; textures: number; meshes: number; frames: number; gpuMs: number; gpuFrames: number; longest: { ms: number; phase: string; draws: number; bytes: number; made: number; slow: number; slowName: string }; bigBuffer: { bytes: number; name: string }; overSlices: string[]; slowDraws: string[]; slowUpload: { ms: number; name: string; size: string; mips: boolean } | null; slowDraw: { ms: number; name: string; phase: string }; slowFirstUse: { ms: number; n: number }; paced: { frames: number; most: number } }> {
+  async precompile(root: THREE.Object3D, setup: SceneLookSetup, variant: RegionVariant, extras: ReadonlyArray<THREE.Object3D> = [], variants: ReadonlyArray<() => () => void> = [], prepare?: (scene: THREE.Scene) => void, opts: { programsOnly?: boolean; budgetMs?: number | (() => number); onPhase?: (phase: string) => Promise<void> | void } = {}): Promise<{ programs: number; waited: number; textures: number; meshes: number; frames: number; gpuMs: number; gpuFrames: number; longest: { ms: number; phase: string; draws: number; bytes: number; made: number; slow: number; slowName: string }; bigBuffer: { bytes: number; name: string }; overSlices: string[]; slowDraws: string[]; slowUpload: { ms: number; name: string; size: string; mips: boolean } | null; slowDraw: { ms: number; name: string; phase: string }; slowFirstUse: { ms: number; n: number }; paced: { frames: number; most: number } }> {
     const r = this.renderer;
     this.precompileState = { phase: 'setup' };
     // P7-098: the longest stretch of work between two frames (it is a frame the player feels), and the phase it was in.
@@ -721,8 +721,10 @@ export class RenderSystem {
     const pacer = new GpuPacer(r.getContext(), 3);
     // P7-114: under the loading screen (`budgetMs`) a slice runs on until that much work is done, then gives one frame
     // back (the screen repaints, no long task); `force` yields anyway (a wait on the driver or the GPU needs real frames).
-    const budget = opts.budgetMs ?? 0;
+    // P7-108: a function is read at every slice (a retry's build ahead is light while the caught flow's fade is light).
+    const budgetOf = (): number => (typeof opts.budgetMs === 'function' ? opts.budgetMs() : (opts.budgetMs ?? 0));
     const frame = async (force = false): Promise<void> => {
+      const budget = budgetOf();
       if (budget > 0 && !force && performance.now() - sliceAt < budget) return;
       this.precompileBeats++;
       const ms = performance.now() - sliceAt;

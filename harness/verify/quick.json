@@ -516,7 +516,7 @@
     { "path": "src/ui/fade", "scenarios": ["loading_fast", "chapter_card", "m02_caught_flow"] },
     { "path": "src/ui/fullscreen", "scenarios": ["ui_fullscreen"] },
     { "path": "src/ui/settingsApply", "scenarios": ["ui_settings_persist", "ui_quality_switch", "quality_live_switch"] },
-    { "path": "src/ui/retryFlow", "scenarios": ["m02_caught_flow", "caught_flow_reasons", "step_clarity", "catch_cam"] },
+    { "path": "src/ui/retryFlow", "scenarios": ["m02_caught_flow", "caught_flow_reasons", "step_clarity", "catch_cam", "retry_reuse_m09"] },
     { "path": "src/actors/player/catchCam.ts", "scenarios": ["catch_cam", "m02_caught", "m02_caught_flow"] },
     { "path": "src/missions/runtime/retry.ts", "scenarios": ["caught_flow_reasons", "catch_cam", "m02_caught_flow", "m05_cat_wakes"] },
     { "path": "src/ui/den/briefingCard.ts", "scenarios": ["optional_brief", "den_hub_ch2"] },

@@ -575,7 +575,9 @@ async function boot(): Promise<void> {
         },
       },
       // P2-113: every fail goes back to the checkpoint through the caught flow (hold, fade, reload, toast).
-      retryCover: (info, reload) => retryFlow.run(info, reload),
+      retryCover: (info, reload, ahead) => retryFlow.run(info, reload, ahead),
+      // P7-108: the retry's region built and compiled under the fade (a fresh copy, swapped in under the black).
+      retryAhead: (id, variant, fadeMs) => regions.retryAhead(id, variant, fadeMs),
       // P7-171: Settings, Gameplay: Offer skip after 3 tries.
       skipEnabled: () => settings.gameplay.offerSkip,
       // P5-054: who a catch's `by` is, for the toast ("The cook saw you") and the catch cam.

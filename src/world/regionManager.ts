@@ -4,6 +4,15 @@ import { REGION_DEFS, type RegionDef } from '../data/regions';
 import type { RegionVariant } from '../render/look';
 import type { BuildContext, BuiltRegion, RegionLink, RegionModule } from './region';
 
+
+/**
+ * P7-114 / P7-108: the work a sliced build does before it gives a frame back (ms; 0: every stage its own frame, a background
+ * build's pace), or a function read at every slice (P7-108: a retry's build ahead is light while the fade is still light).
+ */
+export type SliceBudget = number | (() => number);
+/** The slice budget now. */
+export const sliceBudgetNow = (b: SliceBudget): number => (typeof b === 'function' ? b() : b);
+
 export type RegionLoaders = Record<string, () => Promise<RegionModule>>;
 
 /** A spawn or arrival point: world position plus facing. */
@@ -179,15 +188,16 @@ export class RegionManager {
    * loading screen) it gives the frame back only once that much work ran since the last one, so the screen repaints a few
    * times a second (no long task) while the build loses few frames to it.
    */
-  private timedSlice(id: string, budgetMs = 0): () => Promise<void> {
+  private timedSlice(id: string, budgetMs: SliceBudget = 0): () => Promise<void> {
     let resumed = performance.now();
     this.sliceGaps = [];
     const rec = this.buildLog.find((b) => b.id === id && b.built === null) ?? null;
     return async () => {
       const ms = performance.now() - resumed;
-      if (budgetMs > 0 && ms < budgetMs) return;
+      const budget = sliceBudgetNow(budgetMs);
+      if (budget > 0 && ms < budget) return;
       this.beats++;
-      if (ms > Math.max(12, budgetMs * 2)) {
+      if (ms > Math.max(12, budget * 2)) {
         const at = (new Error().stack ?? '').split('\n').slice(2, 4).map((l) => l.trim().replace(/^at /, '').replace(/\(.*\/(src\/[^)]*)\)/, '$1').replace(/https?:\/\/[^ ]*\/assets\//, '')).join(' < ');
         this.sliceGaps.push({ ms: Math.round(ms), at, id, w: Math.round(resumed) });
         if (this.sliceGaps.length > 40) this.sliceGaps.sort((x, y) => y.ms - x.ms).splice(20);
@@ -201,12 +211,12 @@ export class RegionManager {
     };
   }
 
-  private async build(id: string, variant: RegionVariant, onProgress?: (fraction: number, stage: string) => Promise<void> | void, background = false, budgetMs = 0): Promise<Resident> {
+  private async build(id: string, variant: RegionVariant, onProgress?: (fraction: number, stage: string) => Promise<void> | void, background = false, budgetMs: SliceBudget = 0): Promise<Resident> {
     const loader = this.loaders[id];
     if (!loader) throw new Error(`unknown region: ${id}`);
     const v = this.variantFor(id, variant);
     // P7-114: a build under the loading screen (`budgetMs`) is sliced like a background one, in bigger slices.
-    const sliced = background || budgetMs > 0;
+    const sliced = background || sliceBudgetNow(budgetMs) > 0;
     const log = sliced ? { id, start: Math.round(performance.now()), imported: null as number | null, built: null as number | null, gaps: [] } : null;
     if (log) {
       this.buildLog.push(log);
@@ -287,7 +297,7 @@ export class RegionManager {
    * `budgetMs` (a load under the loading screen) gives a frame back only after that much work, not after every stage.
    * `again`: the current region in another look (a reload under the loading screen builds its new copy here first).
    */
-  async preload(id: string, variant: RegionVariant, o: { budgetMs?: number; again?: boolean } = {}): Promise<void> {
+  async preload(id: string, variant: RegionVariant, o: { budgetMs?: SliceBudget; again?: boolean } = {}): Promise<void> {
     const onScreen = (): boolean => this.current?.built.id === id && !o.again;
     if (onScreen() || this.preloaded.has(id)) return;
     let p = this.pending.get(id);

@@ -35,6 +35,7 @@ class FakeHost implements MissionHost {
   playCutscene?: MissionHost['playCutscene'];
   stopCutscene?: MissionHost['stopCutscene'];
   retryCover?: MissionHost['retryCover'];
+  retryAhead?: MissionHost['retryAhead'];
   skipEnabled?: MissionHost['skipEnabled'];
   quiet: boolean[] = [];
   faces: Array<string | null> = [];
@@ -523,6 +524,29 @@ describe('MissionRuntime (TEST mission)', () => {
     expect(seen.at(-1)).toMatchObject({ reason: 'knockout', text: 'Fell', holdMs: 0 });
     await reload!();
     expect(mr.facts().timesCaught).toBe(1);
+  });
+
+  it('P7-108: the flow builds the checkpoint region ahead under its fade, with the run look, only while the retry is pending', async () => {
+    const { host, mr } = rig();
+    const asked: Array<{ id: string; variant: Record<string, string>; fadeMs: number }> = [];
+    host.retryAhead = (id, variant, fadeMs) => asked.push({ id, variant, fadeMs });
+    let ahead: ((fadeMs: number) => void) | undefined;
+    let reload: (() => Promise<unknown>) | null = null;
+    host.retryCover = (_info, r, a) => {
+      reload = r;
+      ahead = a;
+      return Promise.resolve();
+    };
+    await mr.start('TEST', { checkpoint: 2 });
+    mr.fail('caught');
+    expect(ahead).toBeTypeOf('function');
+    expect(asked).toEqual([]); // nothing before the flow's fade starts
+    ahead!(450);
+    // The look the reload loads it with (the mission's variant), so the reload can take the copy; the fade's length.
+    expect(asked).toEqual([{ id: 'test_room', variant: { era: 'present', time: 'night', weather: 'clear' }, fadeMs: 450 }]);
+    await reload!();
+    ahead!(450); // a late call after the reload (the run is no longer retrying) builds nothing
+    expect(asked).toHaveLength(1);
   });
 
   it('P2-133: a checkpoint restart or start faces its `face` anchor; the mission start and a checkpoint without one do not', async () => {

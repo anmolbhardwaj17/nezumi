@@ -58,6 +58,8 @@ export interface RetryRecord {
   catchCam?: { captor: string; kind: string; ms: number } | null;
   /** P7-171: the card offered the skip, what the player picked and the wall ms the pick took (in `heldMs`, out of the budget). */
   offer?: { choice: RetryChoice; ms: number } | null;
+  /** P7-108: the retry's region was built ahead under the fade (`run`'s `ahead` was called as the fade began). */
+  ahead?: boolean;
   error?: string;
 }
 
@@ -121,7 +123,12 @@ export class RetryFlow {
    * Runs the flow around `reload` (MissionRuntime.restart). Always unmutes and clears the black at the end, even if the
    * reload throws (the mission was abandoned meanwhile).
    */
-  async run(info: RetryInfo, reload: (choice?: RetryChoice) => Promise<RetryToast | void>): Promise<void> {
+  /**
+   * P7-108: `ahead` (optional) is called as the fade to black begins, with the fade's length: the mission builds the
+   * checkpoint's region there, under
+   * the fade (never during the catch hold, which stays smooth), so the reload under the black only swaps it in.
+   */
+  async run(info: RetryInfo, reload: (choice?: RetryChoice) => Promise<RetryToast | void>, ahead?: (fadeMs: number) => void): Promise<void> {
     const { deps } = this;
     const reduced = deps.reducedMotion?.() ?? false;
     const rec: RetryRecord = {
@@ -167,6 +174,10 @@ export class RetryFlow {
       this.cpuAtLoad = null;
       const cpuAsk = deps.cpu ? deps.cpu().catch(() => null) : null;
       const fadeMs = reduced ? 0 : (this.debugFadeMs ?? RETRY_TIMING.fadeOutMs);
+      if (ahead) {
+        rec.ahead = true;
+        ahead(fadeMs);
+      }
       const fadeTo = async (opacity: number, ms: number): Promise<void> => {
         await deps.fade.to(opacity, ms);
         const run = deps.fade.lastRun?.();
