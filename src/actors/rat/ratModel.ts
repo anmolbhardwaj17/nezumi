@@ -1186,15 +1186,17 @@ export class RatModel {
     this.rig.add(cosmetic.object);
   }
 
-  /** Fur vertices (rest, body frame) in 3 mm cells, built the first time cloth is skinned. */
-  private furGrid: Map<string, number[]> | null = null;
+  /** Fur vertices (rest, body frame) in 3 mm cells, built the first time cloth is skinned (P7-407: number keys, see `cellKey`). */
+  private furGrid: Map<number, number[]> | null = null;
 
   /** Skin weights at a body frame point: the fur vertices within 3 mm of the nearest one, blended by inverse distance. */
   private furWeightsAt(p: V): Array<[number, number]> {
     const g = this.mesh.geometry;
     const pos = g.getAttribute('position');
     const C = 0.003;
-    const key = (x: number, y: number, z: number): string => `${Math.floor(x / C)},${Math.floor(y / C)},${Math.floor(z / C)}`;
+    // P7-407: a cell's key is one number (string keys made the haori's skinning take 270 ms on the results card's tick).
+    const cellKey = (x: number, y: number, z: number): number => ((x + 4096) * 8192 + (y + 4096)) * 8192 + (z + 4096);
+    const key = (x: number, y: number, z: number): number => cellKey(Math.floor(x / C), Math.floor(y / C), Math.floor(z / C));
     if (!this.furGrid) {
       this.furGrid = new Map();
       const eye = g.getAttribute('ratEye');
@@ -1220,13 +1222,16 @@ export class RatModel {
     const cz = Math.floor(p[2] / C);
     const near: Array<[number, number]> = [];
     let best = Infinity;
-    for (let r = 1; r <= 8 && (near.length === 0 || r <= 2); r++) {
+    // The 5 cell cube (r 2) is always searched (a found r 1 was thrown away for it), so the search starts there (P7-407).
+    for (let r = 2; r <= 8 && near.length === 0; r++) {
       near.length = 0;
       best = Infinity;
       for (let x = cx - r; x <= cx + r; x++) {
         for (let y = cy - r; y <= cy + r; y++) {
           for (let z = cz - r; z <= cz + r; z++) {
-            for (const i of this.furGrid.get(`${x},${y},${z}`) ?? []) {
+            const cell = this.furGrid.get(cellKey(x, y, z));
+            if (!cell) continue;
+            for (const i of cell) {
               const d = Math.hypot(pos.getX(i) - p[0], pos.getY(i) - p[1], pos.getZ(i) - p[2]);
               near.push([i, d]);
               if (d < best) best = d;

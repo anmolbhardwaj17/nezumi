@@ -3201,3 +3201,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-24 16:58 [P7-413] added: KTX2: flat-colour signs and decals get UASTC or stay webp (ETC1S checker noise)
 - 2026-11-24 16:58 [P7-414] added: Stream long music tracks once music files are delivered
 - 2026-11-24 16:58 [P7-198] done: PARTIAL (music streaming waits for music files, P7-414). Build encodes from unchanged public/assets: 225 KTX2 (ETC1S colour, UASTC normals), 2499 voice clips to webm Opus plus m4a; runtime fallbacks webp and mp3. GPU texture memory Medium dpr1: den 183.9 to 79.6 MB, kitchen 184.1 to 97.5, koban 165.3 to 87.3, rooftops 185.0 to 97.6. Voice 97.4 to 51.9 MB. Texture download 108 to 121 MB; first load 21.0 to 22.0 MB (cap 25), repeat visit 0. Look diff mean 0.7 to 2.0 of 255; M01 voice ok; quick 44/44. Sign dither filed P7-413. (verified: Verifier PASS snapshot 2227cee8)
+- 2026-11-24 18:18 [P7-407] start (attempt 1): M30 end beat picture freeze 353 to 895 ms at about 17.8 s (tx_chapter_m30, limit 500)
+- 2026-11-24 18:18 [P7-409] start (attempt 1): M23 cp_chase: flat untextured blue wall with a beige rectangle behind the torii

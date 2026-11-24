@@ -40,6 +40,10 @@ const loadingText = () => {
 // first shows, a forced freeze the judge must fail ("the game picture froze").
 const FREEZE_MS = Number(new URLSearchParams(location.search).get('txfreeze') || 0);
 let froze = false;
+// P7-407 diagnostic: page query `txprof=1` (NEZUMI_QUERY, an unminified build: `npx vite build --minify false`) takes a JS CPU
+// profile from the end beat's start to the results card's and notes its slowest busy runs (harness/bin/cpuprofile.mjs).
+const TX_PROF = new URLSearchParams(location.search).get('txprof') === '1' && typeof window.__cpuProfile === 'function';
+let profState = 0;
 // P4-096: the sampler also notes the page's own stalls: wall spans with no new game frame (`clock().frame` stood) for over
 // STALL_MS (frameseq.mjs). A still picture is judged frozen only inside one (a static cutscene shot of a game that kept
 // drawing is not; under load the screencast sends a third of the frames and its arrival age grew past the limit).
@@ -69,6 +73,15 @@ const sampler = () => {
     const lastS = screens[screens.length - 1];
     if (shot && (!lastS || lastS.gone)) screens.push({ w: performance.now(), text: shot });
     else if (!shot && lastS && !lastS.gone) lastS.gone = true;
+    if (TX_PROF && profState === 0 && p === 'beat') {
+      profState = 1;
+      void window.__cpuProfile('start');
+    } else if (TX_PROF && profState === 1 && p !== 'beat') {
+      profState = 2;
+      void window.__cpuProfile('stop', { frameFn: '*', frames: 3, top: 25 }).then((r) => {
+        for (const f of r || []) note(`txprof run ${f.ms} ms (${f.samples} samples): self ${f.self.map((x) => `${x.name} ${x.ms}`).join('; ')} | incl ${f.incl.map((x) => `${x.name} ${x.ms}`).join('; ')}`);
+      });
+    }
     if (FREEZE_MS > 0 && p === 'beat' && !froze) {
       froze = true;
       const w0 = performance.now();
@@ -235,6 +248,8 @@ async function missionEnd(c) {
   }, 30000);
   await S.uiIdle('the results to draw in');
   await wallWait(1500);
+  // P7-407: the turning Haru on an unlock card is built a step a tick; each step's wall ms (the slowest is a frame's cost).
+  { const pv = D.ui('results') && D.ui('results').preview; if (pv && pv.stepMs && pv.stepMs.length) note(`${c.name}: results preview steps ${pv.stepMs.join(',')} ms`); }
   const r = ui().results;
   const next = r.items.find((it) => it.id === 'next');
   const via = c.via === 'next' && next && !next.disabled ? 'next' : 'den';

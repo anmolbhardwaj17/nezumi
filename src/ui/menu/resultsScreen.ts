@@ -1,7 +1,7 @@
 import type { MissionResults } from '../../missions/runtime/results';
 import { unlockCards } from '../../meta/unlockCards';
 import { el, iconImg } from './dom';
-import { createHaruPreview, haruPreviewStats, type HaruPreview } from './haruPreview';
+import { haruPreviewStats, startHaruPreview, type HaruPreview, type HaruPreviewBuild } from './haruPreview';
 import type { MenuItem, MenuPage } from './model';
 import { countMs, countValue, forSLine, resultRows, resultsTimeline, type ResultRowSpec, type SeqEvent, type SeqStage } from './resultsSequence';
 import { createMenuShell, type MenuInput, type MenuShell } from './shell';
@@ -64,6 +64,9 @@ export function createResultsScreen(parent: HTMLElement, opts: ResultsOptions): 
   let results: MissionResults | null = null;
   let built: Built | null = null;
   let preview: HaruPreview | null = null;
+  /** P7-407: the preview in the making (one step per tick from the card's show on), and the card that wants it shown. */
+  let previewBuild: HaruPreviewBuild | null = null;
+  let previewStepMs: readonly number[] = [];
   let previewWanted: Built['cards'][number] | null = null;
   /** The reveal's run: null when the screen came up final. */
   let seq: { events: SeqEvent[]; next: number; clock: number; countAt: number | null; lastTick: number; done: boolean; skipped: boolean; log: Array<{ kind: string; id: string; t: number }> } | null = null;
@@ -249,17 +252,31 @@ export function createResultsScreen(parent: HTMLElement, opts: ResultsOptions): 
   }
 
   const dropPreview = (): void => {
+    previewBuild?.cancel();
+    previewBuild = null;
     preview?.dispose();
     preview = null;
     previewWanted = null;
   };
 
-  const buildPreview = (card: Built['cards'][number]): void => {
+  /** One step of the preview's build; once it is ready and its card is up, it goes on the card's stage. */
+  const stepPreview = (): void => {
+    if (previewBuild) {
+      const p = previewBuild.advance();
+      if (p) {
+        preview = p;
+        previewBuild = null;
+      } else if (previewBuild.failed) previewBuild = null;
+      // Shown from the next tick on: a step is enough for one frame.
+      return;
+    }
+    const card = previewWanted;
+    if (!card || !preview) return;
     previewWanted = null;
-    if (!card.stage || preview) return;
+    if (!card.stage) return;
     const box = card.stage.getBoundingClientRect();
-    preview = createHaruPreview(card.wear, { width: Math.max(1, Math.round(box.width)), height: Math.max(1, Math.round(box.height)), still: reduced() });
-    if (preview) card.stage.replaceChildren(preview.canvas);
+    card.stage.replaceChildren(preview.canvas);
+    preview.size(Math.round(box.width), Math.round(box.height));
   };
 
   const stepCount = (s: NonNullable<typeof seq>): void => {
@@ -290,6 +307,12 @@ export function createResultsScreen(parent: HTMLElement, opts: ResultsOptions): 
       countShown = null;
       const play = !instant();
       built = build(r, play);
+      // P7-407: the turning Haru starts building now (a step a tick), so it is ready by the time its card reveals.
+      const wearCard = built.cards.find((c) => c.wear.length > 0 && c.stage);
+      if (wearCard) {
+        previewBuild = startHaruPreview(wearCard.wear, { still: reduced() });
+        previewStepMs = previewBuild.stepMs;
+      }
       cardsEl.replaceChildren(...built.cards.map((c) => c.el));
       shell.root.classList.toggle('has-cards', built.cards.length > 0);
       panel?.classList.remove('seq-shake');
@@ -330,8 +353,9 @@ export function createResultsScreen(parent: HTMLElement, opts: ResultsOptions): 
         stepCount(s);
         if (s.next >= s.events.length && s.countAt === null) s.done = true;
       }
-      if (previewWanted) buildPreview(previewWanted);
-      preview?.step(dtMs);
+      const shown = !!preview && preview.canvas.isConnected;
+      stepPreview();
+      if (shown) preview?.step(dtMs);
     },
     debug(a = {}) {
       if (a.play !== undefined) debugPlay = a.play;
@@ -358,7 +382,7 @@ export function createResultsScreen(parent: HTMLElement, opts: ResultsOptions): 
         forSShown: !!built?.forS && !built.forS.classList.contains('seq-wait'),
         cards: (built?.cards ?? []).map((c) => ({ kind: c.kind, title: c.title, shown: !c.el.classList.contains('seq-wait'), box: rectOf(c.el) })),
         panel: panel ? rectOf(panel) : null,
-        preview: { ...haruPreviewStats(), current: preview?.describe() ?? null },
+        preview: { ...haruPreviewStats(), current: preview?.describe() ?? null, stepMs: [...previewStepMs] },
       };
     },
   };

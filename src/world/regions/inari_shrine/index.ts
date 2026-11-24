@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Vec3Tuple } from '../../../core/events';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule, RegionVariant } from '../../region';
+import { streetBlockGeometry } from './streetBlock';
 import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
 import type { Surface } from '../../../systems/noise';
 import type { ActorSpawn } from '../../../actors/ai/spawn';
@@ -473,13 +474,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   tbox([STREET.x0, STREET_Y - 0.3, STREET.z0], [STREET.x1, STREET_Y, STREET.z1], streetMat, 'street', 'concrete');
   const farMat = kit.surface({ texture: 'tex_concrete_oily', tint: 0x6a6660, wet: false });
   tbox([STREET.x0 - 1.0, STREET_Y, STREET.z0], [STREET.x0, 6.0, STREET.z1], farMat, 'street_block', 'concrete');
-  // Its windows (a few lit) and a shuttered shop front at street level.
-  for (let y = STREET_Y + 2.6; y < 5.5; y += 2.8) {
-    for (let z = -1.6; z < 12; z += 2.2) {
-      const lit = night && Math.round(y * 3 + z * 7) % 4 === 0;
-      pbox('s', lit ? 'glow' : 'glass', lit ? 0x8a6a40 : 0x22262c, [STREET.x0, y, z], [STREET.x0 + 0.01, y + 1.1, z + 1.1]);
-    }
-  }
+  // Its shuttered shop front at street level (P7-409: its windows, floors and the town round it are `streetBlock.ts`, drawn
+  // in front of it below).
   pbox('s', 'metal', 0x5a5c60, [STREET.x0, STREET_Y, 1.0], [STREET.x0 + 0.03, STREET_Y + 2.2, 4.6]);
   for (let y = STREET_Y + 0.1; y < STREET_Y + 2.2; y += 0.09) pbox('s', 'metal', 0x46484c, [STREET.x0 + 0.03, y, 1.0], [STREET.x0 + 0.035, y + 0.02, 4.6]);
   // The stone bank either side of the steps (its face to the street, its top a stone coping level with the precinct).
@@ -1824,6 +1820,23 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     rm.name = 'ish_forest_ring';
     rm.userData['reflectCard'] = false;
     root.add(rm);
+  }
+  // ---- P7-409 the town across the street (`streetBlock.ts`): unlit, out of the fog, veiled toward the haze like the grove
+  // (the old slab alone read as a flat blue wall from the precinct).
+  {
+    const sg = streetBlockGeometry(
+      { night, haze: crownHaze, lamp: night ? { pos: new THREE.Vector3(STREET_LAMP.hx, STREET_Y + 3.45, STREET_LAMP.hz), color: new THREE.Color(LIGHTS.street.color) } : null },
+      { streetY: STREET_Y, streetX1: STREET.x1, streetZ0: STREET.z0, streetZ1: STREET.z1, bankZ0: PRECINCT_Z0(), bankZ1: PRECINCT_Z1(), hillZ1: 26 },
+    );
+    geosOwn.push(sg);
+    const townMat = kit.track(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }));
+    townMat.name = 'ish_town';
+    const tm = new THREE.Mesh(sg, townMat);
+    tm.name = 'ish_town';
+    tm.castShadow = false;
+    tm.receiveShadow = false;
+    tm.userData['reflectCard'] = false;
+    root.add(tm);
   }
   // Fireflies by night out of the rain (render only), the incense's smoke on the veranda.
   const fireflies = night && !rainy ? new Fireflies(root) : null;

@@ -31,7 +31,9 @@ export function profileFrames(profile, { frameFn = 'onAnimationFrame', frames = 
     // The time a sample stands for: the gap to the next one (the last one: the previous gap).
     const us = deltas[i + 1] ?? deltas[i] ?? 0;
     const stack = stackOf(samples[i]);
-    const inFrame = stack.some((cf) => cf.functionName === frameFn);
+    // `frameFn: '*'` (P7-407): any busy sample (not idle, not the browser's own program time) is a frame: a timer or event task
+    // shows up as well as an animation frame.
+    const inFrame = frameFn === '*' ? !!stack[0] && stack[0].functionName !== '(idle)' && stack[0].functionName !== '(program)' : stack.some((cf) => cf.functionName === frameFn);
     if (!inFrame) {
       cur = null;
       continue;
