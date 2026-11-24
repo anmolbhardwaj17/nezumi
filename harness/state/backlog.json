@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-24T22:40:51.530Z",
+  "updated": "2026-11-24T23:45:57.184Z",
   "phases": [
     {
       "id": "P0",
@@ -23856,13 +23856,17 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Also from P7-344 verifier: dotted dither speckle on Haru's tail close to the lens in tight_pipe_inside.png; check if it predates P7-344."
       ],
       "created": "2026-11-19T15:20:01.956Z",
-      "started": "2026-11-24T22:40:51.530Z"
+      "started": "2026-11-24T22:40:51.530Z",
+      "done": "2026-11-24T23:45:57.114Z",
+      "summary": "Cause: M18 hook line 1.7 m, hard pump reaches 65 deg, camera follows 60 percent with a 0.7 m arm so the back peak swings into the lens. On swings: arm grows with the unfollowed back reach plus 0.6 m, yaw eases onto the swing plane, guard keeps the hanging rat and tail tip in frame. New swing_hard_pump probe: pump 123/356 frames out and 93 too big to 0 and 0, steer left 111/198 to 0, steer right 91/198 to 0; lens 0.07 to 0.63 m minimum. 5/5 builder; verifier: 8 swing scenarios, M18, M02 ok.",
+      "verified": "Verifier PASS snapshot 5c34d2d7",
+      "commit": "5c34d2d7"
     },
     {
       "id": "P7-365",
@@ -25123,6 +25127,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-24T22:40:40.524Z"
+    },
+    {
+      "id": "P7-433",
+      "phase": "P7",
+      "title": "Polish: swing forward peak rat small (5-6 percent of frame) and dark against brick, consider tighter arm or rim light; caged work lamp large at left edge in swing_pump_back; feel-check swing yaw easing in motion",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T23:45:57.184Z"
     }
   ]
 }
