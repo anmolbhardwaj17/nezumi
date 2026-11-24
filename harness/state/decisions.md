@@ -3161,3 +3161,7 @@ Why: P6-050 review asked for glass and a wet slicker; the brief allowed glass on
 ## 2026-11-24 P7-194 the loading bar creeps; the version string in the title corner
 The loading bar's drawn width is eased by the view every frame and creeps on between the loader's reports (toward 40% of what is left, at most 96%, never back), instead of a 160 ms CSS transition per report. The title shows `v<package.json version> (<build date>)` small in the bottom right corner; the panel foot no longer carries the build stamp.
 Why: the den load's bar stood still for 300 to 372 ms between reports (now at most 181 ms, only behind real tasks), and the brief asks for a version from package.json in a corner.
+
+## 2026-11-24 P7-203 hook aim framing, hint reading face, swing steering
+Aiming the Thread-Line at a hook 0.6 m or more overhead, the follow camera grows its arm to 1.1 m, lowers the orbit pitch to 0.04 (look input wins) and tilts the view up until the hook is in the upper frame with the rat kept in the lower frame (`CAMERA.hookAim`). Hint sentences use Noto Sans JP's Latin (`--font-read`); titles, prompts and labels stay Rajdhani. M18's roof hooks land `back`. On a caught hook the stick turns the swing plane (0.8 rad/s, at most 0.7 rad).
+Why: the tilt alone could not fit a hook 1.9 m up and the rat in one 62 degree lens; Rajdhani's dotted i reads as l at 13 to 18 px ('Walt', 'Hlde'); without `land` a jump let go at once over a 4.9 m drop and the Let go cue never showed; Anmol asked for left and right steering on the hook.

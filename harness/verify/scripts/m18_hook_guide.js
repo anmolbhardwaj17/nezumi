@@ -8,6 +8,9 @@
 //   with the real keys), off the rat, and the hint "Swing out with {move} toward the box". summary.quote: each hint, the
 //   marker, the prompt and the strip. A fresh save: the first Hook prompt first shows the one time teach hint ("Press G at the
 //   Hook prompt to throw the line"). Shots m18_guide_teach, m18_guide_go, m18_guide_hook, m18_guide_line, m18_guide_line_up.
+// P7-203: the hint in the reading face (m18_guide_hint_wait), the hook and the Hook prompt on screen at the spring and the LED
+// hooks at the default camera pitch (the hook aim tilt; none with no hook aimed), the Let go cue on the roof hook's swing
+// (m18_guide_letgo), shots m18_guide_led_aim and m18_guide_halo_east.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -26,9 +29,31 @@ const fail = (reason, summary = {}) => ({ ok: false, reason, log, summary });
 const SPOT = [32.15, 4.9, -2.5];
 const HOOK = 'hook_roof_spring';
 const summary = {};
+// P7-203: where a world point and the Hook prompt pill are on the screen; the hook aim tilt (CAMERA.hookAim).
+const screenOf = (pt) => D.region('screenOf', { points: [pt] })?.pts?.[0] ?? null;
+const promptBox = () => {
+  const el = document.querySelector('.hud-prompt-slot .hud-prompt');
+  const slot = document.querySelector('.hud-prompt-slot');
+  if (!el || !slot || slot.hidden) return null;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 ? { x0: Math.round(r.left), y0: Math.round(r.top), x1: Math.round(r.right), y1: Math.round(r.bottom) } : null;
+};
+const inView = (b) => !!b && b.x0 >= 0 && b.y0 >= 0 && b.x1 <= innerWidth && b.y1 <= innerHeight;
+const aimTilt = () => D.region('cameraInfo')?.hookAim ?? null;
 
 try {
   await until('the parts step', () => M().objective?.id === 'm18_parts', 10);
+  // P7-203: the wait hint ("Hide under the vent ... wait"/"Wait at ...") in the hint font (`--font-read`): crop it from this shot.
+  await until('the wait hint', () => /\b(Hide|Wait)\b/.test(hud().hint ?? ''), 6);
+  await S.waitSim(0.3);
+  summary.waitHint = hud().hint;
+  summary.hintFont = (() => {
+    const el = document.querySelector('.hud-hint');
+    return el ? getComputedStyle(el).fontFamily : null;
+  })();
+  note(`wait hint ${JSON.stringify(summary.waitHint)} font ${summary.hintFont}`);
+  if (!/^Noto Sans JP/.test((summary.hintFont ?? '').replace(/["']/g, ''))) return fail(`the hint is not in the reading face: ${summary.hintFont}`, summary);
+  await window.__shot('m18_guide_hint_wait');
   // The real go moment: he stands at the lamp by the ladder (x 28) with his head up at it.
   await until('the worker looking up at his west lamp', () => {
     const w = worker();
@@ -50,10 +75,15 @@ try {
   note(`go: hint ${JSON.stringify(summary.goHint)} target ${JSON.stringify(summary.goTarget)}`);
   if (!/^Go now, he is looking up/.test(summary.goHint ?? '')) return fail(`the go hint is not up while he looks up: ${JSON.stringify(summary.goHint)}`, summary);
   await window.__shot('m18_guide_go');
+  // P7-203: the halo on the spring's hook from the walkway's east side, 3 m off (the go shot has it from the west, the hook
+  // shot from under it): it stands up facing the camera, a full ring from any side.
+  D.region('cameraPlace', { feet: [35.2, 4.9, -2.6], yaw: -Math.PI / 2, pitch: 0.16 });
+  await S.waitSim(0.5);
+  await window.__shot('m18_guide_halo_east');
 
   // On the throw spot facing the hook out over the arcade (south, +z).
   D.region('cameraPlace', { feet: SPOT, yaw: 0, pitch: -0.05 });
-  await S.waitSim(0.6);
+  await S.waitSim(1.0);
   const h = hud();
   summary.aimHint = h.hint;
   summary.hintKey = h.hintDevice ?? null;
@@ -69,6 +99,10 @@ try {
   summary.chipNear = hud().gadgetChip ?? null;
   note(`chip near the hook: ${JSON.stringify(summary.chipNear)}`);
   if (summary.chipNear?.id !== 'thread_line' || summary.chipNear.glyph !== 'G') return fail(`no Thread-Line card with G at the Hook prompt: ${JSON.stringify(summary.chipNear)}`, summary);
+  summary.springHookScreen = screenOf(D.region('gadget')?.aim?.point ?? [32, 6.6, -1.5]);
+  summary.springPrompt = promptBox();
+  summary.springTilt = aimTilt();
+  note(`spring aim: hook on screen ${JSON.stringify(summary.springHookScreen)} prompt ${JSON.stringify(summary.springPrompt)} tilt ${JSON.stringify(summary.springTilt)}`);
   await window.__shot('m18_guide_hook');
 
   // The gadget at the hook: on the line, the strip and the swing hint.
@@ -83,6 +117,29 @@ try {
     const f = [Math.sin(yaw), Math.cos(yaw)];
     D.input('move', [0, f[1] >= 0 ? 1 : -1]);
     await S.frames(1);
+  }
+  // P7-203: the roof hooks land `back` (on the walkway): pumped big enough, the Let go cue (focus swing_release, jump) shows.
+  {
+    // The stick along the swing's plane in world terms (camera relative), with its motion: a pump, no steering.
+    const t1 = S.clock().t;
+    while (S.clock().t - t1 < 5 && !/Let go/.test(hud().prompt ?? '') && player().mode === 'swing') {
+      const sw = D.region('swing')?.swing ?? null;
+      if (!sw) break;
+      const k = Math.abs(sw.omega) < 0.05 ? 1 : Math.sign(sw.omega);
+      const cy = D.region('cameraYaw');
+      const wx = Math.sin(sw.yaw) * k;
+      const wz = Math.cos(sw.yaw) * k;
+      D.input('move', [wx * -Math.cos(cy) + wz * Math.sin(cy), wx * Math.sin(cy) + wz * Math.cos(cy)]);
+      await S.frames(1);
+    }
+    summary.swingAtCue = D.region('swing')?.swing ?? null;
+    // The HUD pill itself (the stick still pumping: the cue shows while the arc is big enough for a held jump to cross).
+    summary.letGoCue = /Let go/.test(hud().prompt ?? '') ? hud().prompt : null;
+    note(`let go cue: ${JSON.stringify(summary.letGoCue)} focus ${player().focus} mode ${player().mode} swing ${JSON.stringify(summary.swingAtCue)}`);
+    if (!summary.letGoCue) return fail(`no Let go cue on the roof hook's swing (focus ${player().focus})`, summary);
+    summary.letGoPill = promptBox();
+    await window.__shot('m18_guide_letgo');
+    if (!inView(summary.letGoPill)) return fail(`the Let go pill is not in view: ${JSON.stringify(summary.letGoPill)}`, summary);
   }
   D.input('move', [0, 0]);
   summary.chipOnLine = hud().gadgetChip ?? null;
@@ -117,7 +174,26 @@ try {
   } catch (e) {
     return fail(`the Thread-Line card stays with no hook in reach: ${JSON.stringify(hud().gadgetChip)} (focus ${player().focus})`, summary);
   }
+  summary.farTilt = aimTilt();
+  if ((summary.farTilt?.tilt ?? 0) !== 0) return fail(`the hook aim tilt stays with no hook aimed: ${JSON.stringify(summary.farTilt)}`, summary);
   await window.__shot('m18_guide_far');
+
+  // P7-203: the LED bead's hook (the last part) aimed as a player stands under it, at the default camera pitch: the hook and
+  // the Hook prompt in frame (the view tilts up while a hook is aimed, CAMERA.hookAim), the rat still in frame.
+  D.region('cameraPlace', { feet: [36.15, 4.9, -2.5], yaw: 0, pitch: 0.16 });
+  await S.waitSim(1.0);
+  summary.ledFocus = player().focus;
+  const ledPt = D.region('gadget')?.aim?.point ?? null;
+  summary.ledHookScreen = ledPt ? screenOf(ledPt) : null;
+  summary.ledPrompt = promptBox();
+  summary.ledTilt = aimTilt();
+  summary.ledRat = D.region('ratScreen') ?? null;
+  note(`led aim: focus ${summary.ledFocus} hook ${JSON.stringify(summary.ledHookScreen)} prompt ${JSON.stringify(summary.ledPrompt)} tilt ${JSON.stringify(summary.ledTilt)}`);
+  if (summary.ledFocus !== 'hook:hook_roof_led') return fail(`no Hook prompt under the LED hook (focus ${summary.ledFocus})`, summary);
+  if (!summary.ledHookScreen?.on) return fail(`the LED hook is off the frame: ${JSON.stringify(summary.ledHookScreen)}`, summary);
+  if (!inView(summary.ledPrompt)) return fail(`the Hook prompt is not in view: ${JSON.stringify(summary.ledPrompt)}`, summary);
+  await window.__shot('m18_guide_led_aim');
+
   return { ok: true, log, summary };
 } catch (e) {
   return fail(String(e?.message ?? e), summary);

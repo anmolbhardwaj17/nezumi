@@ -9,6 +9,10 @@
   --bone: #e8e0d0;
   --font-ui: 'Rajdhani', 'Barlow Condensed', 'Noto Sans JP', system-ui, sans-serif;
   --font-jp: 'Noto Sans JP', 'Rajdhani', system-ui, sans-serif;
+  /* P7-203: running hint text (sentences under the objective). Rajdhani's dotted i sits on its stem at hint sizes, so 'Wait'
+     and 'Hide' read as 'Walt' and 'Hlde'; Noto Sans JP's Latin (already bundled) keeps i, l and 1 apart. Titles, prompts
+     and labels stay Rajdhani. */
+  --font-read: 'Noto Sans JP', 'Rajdhani', system-ui, sans-serif;
 }
 
 html, body { margin: 0; height: 100%; background: var(--ink); overflow: hidden; }
@@ -338,7 +342,7 @@ html[data-ui-text='150'] { --ui-text-k: 1.5; --hud-scale: var(--hud-k); }
 .den-hud-rank { font-weight: 700; color: var(--neon-cyan); }
 .den-hud-purse { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--sodium); }
 .den-hud-purse img { display: block; }
-.den-hud-hint { margin: 4px 0 0; padding-top: 5px; border-top: 1px solid rgba(46, 230, 214, 0.28); font-size: 16px; font-weight: 600; letter-spacing: 0.03em; line-height: 1.3; color: var(--bone); }
+.den-hud-hint { margin: 4px 0 0; padding-top: 5px; border-top: 1px solid rgba(46, 230, 214, 0.28); font-family: var(--font-read); font-size: 14.5px; font-weight: 500; letter-spacing: 0.01em; line-height: 1.4; color: var(--bone); }
 .den-hud-hint[hidden] { display: none; }
 /* The keepsake shelf's label (P6-005): the name, the mission and the best grade, bottom middle while Haru stands at one. */
 .den-keepsake {
@@ -574,7 +578,7 @@ html[data-ui-text='150'] { --ui-text-k: 1.5; --hud-scale: var(--hud-k); }
   .shop-purse-value { font-size: 24px; }
   .den-hud { left: 12px; top: 12px; min-width: 160px; padding: 7px 11px 8px; }
   .den-hud-row { font-size: 16px; }
-  .den-hud-hint { font-size: 14px; }
+  .den-hud-hint { font-size: 13px; }
   .den-keepsake { min-width: 240px; bottom: 16px; padding: 7px 10px 8px 12px; }
   .den-keepsake-name { font-size: 18px; }
   .den-keepsake-mission { font-size: 14px; }
@@ -604,7 +608,7 @@ html[data-ui-text='150'] { --ui-text-k: 1.5; --hud-scale: var(--hud-k); }
 /* Tutorial hint under the objective (P2-075): text with the device's button glyphs. P3-034: inline flow, not flex: a
    glyph and the words beside it wrap like text (in a flex row every text run was one item, so a long run left its glyph
    alone on a line, or a full stop after a glyph went to the next line). */
-.hud-hint { display: block; white-space: pre-line; max-height: 140px; transition: opacity 0.36s ease, max-height 0.36s ease, margin-top 0.36s ease, padding-top 0.36s ease; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(46, 230, 214, 0.28); font-size: 18px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.35; color: var(--bone); }
+.hud-hint { display: block; white-space: pre-line; max-height: 140px; transition: opacity 0.36s ease, max-height 0.36s ease, margin-top 0.36s ease, padding-top 0.36s ease; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(46, 230, 214, 0.28); font-family: var(--font-read); font-size: 16px; font-weight: 500; letter-spacing: 0.01em; line-height: 1.45; color: var(--bone); }
 .hud-hint[hidden] { display: none; }
 /* P6-002: a hint the rule takes down fades and folds. Its time is HINT_FADE_MS. */
 .hud-hint.fading, .hud-hint.folded { max-height: 0; margin-top: 0; padding-top: 0; opacity: 0; border-top-color: transparent; overflow: hidden; }

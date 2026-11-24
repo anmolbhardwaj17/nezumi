@@ -117,8 +117,12 @@ const REACTIONS = new Set(['M18_070', 'M18_090', 'M18_100', 'M18_110', 'M18_120'
  * P7-172: the halo on the next part's hook (the goal ring's look, small and lying round the screw eye), so the hook itself
  * is marked in the world, not only by the HUD icon. It shares the goal ring's programs (no new shader mid run).
  */
-export const HOOK_HALO_LOOK: RingLook = { color: 0xff9e3d, min: 0.05, max: 0.1, band: 0.014, pulse: 1.6, name: 'm18_hook_halo' };
-export const HOOK_HALO_R = 0.075;
+export const HOOK_HALO_LOOK: RingLook = { color: 0xff9e3d, min: 0.04, max: 0.1, band: 0.014, pulse: 1.6, name: 'm18_hook_halo', billboard: true };
+/**
+ * P7-203: the halo stands up facing the camera round the screw eye (it lay flat: from the walkway's far end it was a sliver).
+ * Its top stays under the tie (the eye's shank is 0.046 m from the eye to the tie's underside).
+ */
+export const HOOK_HALO_R = 0.06;
 /** The screw eye's ring stands this far over the hook point (`threadLineView.ts` HOOK.eye): the halo lies round it. */
 const EYE_UP = 0.011;
 

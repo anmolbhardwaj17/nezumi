@@ -58,7 +58,7 @@ import { KICK_HINT, kickHintEvent, kickHintStep, newKickHint } from './kickHint'
 import { BODY_REACH, chimneyVel, facesAcross, kickable, kickMotion, senseChimney, senseTopLand, senseWall, sameWall, stepTouch, topLandVel, WALL_SENSE, type TopLand, type WallHit, type WallTouch } from './wallKick';
 import { senseCord, type CordHit, type SwingCord } from '../../systems/swing';
 import { cordBelowPaws, feetOffset, feetVelocity, GRIP, gripRange, pendulumLength, releaseVelocity, stepSwing, swingArc, swingForward, type SwingState } from './swing';
-import { assistPump, landSide, releaseCue, releaseReady } from './swingAssist';
+import { assistPump, landSide, releaseCue, releaseReady, steerYaw } from './swingAssist';
 import { selectHook, selectZip, stepSway as stepZipSway, stepZip, THREAD_LINE, zipAt, type HookAim, type ThreadAim, type ZipAim, type ZipSlide } from './threadLine';
 import { THREAD_DRAW, type ZipLine } from '../../systems/threadLine';
 import { findSlide, slideAt, slideLength, type SlideHit } from '../../systems/slide';
@@ -551,7 +551,7 @@ export class PlayerSystem {
    * angle and grip of the step before (the render interpolates the body's tilt between them), and whether the last step
    * asked to let go at the bottom. `cordLock`: the cord just let go of, not taken again for `MOVE.swing.lock` s.
    */
-  private swinging: { s: SwingState; from: Vec3Tuple; c: number; prevTheta: number; drop: boolean; catchT?: number; p0?: number; land?: 1 | -1 | 0; held?: number | null } | null = null;
+  private swinging: { s: SwingState; from: Vec3Tuple; c: number; prevTheta: number; drop: boolean; catchT?: number; p0?: number; land?: 1 | -1 | 0; held?: number | null; yaw0?: number; minArc?: number } | null = null;
   private cordLock: { id: string; t: number } | null = null;
   /** The drawn swing tilt (rad, + forward) and the swing clip's time (s), eased back to upright after a release. */
   private swingPitch = 0;
@@ -1575,7 +1575,10 @@ export class PlayerSystem {
         // P4-056: on a Thread-Line hook a stick held either way pumps with the swing (`assistPump`).
         const pump = this.threadHold?.kind === 'hook' && this.swinging ? assistPump(stickPump, this.swinging.s.omega) : stickPump;
         const climb = held ? 0 : this.sneakWanted ? -1 : this.input.down('sprint') ? 1 : 0;
-        this.runSwing(dt, pump, climb);
+        // P7-203: on a Thread-Line hook, once caught, the stick turns the swing's plane toward it (`MOVE.thread.steer`).
+        const sw = this.swinging;
+        const steer = !held && sw && sw.c >= 1 && this.threadHold?.kind === 'hook' ? steerYaw(sw.s.yaw, sw.yaw0 ?? sw.s.yaw, moveDir, mag, dt) : null;
+        this.runSwing(dt, pump, climb, steer);
         break;
       }
       case 'zip':
@@ -3116,7 +3119,7 @@ export class PlayerSystem {
   /** Onto a cord's swing (a grab, a hook's line, a zip line's loop): the feet ease from where they are over `catchT` s. */
   private startSwing(st: SwingState, feet: Vec3Tuple, catchT: number): void {
     // The drawn tilt eases from where it is (a Thread-Line throw has already leaned the body toward its hook).
-    this.swinging = { s: st, from: [...feet], c: 0, prevTheta: st.theta, drop: false, catchT, p0: this.swingPitch };
+    this.swinging = { s: st, from: [...feet], c: 0, prevTheta: st.theta, drop: false, catchT, p0: this.swingPitch, yaw0: st.yaw };
     this.facing = st.yaw;
     this.turnRate = 0;
     this.vel = [0, 0];
@@ -3176,14 +3179,16 @@ export class PlayerSystem {
    * gravity, like the climb), eased from the grab. A swing that would carry the body into a solid stops there and swings
    * back. A turn at a peak with an arc worth it creaks.
    */
-  private runSwing(dt: number, pump: number, climb: number): void {
+  private runSwing(dt: number, pump: number, climb: number, steer: number | null = null): void {
     const sw = this.swinging;
     if (!sw) {
       this.controller.step(dt, 0, 0);
       return;
     }
     const st = sw.s;
-    const before = { theta: st.theta, omega: st.omega, d: st.d };
+    const before = { theta: st.theta, omega: st.omega, d: st.d, yaw: st.yaw };
+    // P7-203: the steered plane heading (a solid in the way below puts it back with the swing).
+    if (steer !== null) st.yaw = steer;
     sw.prevTheta = st.theta;
     const r = stepSwing(st, { pump, climb }, dt);
     sw.drop = r.drop;
@@ -3206,6 +3211,7 @@ export class PlayerSystem {
         if (hit) {
           st.theta = before.theta;
           st.d = before.d;
+          st.yaw = before.yaw;
           st.omega = -0.3 * before.omega;
           target = at(st.theta, st.d);
         }
@@ -3612,7 +3618,11 @@ export class PlayerSystem {
     const gap = Math.hypot(p[0] + o[0] - feet[0], p[1] + o[1] - feet[1], p[2] + o[2] - feet[2]);
     this.startSwing({ cord, yaw, theta, omega, d, scale: sc, dropT: 0 }, feet, Math.max(S.catch, gap / MOVE.thread.reel));
     // P4-056: the hook's landing side (the swing assist holds a jump until the swing can throw there).
-    if (this.swinging) this.swinging.land = landSide(aim.hook.land);
+    if (this.swinging) {
+      this.swinging.land = landSide(aim.hook.land);
+      // P7-203: the hook's own release arc (`HookPoint.releaseArc`), if it has one.
+      if (aim.hook.releaseArc !== undefined) this.swinging.minArc = aim.hook.releaseArc;
+    }
     this.creak();
   }
 
@@ -3631,7 +3641,7 @@ export class PlayerSystem {
     if (pressed && (sw.held === null || sw.held === undefined)) sw.held = 0;
     if (sw.held === null || sw.held === undefined) return false;
     const st = sw.s;
-    if (releaseReady(st.theta, st.omega, pendulumLength(st.d, st.scale), side, sw.held)) {
+    if (releaseReady(st.theta, st.omega, pendulumLength(st.d, st.scale), side, sw.held, sw.minArc)) {
       sw.held = null;
       return true;
     }
@@ -3644,7 +3654,7 @@ export class PlayerSystem {
     const sw = this.mode === 'swing' ? this.swinging : null;
     if (!sw || !sw.land || this.threadHold?.kind !== 'hook' || sw.c < 1) return false;
     const st = sw.s;
-    return releaseCue(st.theta, st.omega, pendulumLength(st.d, st.scale));
+    return releaseCue(st.theta, st.omega, pendulumLength(st.d, st.scale), sw.minArc);
   }
 
   /**
@@ -3787,7 +3797,7 @@ export class PlayerSystem {
     return {
       gadget: this.gadget,
       range: this.hookRange,
-      aim: a ? (a.kind === 'hook' ? { kind: 'hook', id: a.hook.id, dist: r(a.dist), len: r(a.len) } : { kind: 'zip', id: a.line.id, s: r(a.s) }) : null,
+      aim: a ? (a.kind === 'hook' ? { kind: 'hook', id: a.hook.id, dist: r(a.dist), len: r(a.len), point: a.hook.point.map(r) } : { kind: 'zip', id: a.line.id, s: r(a.s) }) : null,
       firing: this.threadFire ? { kind: this.threadFire.aim.kind, t: r(this.threadFire.t) } : null,
       holding: this.threadHold ? { kind: this.threadHold.kind, cord: this.threadHold.cord.id, len: r(this.swinging?.s.d ?? this.threadHold.cord.length - MOVE.swing.endKeep), pivot: this.threadHold.cord.pivot.map(r) } : null,
       zip: zp ? { line: zp.line.id, s: r(zp.z.s), v: r(zp.z.v), speed: r(Math.abs(zp.z.v)), theta: r(((this.swinging?.s.theta ?? 0) * 180) / Math.PI) } : null,
@@ -5043,6 +5053,9 @@ export class PlayerSystem {
     // P7-294: a watcher looking up near the rat (M11's bagman): the camera may turn a little to show him (CAMERA.attend).
     const at0 = this.ctx?.cameraAttend?.() ?? null;
     const attend = at0 ? { x: at0[0], y: at0[1], z: at0[2] } : null;
+    // P7-203: the hook the Thread-Line aims at (or flies to) from the floor or a deck: the view tilts up to show it.
+    const ta = this.mode === 'ground' || this.mode === 'balance' ? (this.threadFire?.aim ?? this.threadAim) : null;
+    const aim = ta?.kind === 'hook' ? { x: ta.hook.point[0], y: ta.hook.point[1], z: ta.hook.point[2] } : null;
     // P4-067: in a fight the rival Haru fights shares the frame (the soft lock's rat, else the nearest rival fighting him).
     const foeAt = this.cameraFoe(camFeet);
     const foe = foeAt ? { x: foeAt[0], y: foeAt[1], z: foeAt[2] } : null;
@@ -5066,7 +5079,7 @@ export class PlayerSystem {
         if (floats(bedDepth(ws, down ? ws + 0.01 - down.toi : null))) water = ws;
       }
     }
-    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, poleDown: this.poleGoingDown(), ...(this.mode === 'climb' && this.climbing?.pole ? { poleTop: this.climbing.pole.p.top[1], poleUp: climbStickAxes(this.input.axis('move'), this.climbing.stick).up > 0.15 && !this.input.down('sneak') } : {}), ...(this.mode === 'swim' ? { swim: true } : {}), ...(water !== null ? { water } : {}), ...(sw ? { line: true } : {}), ...(follower ? { follower } : {}), ...(attend ? { attend } : {}), ...(foe ? { foe } : {}), ...(boss ? { boss } : {}), motion, follow: settings.camera.follow, armScale: cameraArmScale(settings.camera.distance), facing: this.facing, tail, guide, ...(guideFrame ? { guideFrame } : {}), ...(guideHold ? { guideHold } : {}), ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}), ...(frame ? { frame, people } : {}), ...(rest ? { hideRest: rest } : {}), ...(rest && this.hiding?.spot.peek ? { peekHold: this.hiding.spot.peek } : {}) };
+    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, poleDown: this.poleGoingDown(), ...(this.mode === 'climb' && this.climbing?.pole ? { poleTop: this.climbing.pole.p.top[1], poleUp: climbStickAxes(this.input.axis('move'), this.climbing.stick).up > 0.15 && !this.input.down('sneak') } : {}), ...(this.mode === 'swim' ? { swim: true } : {}), ...(water !== null ? { water } : {}), ...(sw ? { line: true } : {}), ...(follower ? { follower } : {}), ...(attend ? { attend } : {}), ...(aim ? { aim } : {}), ...(foe ? { foe } : {}), ...(boss ? { boss } : {}), motion, follow: settings.camera.follow, armScale: cameraArmScale(settings.camera.distance), facing: this.facing, tail, guide, ...(guideFrame ? { guideFrame } : {}), ...(guideHold ? { guideHold } : {}), ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}), ...(frame ? { frame, people } : {}), ...(rest ? { hideRest: rest } : {}), ...(rest && this.hiding?.spot.peek ? { peekHold: this.hiding.spot.peek } : {}) };
   }
 
   /** P4-055: the threat the hide peek frames (`ctx.threats`, within `PEEK.range`; an alerted one at half its distance), or null. */

@@ -184,6 +184,13 @@ export const MOVE = {
      * (the jump glyph, "Let go") shows while a press would be honoured. A press held longer than `hold` s lets go at once.
      */
     assist: { stick: 0.25, minArc: (52 * Math.PI) / 180, aim: 0.85, hold: 4.0 },
+    /**
+     * P7-203 (Anmol 2026-11-10 playtest: on the hook he expected left and right steering): on a Thread-Line hook the stick
+     * turns the swing's plane toward its own line (either way along it) at up to `rate` rad/s at full tilt, once the line
+     * has caught, never more than `max` rad from the heading it caught on (the landing side stays the same side); a stick
+     * under `stick`, or within `dead` rad of the plane, turns nothing. A solid in the way stops the turn with the swing.
+     */
+    steer: { stick: 0.3, rate: 0.8, max: 0.7, dead: 0.05 },
   },
   /**
    * Slides (P2-064, TECH.md "Traversal": Slide; the same in every preset). Down a gutter or rail the speed along it grows

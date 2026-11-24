@@ -3217,3 +3217,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-24 22:03 [P7-205] done: tx_m05_end longest stall under the loading screen 909 to 81 ms (cause: one-task region swap, fixed by P7-114 slices; measured A/B with coverslice=0). den_hub_ch3/4/5 shoot their chapter loading screen, chapter_card_shots shoots the Chapter 1 card and chapter complete cards; none stage the removed start card. (verified: Verifier PASS snapshot 593a25e0)
 - 2026-11-24 22:03 [P7-419] added: Polish: title version string and menu size on wide screens (12 px alpha 0.62 faint at 1920+, menu 15 px on 2560x1080); M01 short load bar never visibly full
 - 2026-11-24 22:03 [P7-420] added: transitions.js: skip the loading bar line when no loading screen showed (stale record on dips); consolidate ui-menus-and-input.md (18 KB, over 12 KB)
+- 2026-11-24 22:03 [P7-203] start (attempt 1): Polish: hook guide framing and HUD font

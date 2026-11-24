@@ -77,6 +77,7 @@ import {
   SHOTENGAI_BALANCE,
   SHOTENGAI_HIDE_SPOTS,
   ROOF_HOOKS,
+  ROOF_HOOK_RELEASE_ARC,
   SHOTENGAI_POLES,
   SHOTENGAI_SIGNS,
   type PlacedSign,
@@ -1567,7 +1568,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     squeezeGaps: VENDING_GAPS,
     hideSpots: SHOTENGAI_HIDE_SPOTS,
     // P3-034: M18's Thread-Line hooks under three truss ties over the roof walkway (the runtime draws the eyes and tags).
-    hooks: ROOF_HOOKS.map((h) => ({ id: h.id, point: [h.point[0], h.point[1], h.point[2]] as [number, number, number], facing: [0, 0] as [number, number], surface: 'metal' as const })),
+    // P7-203: each lands `back` (on the walkway the line was thrown from): a jump is held until the swing throws that way, and
+    // the Let go cue shows (without it a jump let go at once, over the arcade's 4.9 m drop). The cue from a 34 degree arc: the
+    // pumped roof swing only just reaches the default 52.
+    hooks: ROOF_HOOKS.map((h) => ({ id: h.id, point: [h.point[0], h.point[1], h.point[2]] as [number, number, number], facing: [0, 0] as [number, number], surface: 'metal' as const, land: 'back' as const, releaseArc: ROOF_HOOK_RELEASE_ARC })),
     // P3-033: M17's Dobu-kai tail walks the west half's floor (the ramen front, the vending row, the bikes, the pawn shop's
     // shutter) and a little past the middle: the rat nav grid covers that much only (built on the tail's spawn).
     ratNav: { min: [0.3, -3.88], max: [22.0, 3.88] },

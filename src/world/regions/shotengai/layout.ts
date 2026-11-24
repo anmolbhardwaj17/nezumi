@@ -203,6 +203,8 @@ export const LADDER = { x0: 28.3, x1: 28.75, z: -3.62, r: 0.02, top: WALKWAY.top
  */
 export const TIE_Y = SG.eave - 0.35 - 0.025;
 const ROOF_HOOK_DROP = 0.057;
+/** P7-203: the roof hooks' release arc (`HookPoint.releaseArc`): a held jump throws back onto the walkway from 34 degrees. */
+export const ROOF_HOOK_RELEASE_ARC = (34 * Math.PI) / 180;
 export const ROOF_HOOKS = [
   { id: 'hook_roof_coil', point: [28.0, TIE_Y - ROOF_HOOK_DROP, -1.5] as Vec3Tuple },
   { id: 'hook_roof_spring', point: [32.0, TIE_Y - ROOF_HOOK_DROP, -1.5] as Vec3Tuple },

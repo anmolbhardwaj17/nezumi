@@ -1,4 +1,4 @@
-import { climb, face, goto, hold, hookSwing, jump, retry, shot as shotStep, sneak, waitUntil, zipRide } from '../../debug/autopilot/steps';
+import { climb, face, goto, hold, hookSwing, jump, retry, shot as shotStep, sneak, wait, waitUntil, zipRide } from '../../debug/autopilot/steps';
 import type { Step, World } from '../../debug/autopilot/types';
 import { AC5, AC_DEPTH, BA, BACK_ALLEY_ANCHORS, CRATE_TOP, CRATES, VENT_SILL, WEST_LANDING } from '../../world/regions/back_alley/layout';
 import { LADDER, ROOF_HOOK_SPOTS, ROOF_VENT, SHOTENGAI_ANCHORS, WALKWAY, type RoofPartId } from '../../world/regions/shotengai/layout';
@@ -164,7 +164,9 @@ export const ladderToMouth = (): Step[] => [goto([26.5, -0.6], { tol: 0.2, timeo
 export const roofPart = (k: RoofPartId, got: (w: World) => boolean, mode: 'walk' | 'sneak' = 'walk', shot?: string, look = false, aimShot?: string): Step[] => {
   const at = ROOF_HOOK_SPOTS[k];
   // P7-172: `aimShot`, a still once the Hook prompt is up over the hook (the walkthrough of the step text).
-  const aim: Step[] = aimShot ? [waitUntil('the hook prompt', (w) => w.state().player?.focus === `hook:hook_roof_${k}`, { timeout: 4 }), shotStep(aimShot)] : [];
+  // P7-203: as a player aiming would, the camera turned out over the arcade (south) first and a beat for the hook aim
+  // framing to ease in (CAMERA.hookAim), so the still shows the hook and its prompt, not the north wall.
+  const aim: Step[] = aimShot ? [waitUntil('the hook prompt', (w) => w.state().player?.focus === `hook:hook_roof_${k}`, { timeout: 4 }), ...(look ? [] : [face({ yaw: 0 })]), wait(0.6), shotStep(aimShot)] : [];
   return [
     goto([at[0], LANE_Z], { tol: 0.08, timeout: 40, mode }),
     sneak(true),

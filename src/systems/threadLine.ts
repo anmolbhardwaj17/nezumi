@@ -28,6 +28,12 @@ export interface HookPoint {
    * (`swingAssist.ts`). Unset: a jump lets go at once.
    */
   land?: 'far' | 'back';
+  /**
+   * P7-203: with `land`, the smallest arc (rad) at which a held jump lets go and the Let go cue shows, instead of
+   * `MOVE.thread.assist.minArc` (52 degrees). M18's roof hooks (a 1.7 m line, the walkway 25 to 40 degrees back) take less:
+   * pumped, their swing only just touched 52 degrees, so the cue flickered.
+   */
+  releaseArc?: number;
 }
 
 /**

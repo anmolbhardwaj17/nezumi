@@ -52,6 +52,12 @@ export interface RingLook {
   band: number;
   pulse: number;
   name: string;
+  /**
+   * P7-203: the ring stands up facing whichever camera draws it (set each draw, `onBeforeRender`), centred on the spot
+   * (`floorY` is then its height), so it reads as a full circle from any angle: a ring lying flat round a hook overhead was a
+   * thin sliver seen from the side.
+   */
+  billboard?: boolean;
 }
 
 export const GOAL_RING_LOOK: RingLook = { color: SODIUM, min: GOAL_RING_MIN, max: GOAL_RING_MAX, band: BAND, pulse: PULSE_S, name: 'hud_goal_ring' };
@@ -93,6 +99,13 @@ export class GoalRingFx {
       m.name = look.name;
       this.object.add(m);
     }
+    if (look.billboard) {
+      this.upright = true;
+      for (const m of this.parts()) {
+        m.rotation.x = 0;
+        m.onBeforeRender = (_r, _s, cam) => this.turnTo(cam);
+      }
+    }
     this.object.name = look.name;
     // Visible but fully transparent until the HUD first sets it (as the noise ring): the region's warm up frame draws it.
     for (const m of this.parts()) m.material.opacity = 0;
@@ -120,7 +133,7 @@ export class GoalRingFx {
     }
     const r = Math.min(this.look.max, Math.max(this.look.min, s.radius));
     this.object.visible = true;
-    this.object.position.set(s.pos[0], s.floorY + LIFT, s.pos[2]);
+    this.object.position.set(s.pos[0], s.floorY + (this.look.billboard ? 0 : LIFT), s.pos[2]);
     this.shape(r);
     this.ink.material.opacity = 0.5;
     this.ring.material.opacity = 0.85;
@@ -145,6 +158,20 @@ export class GoalRingFx {
   }
 
   private upright = false;
+
+  /** P7-203 billboard: turns the ring to face `cam` just before a part draws (every part follows the group). */
+  private turnTo(cam: THREE.Camera): void {
+    // The camera's world turn (its parent may be the scene root or a rig: take the world quaternion from its matrix).
+    cam.matrixWorld.decompose(this.camP, this.camQ, this.camS);
+    const parent = this.object.parent;
+    if (parent) this.object.quaternion.copy(parent.getWorldQuaternion(this.parentQ).invert().multiply(this.camQ));
+    else this.object.quaternion.copy(this.camQ);
+    this.object.updateMatrixWorld(true);
+  }
+  private readonly camP = new THREE.Vector3();
+  private readonly camQ = new THREE.Quaternion();
+  private readonly camS = new THREE.Vector3();
+  private readonly parentQ = new THREE.Quaternion();
 
   /** Builds the parts for radius `r` with fixed band widths (geometry only: the programs stay the same). */
   private shape(r: number): void {

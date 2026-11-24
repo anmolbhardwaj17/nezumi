@@ -15,6 +15,8 @@ export async function loadUiFonts(timeoutMs = 4000): Promise<void> {
     document.fonts.load('700 64px "Rajdhani"', 'NEZUMI'),
     document.fonts.load('600 20px "Rajdhani"', 'Start'),
     document.fonts.load('700 48px "Noto Sans JP"', 'ネズミ'),
+    // P7-203: the hint line's Latin (`--font-read`), so the first hint never draws in a fallback face.
+    document.fonts.load('500 16px "Noto Sans JP"', 'Wait Hide'),
   ];
   await Promise.race([Promise.allSettled(wanted), new Promise<void>((r) => setTimeout(r, timeoutMs))]);
 }

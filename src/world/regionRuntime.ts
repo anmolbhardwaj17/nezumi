@@ -8309,6 +8309,7 @@ export class RegionRuntime {
       wallPull: p.rig.wallPullInfo,
       // P7-294: the watcher nudge (turning toward a counting man who looked up off screen).
       attend: p.rig.attendInfo,
+      hookAim: p.rig.hookAimInfo,
       /** P4-055: the hide peek view (weights, the framed target, the plan, the view's yaw turn off the orbit). */
       peek: p.rig.peekInfo,
       // P4-067: the fight framing's weight (a rival framed beside the rat).

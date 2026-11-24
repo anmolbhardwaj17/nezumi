@@ -282,6 +282,19 @@ export const CAMERA = {
    * Why not lower: the camera never goes through a thick wall (P7-231: the level's backdrop shows); a lower lift cap never
    * engaged (P7-237); a lower lift with a 0.3 m arm (tried) puts the camera no further back and fills the frame (46%).
    */
+  /**
+   * P7-203 (P7-172 verifier: the LED hook's aim shot framed the arcade's far wall, the hook and its Hook prompt over the top
+   * of the frame): with the Thread-Line aimed at a hook from the floor or a deck (`CameraFrameInput.aim`, the hook point) the
+   * view tilts up, the camera's spot unmoved, until the hook sits at or under `top` of the frame's upper half (NDC), as far
+   * as the rat's drawn body box (`tipOut.box`) stays above `bottom` of the lower half (the anchoring's `withSubtitle` while a
+   * line is up), at most `max` rad. The tilt eases with `tau`. It only fills what the view leaves: a view the player already
+   * raised needs none. For a hook at least `rise` m over the feet the arm also grows to `arm` m, the lens opens toward `fov`
+   * degrees and the orbit pitch comes down to at most `pitch` rad (not within `afterLook` s of look input), eased with `tau`:
+   * a lower, further camera with a wider lens sees the rat and the hook in one frame. Why: a hook 1.9 m over the roof walkway sat about 50 degrees over a camera 0.6 m behind the
+   * rat, more than the whole 62 degree lens above the rat; the tilt alone sank the rat off the bottom first. Off the aim the
+   * camera is as before.
+   */
+  hookAim: { top: 0.66, bottom: 0.84, max: 0.75, tau: 0.3, rise: 0.6, arm: 1.2, pitch: 0.04, fov: 70, afterLook: 1.0 },
   tipOut: { from: 0.9, full: 1.1, view: -0.82, bottom: 1.0, box: [0.045, 0.1, -0.09, 0.1] as const, fov: 77, tau: 0.06, room: [0.55, 1.0] as const, roomY: 0.15, roomYaws: [-0.6, -0.3, 0, 0.3, 0.6] },
   /** The deadzone pivot is moved up toward the rat when a sphere this big there touches the world (P2-059). */
   pivotFree: 0.02,
@@ -477,6 +490,8 @@ export interface CameraFrameInput {
   follower?: { x: number; y: number; z: number };
   /** P4-067: the rival Haru fights, to frame beside him (`CAMERA.foe`). */
   foe?: { x: number; y: number; z: number };
+  /** P7-203: the hook the Thread-Line aims at from the floor or a deck (world m): the view tilts up to show it (`CAMERA.hookAim`). */
+  aim?: { x: number; y: number; z: number } | null;
   /** P7-294: a watcher looking up near the rat (his eyes): the view may turn a little to show him (`CAMERA.attend`). */
   attend?: { x: number; y: number; z: number } | null;
   /** P5-029: a boss fight runs: Gonzo, the grunts near Haru, the valve Haru turns share the frame (`bossCam.ts`). */
@@ -812,12 +827,23 @@ export class CameraRig {
     return { on: this.attending, turn: Math.round(this.attendTurn * 10000) / 10000 };
   }
 
+  /** P7-203 probe: the hook aim tilt (rad) eased and wanted (`CAMERA.hookAim`). */
+  get hookAimInfo(): { tilt: number; want: number; arm: number; pitch: number } {
+    return { tilt: Math.round(this.aimS * 1000) / 1000, want: Math.round(this.aimWant * 1000) / 1000, arm: Math.round(this.aimW * 1000) / 1000, pitch: Math.round(this.aimLookW * 1000) / 1000 };
+  }
+
   get wallPullInfo(): { lookOwn: boolean; on: boolean; weight: number; tip: number; tipBy: number; tipLow: number; tipRoom: number; tipRays: number[] } {
     return { lookOwn: this.lookOwn, on: this.pullOn, weight: Math.round(this.pullS * 1000) / 1000, tip: Math.round(this.tipS * 1000) / 1000, tipBy: Math.round(this.tipBy * 1000) / 1000, tipLow: Math.round(this.tipLow * 1000) / 1000, tipRoom: Math.round(this.tipRoom * 1000) / 1000, tipRays: [...this.tipRays] };
   }
   /** P7-271: the eased tip out weight (`CAMERA.tipOut`) and how far it raised the view pitch last step (rad, probe). */
   private tipS = 0;
   private tipBy = 0;
+  /** P7-203: the hook aim's view tilt now (rad, + up; `CAMERA.hookAim`) and the tilt it wants (probe). */
+  private aimS = 0;
+  private aimWant = 0;
+  /** P7-203: the hook aim's arm and orbit pitch weights (eased 0 to 1; the pitch one only without recent look input). */
+  private aimW = 0;
+  private aimLookW = 0;
   private tipLow = 0;
   private tipRoom = 0;
   private readonly tipRays: number[] = [];
@@ -1098,6 +1124,7 @@ export class CameraRig {
     this.pullS = 0;
     this.tipS = 0;
     this.tipBy = 0;
+    this.aimS = this.aimWant = this.aimW = this.aimLookW = 0;
     this.faceLift = 0;
     this.squeezeTo = null;
     this.apexS = this.apexFovS = 0;
@@ -1963,7 +1990,18 @@ export class CameraRig {
       if (!foeIn && this.foeS < 1e-4) this.foeS = 0;
       if (!fIn && !foeIn && !bossIn && this.followerS === 0 && this.foeS === 0 && this.bossS === 0) this.followerD.x = this.followerD.z = 0;
     }
-    const orbitPitchF = linePitch + Math.max(0, F.pitch - linePitch) * this.followerS + Math.max(0, Fo.pitch - linePitch) * this.foeS;
+    // P7-203: aiming at a hook overhead (CAMERA.hookAim) the arm grows and the orbit pitch comes down (look input wins).
+    {
+      const A = CAMERA.hookAim;
+      const on = !!input.aim && !this.shot && !bossIn && hide < 0.02 && sq < 0.05 && input.aim.y - input.feet.y >= A.rise;
+      this.aimW = this.fresh ? (on ? 1 : 0) : approach(this.aimW, on ? 1 : 0, step, A.tau);
+      const lookOn = on && this.sinceLook > A.afterLook;
+      this.aimLookW = this.fresh ? (lookOn ? 1 : 0) : approach(this.aimLookW, lookOn ? 1 : 0, step, A.tau);
+      if (!on && this.aimW < 1e-3) this.aimW = 0;
+      if (!lookOn && this.aimLookW < 1e-3) this.aimLookW = 0;
+    }
+    const orbitPitchF1 = linePitch + Math.max(0, F.pitch - linePitch) * this.followerS + Math.max(0, Fo.pitch - linePitch) * this.foeS;
+    const orbitPitchF = orbitPitchF1 + (Math.min(orbitPitchF1, CAMERA.hookAim.pitch) - orbitPitchF1) * this.aimLookW;
     // P5-029: the boss plan's elevation (it wins over the player's look pitch, as the fight framing's does).
     // A region guide (the valve camera, P5-027) owns the orbit while it guides: the boss framing keeps only its view turn.
     const bossOrbitK = this.bossS * (1 - this.guideS);
@@ -2297,7 +2335,7 @@ export class CameraRig {
     const armK = this.armK;
     const normal0 = (input.sneak && this.pullK < 0.01 ? CAMERA.distance.sneak : CAMERA.distance.walk) * armK;
     // P4-029: a follower in view takes the longer arm (CAMERA.follower).
-    const normalF0 = normal0 + Math.max(0, CAMERA.follower.arm - normal0) * this.followerS + Math.max(0, CAMERA.foe.arm - normal0) * this.foeS + Math.max(0, this.guideArm - normal0) * this.guideS;
+    const normalF0 = normal0 + Math.max(0, CAMERA.follower.arm - normal0) * this.followerS + Math.max(0, CAMERA.foe.arm - normal0) * this.foeS + Math.max(0, this.guideArm - normal0) * this.guideS + Math.max(0, CAMERA.hookAim.arm - normal0) * this.aimW;
     // P5-029: the boss plan's arm (up to `BOSS_CAM.maxArm`).
     const normalF = this.bossPlan ? normalF0 + (this.bossPlan.arm - normalF0) * this.bossS * (1 - this.guideS) : normalF0;
     const normalG = this.guideClose > 0 ? normalF + (this.guideClose - normalF) * this.guideS : normalF;
@@ -2787,6 +2825,8 @@ export class CameraRig {
       this.tipS = this.fresh ? k : approach(this.tipS, k, step, T.tau);
       if (k === 0 && this.tipS < 1e-3) this.tipS = 0;
       if (this.tipS > 0) this.fov += Math.max(0, T.fov - this.fov) * this.tipS;
+      // P7-203: the hook aim's wider lens (CAMERA.hookAim).
+      if (this.aimW > 0) this.fov += Math.max(0, CAMERA.hookAim.fov - this.fov) * this.aimW;
     }
     // P5-099: the boss lens (see the view turn below) widens it toward the 68 degree cap while a subject sits at the edge.
     this.bossFov0 = this.fov;
@@ -3105,6 +3145,46 @@ export class CameraRig {
       this.tipBy = this.euler.x - p0;
       s.quaternion.setFromEuler(this.euler);
       this.tipLow = this.ratBoxLow(s.position, s.quaternion, body, input.facing, th) ?? -9;
+    }
+    // P7-203 hook aim (CAMERA.hookAim): the view tilts up to show the hook the line aims at, keeping the rat's box in frame
+    // (three passes, as the tip out). The tilt is eased; off the aim it eases back to none.
+    {
+      const A = CAMERA.hookAim;
+      let want = 0;
+      if (input.aim && input.facing !== undefined && !this.shot && !bossIn && hide < 0.02 && sq < 0.05) {
+        const th = Math.tan((this.fov * Math.PI) / 360);
+        const p0 = this.euler.x;
+        this.anchorQ.copy(s.quaternion).invert();
+        const v = this.guardV.set(input.aim.x - s.position.x, input.aim.y - s.position.y, input.aim.z - s.position.z).applyQuaternion(this.anchorQ);
+        if (-v.z > 0.05) {
+          const over = Math.atan2(v.y, -v.z) - Math.atan(A.top * th);
+          if (over > 0) {
+            const edge = Math.atan((this.subtitleHold > 0 ? CAMERA.anchor.withSubtitle : A.bottom) * th);
+            want = Math.min(A.max, over);
+            for (let pass = 0; pass < 3 && want > 0; pass++) {
+              this.euler.x = p0 + want;
+              s.quaternion.setFromEuler(this.euler);
+              const lo = this.ratBoxLow(s.position, s.quaternion, body, input.facing, th);
+              if (lo === null) {
+                want = 0;
+                break;
+              }
+              const ang = Math.atan(-lo * th);
+              if (ang <= edge + 1e-4) break;
+              want = Math.max(0, want - (ang - edge));
+            }
+            this.euler.x = p0;
+            s.quaternion.setFromEuler(this.euler);
+          }
+        }
+      }
+      this.aimWant = want;
+      this.aimS = this.fresh ? want : approach(this.aimS, want, step, A.tau);
+      if (want === 0 && this.aimS < 1e-4) this.aimS = 0;
+      if (this.aimS > 0) {
+        this.euler.x += this.aimS;
+        s.quaternion.setFromEuler(this.euler);
+      }
     }
     s.guard = this.guardS;
     // Drop landing calm (CAMERA.drop): from the touch down until the drop framing has faded (and until the view has caught
