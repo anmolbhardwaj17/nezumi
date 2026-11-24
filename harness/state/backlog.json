@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-24T18:52:58.334Z",
+  "updated": "2026-11-24T20:11:08.195Z",
   "phases": [
     {
       "id": "P0",
@@ -20113,11 +20113,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-11T11:57:36.042Z",
-      "started": "2026-11-24T18:52:58.226Z"
+      "started": "2026-11-24T18:52:58.226Z",
+      "done": "2026-11-24T20:11:07.760Z",
+      "summary": "PARTIAL. Offering table gets a darker base, emblem and shide paper; fireflies readable small dots at 1x; mist banks layered (change subtle); new rat-height hokora and kitsune shots; inari night bake redone 347.7 of 400 KB. Verifier: M23 ok, region_leak and route_b pass. Left: fogged side-shrine roofs and kento wall still flat, bakecheck on idle machine, M25 dusk (P7-425).",
+      "verified": "Verifier PASS (partial as scoped) snapshot c94df2f0",
+      "commit": "c94df2f0"
     },
     {
       "id": "P7-207",
@@ -20129,11 +20133,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-11T15:19:55.269Z",
-      "started": "2026-11-24T18:52:58.281Z"
+      "started": "2026-11-24T18:52:58.281Z",
+      "done": "2026-11-24T20:11:07.849Z",
+      "summary": "Key caps stay on one line with neighbour words (no '[X] Just'); teach look slides the pivot toward the crow, off the pole; noise ring fades while a crow dives; crows held until Ginko's briefing ends (cap 30 s); stickless dodge picks a side with floor under it (combat.test); darker dive shadow before lock. Verifier: M22, M23, M27, M02 ok, quick ok. Left: facade window repeat, swoop framing (P7-426).",
+      "verified": "Verifier PASS snapshot c94df2f0",
+      "commit": "c94df2f0"
     },
     {
       "id": "P7-208",
@@ -20164,7 +20172,7 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P7-180: M43 Tetsu's tail passes through the cage back bars; Haru's tail hangs over the table edge in M43 s1 and s3; M27 s1 a dark table leg stands between the pair; M22 Ginko speaks off screen, never seen.",
@@ -20172,7 +20180,11 @@
         "From P7-191: M50_karasu s1 and CH4_end s1 are wide with Haru small; outro_m50_s2 faint red dot on Haru's paws (cheese glint?); regenerate p7191 after sheets for CH4_end and M50 (builder's came from neg runs)."
       ],
       "created": "2026-11-11T19:15:03.621Z",
-      "started": "2026-11-24T18:52:58.334Z"
+      "started": "2026-11-24T18:52:58.334Z",
+      "done": "2026-11-24T20:11:07.929Z",
+      "summary": "PARTIAL. M02 outro den bowl, chopsticks and water ring toned by tint (no longer hot); M01 closing shot closer (limited by Haru's tail tip in frame). outro_ch12 ok. Not reached: M43 tails, M22 Ginko off screen, M50_karasu and CH4_end wide shots, M50 s2 red dot, M27 table leg, M44 crate (P7-427).",
+      "verified": "Verifier PASS (partial, a and b) snapshot c94df2f0",
+      "commit": "c94df2f0"
     },
     {
       "id": "P7-210",
@@ -24970,6 +24982,66 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-24T18:52:41.923Z"
+    },
+    {
+      "id": "P7-425",
+      "phase": "P7",
+      "title": "Inari shrine follow-up: fogged side-shrine roofs and kento wall read as flat blue-grey slabs; bakecheck on an idle machine; shoot and bake M25 dusk (from P7-206)",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T20:11:08.008Z"
+    },
+    {
+      "id": "P7-426",
+      "phase": "P7",
+      "title": "Rooftops follow-up: repeating window pattern on long neighbour facades (after_day_roof_c); crow swoop in frame only at the end; bakecheck rooftops idle (from P7-207)",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T20:11:08.069Z"
+    },
+    {
+      "id": "P7-427",
+      "phase": "P7",
+      "title": "Outro framing follow-up: M43 tails through cage bars and over table edge; M22 Ginko never on screen; M50_karasu s1 and CH4_end s1 wide with Haru small; M50 s2 red dot on paws; M27 s1 table leg; M44 crate (from P7-209)",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T20:11:08.135Z"
+    },
+    {
+      "id": "P7-428",
+      "phase": "P7",
+      "title": "Polish: kitsune view foreground slab and glowing capsule, hokora glowing rectangles; offering table still boxy; M02 bowl tint subtle; M27 replay logs one missing voice file",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T20:11:08.194Z"
     }
   ]
 }
