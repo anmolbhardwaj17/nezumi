@@ -4992,6 +4992,36 @@ export class PlayerSystem {
     return this.input.down('sneak') || climbStickAxes(this.input.axis('move'), cl.stick).up < -0.15;
   }
 
+  /** P7-364: the hanging rat's points (paws, the middle, feet, hind feet on the cord, tail tip) for the swing guard; reused. */
+  private readonly swingPts = [0, 1, 2, 3, 4].map(() => ({ x: 0, y: 0, z: 0 }));
+
+  /**
+   * P7-364 (`CAMERA.swingCam`): the swing as the camera frames it: the plane heading, whether the stick steers it (a
+   * Thread-Line hook), how far back the arc reaches from the framed point (the part `SWING_CAM.follow` does not follow) and
+   * the drawn rat's points (from the last render: the paws and the hind feet on the cord, the feet, the tail tip).
+   */
+  private swingFrame(sw: NonNullable<PlayerSystem['swinging']>, tip: { x: number; y: number; z: number }): NonNullable<CameraFrameInput['swing']> {
+    const st = sw.s;
+    const len = pendulumLength(st.d, st.scale);
+    const arc = Math.min(Math.PI / 2, swingArc(st.theta, st.omega, len));
+    const at = this.object.position;
+    const g = this.gripNow;
+    const set = (i: number, x: number, y: number, z: number): void => {
+      const o = this.swingPts[i] as { x: number; y: number; z: number };
+      o.x = x;
+      o.y = y;
+      o.z = z;
+    };
+    const paws = g?.paws ?? [at.x, at.y + 0.2, at.z];
+    const hind = g?.feet ?? [at.x, at.y, at.z];
+    set(0, paws[0], paws[1], paws[2]);
+    set(1, (paws[0] + at.x) / 2, (paws[1] + at.y) / 2, (paws[2] + at.z) / 2);
+    set(2, at.x, at.y, at.z);
+    set(3, hind[0], hind[1], hind[2]);
+    set(4, tip.x, tip.y, tip.z);
+    return { yaw: st.yaw, steers: this.threadHold?.kind === 'hook', reach: (1 - SWING_CAM.follow) * len * Math.sin(arc), pts: this.swingPts };
+  }
+
   private cameraInput(feetIn: THREE.Vector3, dt = 0): CameraFrameInput {
     // P2-151: hanging from a ledge the camera frames the body down the face, not the feet at the top.
     const hw = this.hangCam * this.model.params.scale;
@@ -5100,7 +5130,7 @@ export class PlayerSystem {
         if (floats(bedDepth(ws, down ? ws + 0.01 - down.toi : null))) water = ws;
       }
     }
-    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, poleDown: this.poleGoingDown(), ...(this.mode === 'climb' && this.climbing?.pole ? { poleTop: this.climbing.pole.p.top[1], poleUp: climbStickAxes(this.input.axis('move'), this.climbing.stick).up > 0.15 && !this.input.down('sneak') } : {}), ...(this.mode === 'swim' ? { swim: true } : {}), ...(water !== null ? { water } : {}), ...(sw ? { line: true } : {}), ...(follower ? { follower } : {}), ...(attend ? { attend } : {}), ...(aim ? { aim } : {}), ...(foe ? { foe } : {}), ...(boss ? { boss } : {}), motion, follow: settings.camera.follow, armScale: cameraArmScale(settings.camera.distance), facing: this.facing, tail, guide, ...(guideFrame ? { guideFrame } : {}), ...(guideHold ? { guideHold } : {}), ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}), ...(frame ? { frame, people } : {}), ...(rest ? { hideRest: rest } : {}), ...(rest && this.hiding?.spot.peek ? { peekHold: this.hiding.spot.peek } : {}) };
+    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, poleDown: this.poleGoingDown(), ...(this.mode === 'climb' && this.climbing?.pole ? { poleTop: this.climbing.pole.p.top[1], poleUp: climbStickAxes(this.input.axis('move'), this.climbing.stick).up > 0.15 && !this.input.down('sneak') } : {}), ...(this.mode === 'swim' ? { swim: true } : {}), ...(water !== null ? { water } : {}), ...(sw ? { line: true, swing: this.swingFrame(sw, tip) } : {}), ...(follower ? { follower } : {}), ...(attend ? { attend } : {}), ...(aim ? { aim } : {}), ...(foe ? { foe } : {}), ...(boss ? { boss } : {}), motion, follow: settings.camera.follow, armScale: cameraArmScale(settings.camera.distance), facing: this.facing, tail, guide, ...(guideFrame ? { guideFrame } : {}), ...(guideHold ? { guideHold } : {}), ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}), ...(frame ? { frame, people } : {}), ...(rest ? { hideRest: rest } : {}), ...(rest && this.hiding?.spot.peek ? { peekHold: this.hiding.spot.peek } : {}) };
   }
 
   /** P4-055: the threat the hide peek frames (`ctx.threats`, within `PEEK.range`; an alerted one at half its distance), or null. */

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-24T22:40:40.524Z",
+  "updated": "2026-11-24T22:40:51.530Z",
   "phases": [
     {
       "id": "P0",
@@ -23856,12 +23856,13 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Also from P7-344 verifier: dotted dither speckle on Haru's tail close to the lens in tight_pipe_inside.png; check if it predates P7-344."
       ],
-      "created": "2026-11-19T15:20:01.956Z"
+      "created": "2026-11-19T15:20:01.956Z",
+      "started": "2026-11-24T22:40:51.530Z"
     },
     {
       "id": "P7-365",

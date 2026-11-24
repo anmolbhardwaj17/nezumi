@@ -3180,3 +3180,6 @@ Why: the tilt alone could not fit a hook 1.9 m up and the rat in one 62 degree l
 
 ## 2026-11-25 P7-423 arrivals by the arcade's back door
 - Decision: a region may move a link's arrival off its trigger anchor (`BuiltRegion.arriveAt`, read by `RegionManager.arrivalAnchor`). back_alley sends arrivals through arcade_back (from the arcade and the parlour) to arcade_step; M05's cp_alley and its alley objective use arcade_step too. Why: arcade_back sits at the tip of the ajar door leaf (no collider), so every landing there framed Haru through the leaf; the link must still fire at the door, so the anchor itself stays. A door collider was not used: it would change the routes and the zip landing (M18).
+
+## 2026-11-25 P7-364 swing camera at a hard pump
+- Decision: on a swing the camera keeps its yaw along the swing plane (on a steered Thread-Line hook it eases onto the plane's axis) and solves the hard pump with a longer arm (past the arc's reach back, `CAMERA.swingCam`) plus a guard that keeps the hanging rat itself in frame. Why: a side on view would make a stick held forward steer the plane instead of pumping (`MOVE.thread.steer`), and the old guard framed a standing rat box at the framed point while the hanging tail and the back peak left the frame.

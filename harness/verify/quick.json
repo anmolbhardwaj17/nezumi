@@ -8,7 +8,7 @@
     "den_light_gem", "stealth_lab_sight", "stealth_lab_alert", "stealth_lab_hide", "m02_caught", "tight_spaces", "teleport_pose", "mouse_look_real"
   ],
   "areas": [
-    { "path": "src/actors/player/camera", "scenarios": ["camera_tight", "camera_ledge_overlook", "camera_wall_back", "camera_walkoff", "camera_den", "camera_corner_turn", "camera_m01_jump", "move_seq_camera_follow", "move_seq_w_camera_start", "move_seq_w_camera_land", "camera_chest", "camera_channel", "camera_tube_look", "camera_actors", "look_up_shots", "camera_walls_w", "move_seq_camera_back", "move_seq_camera_jump", "m44_stand_pole"] },
+    { "path": "src/actors/player/camera", "scenarios": ["camera_tight", "camera_ledge_overlook", "camera_wall_back", "camera_walkoff", "camera_den", "camera_corner_turn", "camera_m01_jump", "move_seq_camera_follow", "move_seq_w_camera_start", "move_seq_w_camera_land", "camera_chest", "camera_channel", "camera_tube_look", "camera_actors", "look_up_shots", "camera_walls_w", "move_seq_camera_back", "move_seq_camera_jump", "m44_stand_pole", "swing_hard_pump"] },
     { "path": "src/actors/player/moveTuning", "scenarios": ["move_feel", "move_presets", "move_tuning_panel", "move_snag", "move_seq_w_gait_walk", "move_seq_w_stop", "move_seq_w_jump_gather", "move_seq_jump"] },
     { "path": "src/actors/player/movePresets", "scenarios": ["move_feel", "move_presets", "move_tuning_panel", "ui_settings_persist", "ui_gamepad", "move_seq_w_gait_run"] },
     { "path": "src/actors/player/motion", "scenarios": ["move_feel", "move_snag", "move_seq_w_reverse", "move_seq_w_stop", "move_seq_w_pivot", "move_seq_w_turn_in_place", "move_seq_w_bank", "move_seq_w_air_reverse", "move_seq_w_jump_fall", "bulky_squeeze"] },
@@ -25,9 +25,9 @@
     { "path": "src/missions/runtime/stepHints.ts", "scenarios": ["step_hints", "step_clarity", "m33_gate_cue"] },
     { "path": "src/missions/runtime/stepHintDirector.ts", "scenarios": ["step_hints", "step_clarity", "m33_gate_cue"] },
     { "path": "src/actors/player/balance", "scenarios": ["balance_verbs", "move_seq_balance_wire", "rat_seq_wire_balance", "move_seq_gust_lean"] },
-    { "path": "src/actors/player/swing.ts", "scenarios": ["move_feel", "move_seq_swing", "move_seq_swing_close"] },
+    { "path": "src/actors/player/swing.ts", "scenarios": ["move_feel", "move_seq_swing", "move_seq_swing_close", "swing_hard_pump"] },
     { "path": "src/actors/player/threadLine.ts", "scenarios": ["move_feel", "move_seq_hook", "move_seq_zip"] },
-    { "path": "src/actors/player/swingAssist.ts", "scenarios": ["swing_assist_novice", "move_seq_hook", "back_alley_route_hooks", "move_feel"] },
+    { "path": "src/actors/player/swingAssist.ts", "scenarios": ["swing_assist_novice", "move_seq_hook", "back_alley_route_hooks", "move_feel", "swing_hard_pump"] },
     { "path": "src/actors/player/combat.ts", "scenarios": ["move_feel", "move_seq_dodge", "move_seq_bite", "move_seq_lunge", "fight_novice", "fight_feedback", "combat_lab_1v1", "takedown_lab", "move_seq_takedown", "shield_lab"] },
     { "path": "src/actors/player/slide.ts", "scenarios": ["move_feel", "move_seq_slide", "move_seq_slide_close", "move_seq_slide_rail"] },
     { "path": "src/actors/player/wetTiles.ts", "scenarios": ["move_feel", "move_seq_wet_slip"] },

@@ -372,6 +372,19 @@ export const CAMERA = {
    */
   line: { pitch: 0.55, minDrop: 1.5, tau: 0.45, afterLook: 1.5 },
   /**
+   * P7-364: a hard pumped swing (M18's roof hooks: a 1.7 m line, arcs past 60 degrees). The framed point follows the rat
+   * only part way (`SWING_CAM.follow` in player.ts), so at the back peak the rat came 0.6 m back toward a 0.7 m arm: the
+   * lens 6 cm from its legs. Three parts, all only on a line (`CameraFrameInput.swing`):
+   * - arm: the arm grows to at least `margin` m past the arc's reach back from the framed point (horizontal, at the line
+   *   pitch), eased with `tau`; the arm sweep still shortens it at a wall.
+   * - yaw: on a steerable hook (the stick turns the plane) the yaw eases at `rate` rad/s onto the plane's axis (the side
+   *   nearer the view), so the swing stays along the arm; never across it (a stick held across steers instead of pumping).
+   *   Look input wins for `afterLook` s.
+   * - guard: the hanging rat itself (paws, feet and tail tip, each grown by `r` m) stays inside `band` (NDC, both axes):
+   *   the view turns and tilts by exactly what is missing, at most `max` rad, and eases back with `tauOut`.
+   */
+  swingCam: { margin: 0.6, pitch: 0.55, tau: 0.35, rate: 1.2, afterLook: 1.5, band: 0.82, r: 0.05, max: 0.8, tauOut: 0.25 },
+  /**
    * P4-029: a follower on the rat's trail (the kitten behind young Tetsu, `CameraFrameInput.follower`, within `near` m of
    * the feet) stays in view: at the walk arm it sat 0.35 to 0.8 m behind the rat, under or behind the camera (a dither patch
    * at the bottom edge). The pivot moves `back` of the way toward it (at most `maxBack` m, never into geometry), the arm
@@ -491,6 +504,12 @@ export interface CameraFrameInput {
   rear?: number;
   /** P3-034: the rat hangs on a line (hook swing or zip line): over a drop the view looks down (`CAMERA.line`). */
   line?: boolean;
+  /**
+   * P7-364: on a swing (a cord or a hook line, `CAMERA.swingCam`): the plane heading (rad), whether the stick steers it (a
+   * Thread-Line hook), how far back from the framed point the arc reaches (m, horizontal) and points of the hanging rat
+   * (paws, feet, tail tip; world m) to keep in frame.
+   */
+  swing?: { yaw: number; steers: boolean; reach: number; pts: ReadonlyArray<{ x: number; y: number; z: number }> } | null;
   /** P4-029: a follower to keep in view (the kitten on young Tetsu's trail; `CAMERA.follower`). */
   follower?: { x: number; y: number; z: number };
   /** P4-067: the rival Haru fights, to frame beside him (`CAMERA.foe`). */
@@ -654,6 +673,10 @@ export class CameraRig {
   private rearS = 0;
   /** P3-034: the line over a drop pitch lift's eased weight (`CAMERA.line`). */
   private lineS = 0;
+  /** P7-364: the swing arm (m, eased; 0 off a line), the swing guard's view turn and tilt (rad) (`CAMERA.swingCam`). */
+  private swingArm = 0;
+  private swingTurn = 0;
+  private swingTilt = 0;
   /** P4-029: the follower framing's eased weight and its eased pivot shift toward the follower (world x, z; `CAMERA.follower`). */
   private followerS = 0;
   /** P4-067: the fight framing's eased weight (`CAMERA.foe`; its pivot shift shares `followerD`). */
@@ -1191,6 +1214,9 @@ export class CameraRig {
     this.attending = false;
     this.attendTurn = 0;
     this.lineS = 0;
+    this.swingArm = 0;
+    this.swingTurn = 0;
+    this.swingTilt = 0;
     this.poleYaw = null;
     this.poleCut = false;
     // The last frame's "held out past a thin thing" belongs to the old camera spot.
@@ -1880,6 +1906,18 @@ export class CameraRig {
     const overDrop = !!input.line && this.sinceLook > Ln.afterLook && !this.shot && this.probe.castSphere(this.pivot, { x: 0, y: -1, z: 0 }, Ln.minDrop, CAMERA.probeRadius) === null;
     this.lineS = approach(this.lineS, overDrop ? 1 : 0, step, Ln.tau);
     const linePitch = this.pitch + Math.max(0, Ln.pitch - this.pitch) * this.lineS;
+    // P7-364: a swing (CAMERA.swingCam): the yaw onto a steered plane's axis, the arm past the arc's reach back.
+    const Sw = CAMERA.swingCam;
+    const swIn = input.swing && !this.shot && !bossOn && hide < 0.02 && sq < 0.05 ? input.swing : null;
+    if (swIn?.steers && this.sinceLook > Sw.afterLook) {
+      let goal = swIn.yaw;
+      if (Math.abs(wrapAngle(goal - this.yaw)) > Math.PI / 2) goal = wrapAngle(goal + Math.PI);
+      const d = wrapAngle(goal - this.yaw);
+      this.yaw = wrapAngle(this.yaw + Math.sign(d) * Math.min(Math.abs(d), Sw.rate * step));
+    }
+    const swingArmGoal = swIn ? (swIn.reach + Sw.margin) / Math.cos(Sw.pitch) : 0;
+    this.swingArm = this.fresh ? swingArmGoal : approach(this.swingArm, swingArmGoal, step, Sw.tau);
+    if (!swIn && this.swingArm < 1e-3) this.swingArm = 0;
     // P4-029: a follower in view (CAMERA.follower): its weight and the pivot's shift toward it, eased (at once on a fresh frame).
     const F = CAMERA.follower;
     const fIn = input.follower && m && m.free && hide < 0.02 && sq < 0.05 && !this.shot && rear < 0.5 ? input.follower : null;
@@ -2353,7 +2391,7 @@ export class CameraRig {
     const armK = this.armK;
     const normal0 = (input.sneak && this.pullK < 0.01 ? CAMERA.distance.sneak : CAMERA.distance.walk) * armK;
     // P4-029: a follower in view takes the longer arm (CAMERA.follower).
-    const normalF0 = normal0 + Math.max(0, CAMERA.follower.arm - normal0) * this.followerS + Math.max(0, CAMERA.foe.arm - normal0) * this.foeS + Math.max(0, this.guideArm - normal0) * this.guideS + Math.max(0, CAMERA.hookAim.arm - normal0) * this.aimW;
+    const normalF0 = normal0 + Math.max(0, CAMERA.follower.arm - normal0) * this.followerS + Math.max(0, CAMERA.foe.arm - normal0) * this.foeS + Math.max(0, this.guideArm - normal0) * this.guideS + Math.max(0, CAMERA.hookAim.arm - normal0) * this.aimW + Math.max(0, this.swingArm - normal0);
     // P5-029: the boss plan's arm (up to `BOSS_CAM.maxArm`).
     const normalF = this.bossPlan ? normalF0 + (this.bossPlan.arm - normalF0) * this.bossS * (1 - this.guideS) : normalF0;
     const normalG = this.guideClose > 0 ? normalF + (this.guideClose - normalF) * this.guideS : normalF;
@@ -3088,6 +3126,51 @@ export class CameraRig {
         s.quaternion.setFromEuler(this.euler);
       }
     }
+    // P7-364 swing guard (CAMERA.swingCam): the hanging rat itself (not the framed point between it and the arc's bottom)
+    // stays inside the band on both axes.
+    {
+      const Sw = CAMERA.swingCam;
+      const swIn = input.swing && input.swing.pts.length > 0 && !this.shot && hide < 0.02 && sq < 0.05 ? input.swing : null;
+      this.swingTurn = this.fresh ? 0 : approach(this.swingTurn, 0, step, Sw.tauOut);
+      this.swingTilt = this.fresh ? 0 : approach(this.swingTilt, 0, step, Sw.tauOut);
+      if (!swIn) {
+        if (Math.abs(this.swingTurn) < 1e-4) this.swingTurn = 0;
+        if (Math.abs(this.swingTilt) < 1e-4) this.swingTilt = 0;
+      }
+      const baseX = this.euler.x;
+      const baseY = this.euler.y;
+      if (swIn) {
+        const tv = Math.tan((this.fov * Math.PI) / 360);
+        const th = tv * this.aspect;
+        for (let pass = 0; pass < 3; pass++) {
+          this.euler.x = baseX + this.swingTilt;
+          this.euler.y = baseY + this.swingTurn;
+          s.quaternion.setFromEuler(this.euler);
+          const b = this.swingBox(s.position, s.quaternion, swIn.pts, Sw.r, th, tv);
+          if (!b) break;
+          const fix = (lo: number, hi: number, t: number): number => {
+            const lim = Math.atan(Sw.band * t);
+            const a0 = Math.atan(lo * t);
+            const a1 = Math.atan(hi * t);
+            if (a1 - a0 > 2 * lim) return (a0 + a1) / 2;
+            if (a1 > lim) return a1 - lim;
+            if (a0 < -lim) return a0 + lim;
+            return 0;
+          };
+          const dx = fix(b[0], b[2], th);
+          const dy = fix(b[1], b[3], tv);
+          if (Math.abs(dx) < 1e-4 && Math.abs(dy) < 1e-4) break;
+          // Right of the band: the view turns right (euler y down); above it: the view tilts up (euler x up).
+          this.swingTurn = Math.min(Sw.max, Math.max(-Sw.max, this.swingTurn - dx));
+          this.swingTilt = Math.min(Sw.max, Math.max(-Sw.max, this.swingTilt + dy));
+        }
+      }
+      if (this.swingTurn !== 0 || this.swingTilt !== 0) {
+        this.euler.x = baseX + this.swingTilt;
+        this.euler.y = baseY + this.swingTurn;
+        s.quaternion.setFromEuler(this.euler);
+      }
+    }
     // A ledge drop looks no steeper than `drop.minView` (rad) while the rat stays inside `drop.floorBand` (P2-132:
     // the extra lead along the fall would otherwise tip the view further down); a camera lifted almost straight over a rat
     // at the foot of a wall still tips down as far as the band needs.
@@ -3501,6 +3584,32 @@ export class CameraRig {
       hi = Math.max(hi, y);
     }
     return (lo + hi) / 2;
+  }
+
+  /**
+   * P7-364: the screen box (NDC x0, y0, x1, y1) of `pts` each grown to a cube of half size `r`, for a view at `pos`, `q`
+   * (`th`, `tv` the tangents of the half lens across and up), or null when a corner is behind the lens.
+   */
+  private swingBox(pos: THREE.Vector3, q: THREE.Quaternion, pts: ReadonlyArray<{ x: number; y: number; z: number }>, r: number, th: number, tv: number): [number, number, number, number] | null {
+    this.anchorQ.copy(q).invert();
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const p of pts)
+      for (const ox of [-r, r])
+        for (const oy of [-r, r])
+          for (const oz of [-r, r]) {
+            const v = this.guardV.set(p.x + ox - pos.x, p.y + oy - pos.y, p.z + oz - pos.z).applyQuaternion(this.anchorQ);
+            if (-v.z < 0.01) return null;
+            const x = v.x / -v.z / th;
+            const y = v.y / -v.z / tv;
+            x0 = Math.min(x0, x);
+            x1 = Math.max(x1, x);
+            y0 = Math.min(y0, y);
+            y1 = Math.max(y1, y);
+          }
+    return [x0, y0, x1, y1];
   }
 
   /** P7-271: the lowest NDC y of the drawn body box (`CAMERA.tipOut.box`, no tail), or null with a corner behind the lens. */

@@ -1329,6 +1329,61 @@ describe('line over a drop (P3-034)', () => {
   });
 });
 
+// P7-364: a hard pumped swing (M18's roof hook): the arm past the arc's reach, the yaw on a steered plane, the rat in frame.
+describe('swing framing (P7-364)', () => {
+  const open = { castSphere: (): number | null => null };
+  const feet = { x: 0, y: 5, z: 0 };
+  const swing = (o: { yaw?: number; steers?: boolean; reach?: number; pts?: Array<{ x: number; y: number; z: number }> }) => ({
+    yaw: o.yaw ?? 0,
+    steers: o.steers ?? false,
+    reach: o.reach ?? 0,
+    pts: o.pts ?? [{ x: 0, y: 5.1, z: 0 }],
+  });
+  it('grows the arm past the reach back of a big arc', () => {
+    const rig = new CameraRig(open, 0);
+    let st = rig.update(1 / 60, { feet, line: true, swing: swing({ reach: 0.6 }) });
+    for (let i = 0; i < 300; i++) st = rig.update(1 / 60, { feet, line: true, swing: swing({ reach: 0.6 }) });
+    const back = Math.hypot(st.position.x - feet.x, st.position.z - feet.z);
+    expect(back).toBeGreaterThan(0.6 + CAMERA.swingCam.margin - 0.05);
+    const plain = new CameraRig(open, 0);
+    let sp = plain.update(1 / 60, { feet, line: true });
+    for (let i = 0; i < 300; i++) sp = plain.update(1 / 60, { feet, line: true });
+    expect(Math.hypot(sp.position.x, sp.position.z)).toBeLessThan(back - 0.3);
+  });
+  it('turns the yaw onto a steered plane, never across it, and not on a cord that does not steer', () => {
+    const steer = new CameraRig(open, 0);
+    for (let i = 0; i < 120; i++) steer.update(1 / 60, { feet, line: true, swing: swing({ yaw: 0.6, steers: true }) });
+    expect(Math.abs(steer.yaw - 0.6)).toBeLessThan(0.01);
+    // A plane heading behind the view: the nearer axis (heading + pi) is the goal.
+    const back = new CameraRig(open, 0);
+    for (let i = 0; i < 120; i++) back.update(1 / 60, { feet, line: true, swing: swing({ yaw: Math.PI - 0.4, steers: true }) });
+    expect(Math.abs(back.yaw - -0.4)).toBeLessThan(0.01);
+    const cord = new CameraRig(open, 0);
+    for (let i = 0; i < 120; i++) cord.update(1 / 60, { feet, line: true, swing: swing({ yaw: 0.6 }) });
+    expect(Math.abs(cord.yaw)).toBeLessThan(1e-6);
+  });
+  it('keeps the hanging rat inside the band when it swings off the framed point', () => {
+    const rig = new CameraRig(open, 0);
+    for (let i = 0; i < 120; i++) rig.update(1 / 60, { feet, line: true, swing: swing({}) });
+    // The rat far up and to the right of the framed point (a steered back peak), its tail below.
+    const pts = [
+      { x: -0.5, y: 5.75, z: -0.2 },
+      { x: -0.5, y: 5.45, z: -0.2 },
+    ];
+    const st = rig.update(1 / 60, { feet, line: true, swing: swing({ pts }) });
+    const cam = new THREE.PerspectiveCamera(st.fov, 16 / 9, 0.02, 100);
+    cam.position.copy(st.position);
+    cam.quaternion.copy(st.quaternion);
+    cam.updateMatrixWorld();
+    for (const p of pts) {
+      const v = new THREE.Vector3(p.x, p.y, p.z).project(cam);
+      expect(v.z).toBeLessThan(1);
+      expect(Math.abs(v.x)).toBeLessThan(0.95);
+      expect(Math.abs(v.y)).toBeLessThan(0.95);
+    }
+  });
+});
+
 // P5-083: a guide's frame (the keypad framing a man who comes for the rat): a longer arm and a lower orbit while it guides.
 describe('guide frame', () => {
   const floorWorld = (): PhysicsWorld => {
