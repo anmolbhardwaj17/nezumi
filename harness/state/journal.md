@@ -3178,3 +3178,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-24 08:46 [P7-104] start (attempt 1): Audit regions that straddle world 0 for split PropBatch cells
 - 2026-11-24 09:45 [P7-405] added: Polish: decal cell merge with sort fix, drawStats rows for crow_lab and shiro_lab
 - 2026-11-24 09:45 [P7-104] done: Origins passed to PropBatch/DecalBatch in test_street, test_street_long, shiro_lab, crow_lab, kujo_facility, kurosawa_hq (kurosawa rebaked). Draw calls: test_street_night_rain 203 to 198, street_high_dpr2 296 to 286, kujo_facility_medium_dpr2 193 to 190, kurosawa_medium_dpr2 129 to 123 (verifier 125); kurosawa spawn shadow +1, main -7. Other 25 regions already one cell. No visual change (A/B pairs identical); M43, M49 ok; quick FRESH OK. (verified: Verifier PASS snapshot 1003daf6)
+- 2026-11-24 09:45 [P7-008] start (attempt 1): Prebuild or lazy-build rat looks to cut the first region load

@@ -1971,6 +1971,9 @@ async function boot(): Promise<void> {
     onCredits: () => void titleCredits(),
   });
   game.setScene('title');
+  // P7-008: the player's body and the den's pups are meshed in workers while the title shows (each look was 0.2 to 0.5 s
+  // of the first den load on the main thread).
+  void regions.looksAhead(['den']);
   // P7-397: on a fresh save the opening's first place builds while the title shows.
   openingWarm.start(
     async () => {

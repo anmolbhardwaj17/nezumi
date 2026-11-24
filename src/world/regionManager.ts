@@ -94,6 +94,9 @@ export function deepDispose(root: THREE.Object3D): void {
   for (const t of textures) if (!assets.owns(t)) t.dispose();
 }
 
+/** P7-008: the longest a plain load waits for its bodies' workers (a body meshed on the main thread is 0.2 to 0.5 s). */
+const SHAPES_CAP_MS = 1500;
+const capShapes = (p: Promise<unknown>): Promise<void> => Promise.race([p.then(() => undefined, () => undefined), new Promise<void>((r) => setTimeout(r, SHAPES_CAP_MS))]);
 /** The next animation frame (a timer where there is none: tests). */
 const nextFrame = (): Promise<void> =>
   new Promise((resolve) => {
@@ -206,6 +209,10 @@ export class RegionManager {
     if (log) log.imported = Math.round(performance.now());
     // P7-258: in the background, the bodies the build makes are meshed in workers first (off the main thread).
     if (background && mod.shapesAhead) await mod.shapesAhead(v).catch(() => undefined);
+    // P7-008: a plain load too: the workers mesh the bodies side by side (the den's pups were 0.6 s in a row on the main
+    // thread); bodies started ahead (`shapesAhead` below, on the title) are only waited for. A cap, so a slow worker never
+    // holds a load (the build then meshes what is missing itself).
+    else if (mod.shapesAhead) await capShapes(mod.shapesAhead(v));
     await onProgress?.(0.25, 'build');
     const ctx = this.ctx();
     const slice = background ? this.timedSlice(id) : null;
@@ -218,6 +225,14 @@ export class RegionManager {
     this.onStage?.(id, 'built');
     if (log) log.built = Math.round(performance.now());
     return { built, variantKey: JSON.stringify(v) };
+  }
+
+  /** P7-008: meshes the bodies a region's build makes (its `shapesAhead`) in workers now, without building it (the title). */
+  async shapesAhead(id: string, variant: RegionVariant): Promise<unknown> {
+    const loader = this.loaders[id];
+    if (!loader) return undefined;
+    const mod = await loader();
+    return mod.shapesAhead?.(this.variantFor(id, variant)).catch(() => undefined);
   }
 
   /** Builds (or takes the preloaded copy of) a region without making it current. Pair with `commit`. `onProgress` hears the build stages. */

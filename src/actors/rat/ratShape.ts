@@ -1509,13 +1509,19 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
 
 const cache = new Map<string, RatShape>();
 
+/** P7-008 debug: the looks meshed on this thread (not adopted from the worker) and their wall ms (`loadProfile.ratShapeMs`). */
+export const ratShapeStats = { built: 0, ms: 0 };
+
 /** Shape for these params, built once and cached (variants and pups with the same look share the arrays). */
 export function ratShapeFor(p: RatParams, bones: ShapeBones): RatShape {
   const key = ratShapeKey(p);
   let s = cache.get(key);
   if (!s) {
+    const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
     s = buildRatShape(p, bones);
     cache.set(key, s);
+    ratShapeStats.built++;
+    if (typeof performance !== 'undefined') ratShapeStats.ms += performance.now() - t0;
   }
   return s;
 }

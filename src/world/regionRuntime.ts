@@ -11,6 +11,7 @@ import { DEFAULT_MOVE_PRESET, MOVE_PRESET_NAMES } from '../actors/player/movePre
 import { SlideMeter } from '../actors/rat/locomotion';
 import { isGallop } from '../actors/rat/gaitProbe';
 import { RatModel } from '../actors/rat/ratModel';
+import { ratShapeStats } from '../actors/rat/ratShape';
 import { MoveRecorder, type MoveSample } from '../debug/moveMetrics';
 import * as THREE from 'three';
 import { idleProbeRows } from '../debug/idleProbe';
@@ -23,7 +24,8 @@ import { PEEK, peekDebug } from '../actors/player/hidePeek';
 import { settings, type CameraSettings } from '../core/settings';
 import { COSMETIC_MAKERS, isFacePreset, RAT_STATES, SOCKET_NAMES, type CosmeticId, type RatState, type SocketName } from '../actors/rat';
 import type { FacePreset } from '../actors/rat/face/presets';
-import { isRatVariantId, type RatVariantId } from '../actors/rat/params';
+import { isRatVariantId, resolveRatParams, type RatVariantId } from '../actors/rat/params';
+import { ratShapeAhead } from '../actors/rat/ratShapeAhead';
 import { loadoutFor } from '../meta/loadout';
 import type { SaveStore } from '../meta/save';
 import { NO_BUFF, type BuffEffects } from '../meta/kitchen';
@@ -241,6 +243,8 @@ const KARASU_ACTS: readonly KarasuIdleKind[] = ['still', 'tilt', 'preen', 'look'
 const round1 = (ms: number): number => Math.round(ms * 10) / 10;
 /** P4-050: the longest a load waits for the run time actors' shape workers (0.1 to 0.6 s each, from the run's start). */
 const SHAPE_WAIT_MS = 4000;
+/** P7-008: the player's body worker started with the load (past this the player meshes it on the main thread as before). */
+const PLAYER_SHAPE_WAIT_MS = 800;
 /** The next animation frame (a timer where there is none: tests). */
 const nextFrame = (): Promise<void> =>
   new Promise((resolve) => {
@@ -1386,7 +1390,11 @@ export class RegionRuntime {
     // P4-050: the actors the mission adds here at run time: their bodies are meshed in workers (from the run's start).
     const late = this.runtimeActorForecast(id);
     const lateShapes = late ? ActorStandIns.shapesAhead(late) : null;
+    // P7-008: the player's body is meshed in a worker while the region builds (0.35 s on the main thread at a cold load;
+    // usually done on the title already, `looksAhead`). A rat built ahead with the region (`prewarm`) has its shape.
+    const playerShape = ratShapeAhead(resolveRatParams(this.playerVariant(variant.era)));
     await opts.onProgress?.(0.08, 'region');
+    const shapes0 = { ...ratShapeStats };
     const tb = performance.now();
     const built = await this.manager.prepare(id, variant, opts.onProgress);
     const buildMs = round1(performance.now() - tb);
@@ -1404,6 +1412,7 @@ export class RegionRuntime {
     // P4-050: their shapes (usually done long before: a cap, so a slow worker never holds a load).
     const tc = performance.now();
     if (lateShapes) await capWait(lateShapes, SHAPE_WAIT_MS);
+    await capWait(playerShape, PLAYER_SHAPE_WAIT_MS);
     const shapeWaitMs = round1(performance.now() - tc);
     // The last point the screen may repaint: from the teardown to the warm up below everything runs in one go.
     await opts.onProgress?.(0.75, 'world');
@@ -1544,7 +1553,7 @@ export class RegionRuntime {
     if (id === 'shotengai' && this.render.variant.time === 'day') this.startMorning();
     this.game.bus.emit('region:loaded', { id });
     lap('loadedEvent');
-    this.loadProfile = { region: id, buildMs, hooksMs, texWaitMs, shapeWaitMs, standIns: this.standIns?.labels.join(',') ?? '', ...prof };
+    this.loadProfile = { region: id, buildMs, hooksMs, texWaitMs, shapeWaitMs, standIns: this.standIns?.labels.join(',') ?? '', ratShapes: ratShapeStats.built - shapes0.built, ratShapeMs: round1(ratShapeStats.ms - shapes0.ms), ...prof };
   }
 
   /** P2B-103: the bus scope each built region was handed in `onPhysics`. */
@@ -4829,6 +4838,16 @@ export class RegionRuntime {
    */
   setPlayerForecast(fn: ((era?: string) => string | null) | null): void {
     this.playerForecast = fn;
+  }
+
+  /**
+   * P7-008: the bodies the first load meshes, in workers while the title shows: the player's look and what these regions'
+   * builds make (the den's sleeping pups). Cached for the session; a load that comes first waits for them (no double work).
+   */
+  looksAhead(regionIds: readonly string[]): Promise<unknown> {
+    const jobs: Promise<unknown>[] = [ratShapeAhead(resolveRatParams(this.playerVariant()))];
+    for (const id of regionIds) if (this.manager.has(id)) jobs.push(this.manager.shapesAhead(id, this.render.variant));
+    return Promise.all(jobs).catch(() => undefined);
   }
 
   /** P4-029: called with the era of the load (a flashback's rat only in its own era). */
