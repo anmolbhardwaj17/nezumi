@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-23T22:16:24.308Z",
+  "updated": "2026-11-24T03:16:32.084Z",
   "phases": [
     {
       "id": "P0",
@@ -15956,12 +15956,16 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-04T03:56:07.461Z",
       "order": 200,
-      "started": "2026-11-23T22:16:24.307Z"
+      "started": "2026-11-23T22:16:24.307Z",
+      "done": "2026-11-24T03:16:32.063Z",
+      "summary": "PARTIAL, follow-up P7-403. Cause: quad shading on split edges (cost = on-screen edge length x fragment cost). Fix: per-region 1 MB bake atlas, big flat targets drawn unsplit. High savings: den 0.202 ms (builder) / 0.24 (verifier, NOISY), koban 0.074 / 0.065 (NOISY), pachinko 0.092 (NOISY). storm_drains opted out (atlas slower). Verifier: looks clean in den, pachinko, koban; M01 and M35 ok, lightcheck ok; quick FRESH OK.",
+      "verified": "Verifier PASS snapshot 4641ee51 (den, koban, pachinko; storm_drains in P7-403)",
+      "commit": "4641ee51"
     },
     {
       "id": "P5-106",
@@ -24507,6 +24511,44 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-23T22:16:08.156Z"
+    },
+    {
+      "id": "P7-403",
+      "phase": "P7",
+      "title": "Bake atlas follow-up: A/B the remaining baked regions, storm_drains, texture memory, load cost",
+      "desc": "From P7-145 (partial). Run bakecheck --atlas-ab on back_alley, shotengai, rooftops, sento, ramen_kitchen, kujo, harbor, inari, gadoshita, kurosawa_hq and connectors, plus an idle-machine rerun of den, koban and pachinko (the verifier's runs were NOISY); set bakeAtlasSkip where the atlas loses. Find why storm_drains is 0.26 ms slower with the atlas. Check the texture-memory hook counts the atlas. Bake apply at load grew 25 to 175 ms per region (sliced): confirm no new load hitch.",
+      "accept": [
+        "every baked region A/B quoted at load under 4, atlas only where it wins",
+        "storm_drains cause named",
+        "texture MB includes the atlas",
+        "quick green"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "perf",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T03:16:31.960Z"
+    },
+    {
+      "id": "P7-404",
+      "phase": "P7",
+      "title": "Polish: koban evidence room wall sawtooth and keypad jamb with the bake atlas",
+      "desc": "From P7-145 verifier: koban evidence room left wall has a stair-stepped dark/beige sawtooth at the wall and door boundary, about 20 px steps with the atlas (10 px without; v_koban_evid_on.png vs off). Keypad door jamb slightly darker and flatter with the atlas on. Raise atlas texel density or add a bake margin on that edge.",
+      "accept": [
+        "sawtooth no coarser than with the atlas off",
+        "jamb matches atlas off by eye"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T03:16:32.015Z"
     }
   ]
 }
