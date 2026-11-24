@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-24T03:16:39.190Z",
+  "updated": "2026-11-24T04:15:41.440Z",
   "phases": [
     {
       "id": "P0",
@@ -11036,12 +11036,16 @@
       "agent": "builder",
       "priority": 4,
       "kind": "perf",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-22T09:01:34.377Z",
       "order": 210,
-      "started": "2026-11-24T03:16:39.190Z"
+      "started": "2026-11-24T03:16:39.190Z",
+      "done": "2026-11-24T04:15:41.423Z",
+      "summary": "Origins passed to PropBatch/DecalBatch in test_street, test_street_long, shiro_lab, crow_lab, kujo_facility, kurosawa_hq (kurosawa rebaked). Draw calls: test_street_night_rain 203 to 198, street_high_dpr2 296 to 286, kujo_facility_medium_dpr2 193 to 190, kurosawa_medium_dpr2 129 to 123 (verifier 125); kurosawa spawn shadow +1, main -7. Other 25 regions already one cell. No visual change (A/B pairs identical); M43, M49 ok; quick FRESH OK.",
+      "verified": "Verifier PASS snapshot 1003daf6",
+      "commit": "1003daf6"
     },
     {
       "id": "P4-043",
@@ -24550,6 +24554,24 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-24T03:16:32.015Z"
+    },
+    {
+      "id": "P7-405",
+      "phase": "P7",
+      "title": "Polish: decal cell merge with sort fix, drawStats rows for crow_lab and shiro_lab",
+      "desc": "From P7-104 verifier: test_street and kurosawa_hq keep split decal cells because merging sorts the grime splat under the puddle; fix sort order then merge (a few draws). kurosawa spawn shadow draws 22 to 23. Add drawStats-quoting scenario rows for crow_lab and shiro_lab.",
+      "accept": [
+        "decals merged with correct sort by eye",
+        "crow_lab and shiro_lab draws quoted in a scenario"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T04:15:41.378Z"
     }
   ]
 }
