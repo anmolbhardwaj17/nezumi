@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-24T17:57:11.350Z",
+  "updated": "2026-11-24T18:52:41.923Z",
   "phases": [
     {
       "id": "P0",
@@ -20071,11 +20071,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-11T03:37:35.367Z",
-      "started": "2026-11-24T17:57:11.350Z"
+      "started": "2026-11-24T17:57:11.350Z",
+      "done": "2026-11-24T18:52:41.727Z",
+      "summary": "M20 cp_alley camera was behind an ajar door leaf (any start there, not just skips): new back_alley anchor arcade_step, rat clear, no dither. Script-emitted events tagged script:true, so the hint director counts each catch once (tip after 2 catches, not 1) and retry logs show streak 1,2,3 and offered. Results row reads Skipped 1 part / Grade up to B (137 px gap). Verifier: skip_offer x4 ok, M20, M49, M02, M05 ok, 0 errors. Talk or region-change last parts still offer no skip: left for Anmol's playtest.",
+      "verified": "Verifier PASS snapshot baea1a37",
+      "commit": "baea1a37"
     },
     {
       "id": "P7-205",
@@ -24918,6 +24922,51 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-24T17:57:00.909Z"
+    },
+    {
+      "id": "P7-422",
+      "phase": "P7",
+      "title": "Phone results screen (844x390): Quit to title button cut off at the bottom of the panel",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T18:52:41.808Z"
+    },
+    {
+      "id": "P7-423",
+      "phase": "P7",
+      "title": "back_alley arcade_back landings (M05 cp_alley, arrivals from pachinko and shotengai) may put the camera behind the ajar door leaf; shoot and move to arcade_step (update swing_gates.js line 137)",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T18:52:41.867Z"
+    },
+    {
+      "id": "P7-424",
+      "phase": "P7",
+      "title": "Polish: unit test for stepHintDirector ignoring script:true retries; M20 beat1 pachinko hall borderline dim",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T18:52:41.923Z"
     }
   ]
 }
