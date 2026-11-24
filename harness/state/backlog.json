@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-24T14:07:14.821Z",
+  "updated": "2026-11-24T15:40:08.558Z",
   "phases": [
     {
       "id": "P0",
@@ -19666,12 +19666,16 @@
       "agent": "builder",
       "priority": 4,
       "kind": "perf",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-10T20:46:17.902Z",
       "order": 220,
-      "started": "2026-11-24T14:07:14.821Z"
+      "started": "2026-11-24T14:07:14.821Z",
+      "done": "2026-11-24T15:40:08.537Z",
+      "summary": "Measured 24 views x Low/Medium/High (most rows NOISY, Godot on GPU). Only storm drains High was over: new per-region highRenderScale, storm drains 0.9 on High; clean A/B 10.3 to 8.5 ms, storm 10.8 to 9.0 (budget 10.5). Draws, triangles, memory in budget everywhere. Verifier: no visible difference at 1x or 2x crop, scale lifts on swap (2304 to 2560), M31 and M33 ok, 5946 tests pass. Follow-ups P7-416, P7-417, P7-418.",
+      "verified": "Verifier PASS snapshot ebeeb3f1",
+      "commit": "ebeeb3f1"
     },
     {
       "id": "P7-194",
@@ -24808,6 +24812,51 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-24T14:06:49.774Z"
+    },
+    {
+      "id": "P7-416",
+      "phase": "P7",
+      "title": "Re-measure shotengai_full High on an idle machine (read 17 to 18 ms beside Godot; cap with highRenderScale if over 10.5 ms)",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "perf",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T15:27:50.866Z"
+    },
+    {
+      "id": "P7-417",
+      "phase": "P7",
+      "title": "Triangle headroom on Low and Medium: inari_shrine 562k and den_hub 556k against 600k",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "perf",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T15:27:50.914Z"
+    },
+    {
+      "id": "P7-418",
+      "phase": "P7",
+      "title": "Add verify perf scenarios for the 4 connectors (only lookproof rows measure them now)",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "perf",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T15:27:50.960Z"
     }
   ]
 }
