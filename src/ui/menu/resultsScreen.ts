@@ -4,6 +4,7 @@ import { el, iconImg } from './dom';
 import { haruPreviewStats, startHaruPreview, type HaruPreview, type HaruPreviewBuild } from './haruPreview';
 import type { MenuItem, MenuPage } from './model';
 import { countMs, countValue, forSLine, resultRows, resultsTimeline, type ResultRowSpec, type SeqEvent, type SeqStage } from './resultsSequence';
+import { resultsLevel, resultsShort, resultsStack, textScaleOf } from './resultsFit';
 import { createMenuShell, type MenuInput, type MenuShell } from './shell';
 
 export interface ResultsOptions {
@@ -186,6 +187,66 @@ export function createResultsScreen(parent: HTMLElement, opts: ResultsOptions): 
     if (!(e.target as HTMLElement).closest('.menu-row')) skip();
   });
 
+  // P7-422 / P7-411: the layout for this window and Text size (resultsFit.ts). Re-read when the window or the text size
+  // changes (a cheap key per tick); the full layout is tried first and measured, the short one taken if it does not fit.
+  const headEl = shell.root.querySelector<HTMLElement>('.menu-head');
+  const listEl = shell.root.querySelector<HTMLElement>('.menu-list');
+  let fitKey = '';
+  const fitState = { stack: false, level: 0 as 0 | 1 | 2, tightCards: false };
+  /** The head (the rows) gave up height, or the buttons end under the panel's bottom. */
+  const overflowing = (): boolean =>
+    !!panel && !!headEl && !!listEl && (headEl.scrollHeight > headEl.clientHeight + 1 || listEl.getBoundingClientRect().bottom > panel.getBoundingClientRect().bottom + 0.5);
+  const setLevel = (level: 0 | 1 | 2): void => {
+    shell.root.classList.toggle('fit-compact', level >= 1);
+    shell.root.classList.toggle('fit-short', level >= 2);
+  };
+  const refit = (): void => {
+    if (!panel || !headEl || !listEl) return;
+    const root = shell.root;
+    const k = textScaleOf(document.documentElement);
+    const input = { w: window.innerWidth, h: window.innerHeight, k, cards: built?.cards.length ?? 0 };
+    fitState.stack = resultsStack(input);
+    root.classList.toggle('fit-stack', fitState.stack);
+    root.classList.remove('fit-tight-cards');
+    let full: boolean | null = null;
+    let compact: boolean | null = null;
+    if (!resultsShort(input)) {
+      // Try the full layout, then the compact one; each read forces a layout, only when the window or text size changed.
+      setLevel(0);
+      full = overflowing();
+      if (full) {
+        setLevel(1);
+        compact = overflowing();
+      }
+    }
+    fitState.level = resultsLevel(input, full, compact);
+    setLevel(fitState.level);
+    fitState.tightCards = !fitState.stack && cardsEl.scrollHeight > cardsEl.clientHeight + 1;
+    root.classList.toggle('fit-tight-cards', fitState.tightCards);
+    // The turning Haru keeps its shape when its stage changes size (a turned phone, a lower tight stage).
+    const stage = preview?.canvas.isConnected ? preview.canvas.parentElement : null;
+    if (preview && stage) {
+      const b = stage.getBoundingClientRect();
+      preview.size(Math.round(b.width), Math.round(b.height));
+    }
+    scrollCue();
+  };
+  /** The rows scroll when even the short layout cannot hold them (the buttons never do): fade the hidden edge, as lists do. */
+  const scrollCue = (): void => {
+    if (!headEl) return;
+    const hidden = headEl.scrollHeight - headEl.clientHeight;
+    headEl.classList.toggle('more-below', hidden > 2 && headEl.scrollTop < hidden - 2);
+    headEl.classList.toggle('more-above', hidden > 2 && headEl.scrollTop > 2);
+  };
+  headEl?.addEventListener('scroll', scrollCue, { passive: true });
+  const fitTick = (): void => {
+    const key = `${window.innerWidth}x${window.innerHeight}@${document.documentElement.dataset['uiText'] ?? ''}`;
+    if (key !== fitKey) {
+      fitKey = key;
+      refit();
+    }
+  };
+
   const reveal = (node: HTMLElement | null | undefined, cls: string): void => {
     node?.classList.remove('seq-wait');
     node?.classList.add(cls);
@@ -331,6 +392,9 @@ export function createResultsScreen(parent: HTMLElement, opts: ResultsOptions): 
         if (reduced()) landStamp();
       }
       shell.show();
+      if (headEl) headEl.scrollTop = 0;
+      fitKey = '';
+      fitTick();
     },
     hide() {
       seq = null;
@@ -339,6 +403,7 @@ export function createResultsScreen(parent: HTMLElement, opts: ResultsOptions): 
     },
     tick(dtMs) {
       if (!shell.visible) return;
+      fitTick();
       const s = seq;
       if (s && !s.done && !held) {
         s.clock += Math.min(MAX_STEP_MS, dtMs);
@@ -384,6 +449,7 @@ export function createResultsScreen(parent: HTMLElement, opts: ResultsOptions): 
         forSShown: !!built?.forS && !built.forS.classList.contains('seq-wait'),
         cards: (built?.cards ?? []).map((c) => ({ kind: c.kind, title: c.title, shown: !c.el.classList.contains('seq-wait'), box: rectOf(c.el) })),
         panel: panel ? rectOf(panel) : null,
+        fit: { ...fitState },
         preview: { ...haruPreviewStats(), current: preview?.describe() ?? null, stepMs: [...previewStepMs] },
       };
     },

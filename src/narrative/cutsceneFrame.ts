@@ -19,6 +19,17 @@ export const CUT_FRAME = {
   maxTilt: 0.6,
 } as const;
 
+/**
+ * P7-411: the subtitle box grows with the UI text size (Accessibility > Text size; the line is `--sub-size` x k), so the rat
+ * must stay higher. The box's top at 100 percent is about 0.27 of the screen height above the bottom edge (in NDC, from
+ * -1) and grows about in step with k; the limit keeps the same margin over it: -0.6 at 100, -0.53 at 125, -0.465 at 150.
+ */
+export const SUB_LIMIT_PER_K = 0.27;
+export function subtitleLimitFor(k: number): number {
+  const s = Number.isFinite(k) ? Math.max(1, Math.min(2, k)) : 1;
+  return CUT_FRAME.limit + SUB_LIMIT_PER_K * (s - 1);
+}
+
 export interface CutFrameResult {
   pose: CamPose;
   /** The tilt applied (rad, 0 when none was needed). */

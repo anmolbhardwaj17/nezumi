@@ -274,9 +274,13 @@ export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): Me
   };
 
   const setKeys = (): void => {
-    const k = promptKey();
+    // P7-316: Change (left, right) only on a page with a slider or a choice (a toggle flips with Select too); Fullscreen only
+    // on a page without (the compact 400 px panels keep the line to four hints, one line at 12 px).
+    const adjustable = stack.page.items.some((it) => it.kind === 'slider' || it.kind === 'choice');
+    const k = `${promptKey()}|${adjustable ? 'adj' : 'nav'}`;
     if (k === hintKey) return;
     const first = hintKey === null;
+    const deviceChanged = first || hintKey?.split('|')[0] !== promptKey();
     hintKey = k;
     const dev = promptDevice();
     // P7-295: the styles hide the hint line on a short touch screen (a phone on its side needs the rows).
@@ -291,7 +295,7 @@ export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): Me
         : dev === 'keyboard'
         ? [
             { glyphs: [g('ui_up'), g('ui_down')], text: 'Move' },
-            { glyphs: [g('ui_left'), g('ui_right')], text: 'Change' },
+            ...(adjustable ? [{ glyphs: [g('ui_left'), g('ui_right')], text: 'Change' }] : []),
             { glyphs: [g('ui_confirm')], text: 'Select' },
             { glyphs: [g('ui_cancel')], text: 'Back' },
           ]
@@ -300,7 +304,7 @@ export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): Me
             { glyphs: [g('ui_confirm')], text: 'Select' },
             { glyphs: [g('ui_cancel')], text: 'Back' },
           ];
-    if (opts.fullscreenHint && dev !== 'touch') parts.push({ glyphs: [g('ui_fullscreen')], text: 'Fullscreen' });
+    if (opts.fullscreenHint && dev !== 'touch' && !adjustable) parts.push({ glyphs: [g('ui_fullscreen')], text: 'Fullscreen' });
     keys.replaceChildren(
       ...parts.map((p) => {
         const h = el('span', 'hint');
@@ -310,7 +314,7 @@ export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): Me
     );
     keyHint = parts.map((p) => `${p.glyphs.map((x) => x.label).join(' ')} ${p.text}`).join(' · ');
     // The rebinding rows draw the pad family's glyphs: redraw the page when it changes.
-    if (!first && stack.page.items.some((it) => it.kind === 'rebind')) {
+    if (!first && deviceChanged && stack.page.items.some((it) => it.kind === 'rebind')) {
       renderedPage = null;
       render();
     }

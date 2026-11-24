@@ -3235,3 +3235,8 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-25 01:41 [P7-426] added: Rooftops follow-up: repeating window pattern on long neighbour facades (after_day_roof_c); crow swoop in frame only at the end; bakecheck rooftops idle (from P7-207)
 - 2026-11-25 01:41 [P7-427] added: Outro framing follow-up: M43 tails through cage bars and over table edge; M22 Ginko never on screen; M50_karasu s1 and CH4_end s1 wide with Haru small; M50 s2 red dot on paws; M27 s1 table leg; M44 crate (from P7-209)
 - 2026-11-25 01:41 [P7-428] added: Polish: kitsune view foreground slab and glowing capsule, hokora glowing rectangles; offering table still boxy; M02 bowl tint subtle; M27 replay logs one missing voice file
+- 2026-11-25 02:10 [P7-422] start (attempt 1): Phone results screen (844x390): Quit to title button cut off at the bottom of the panel
+- 2026-11-25 02:10 [P7-316] start (attempt 1): Menu tags and key hints 12 px without wrapping in the compact panels
+- 2026-11-25 02:10 [P7-411] start (attempt 1): Text size for cutscene subtitles, results cards, chapter cards and the loading card
+- 2026-11-25 02:10 [P7-429] added: Skip offer also covers a last part whose first remaining step is a talk or a region change (Anmol 2026-11-25: skip should be there); e.g. M02 last-part skip lands on Drop down the drain
+- 2026-11-25 02:10 mentor message mmwv5t03z handled: Added P7-429 so last parts starting with a talk or region change also offer a skip. M22 feel check, audio mix and deploy wait for you; perf timings stay marked noisy while Godot runs.

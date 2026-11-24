@@ -418,7 +418,7 @@ html[data-ui-text='150'] { --ui-text-k: 1.5; --hud-scale: var(--hud-k); }
 :is(.variant-title, .variant-pause, .den-brief) .menu-list { gap: 4px; }
 :is(.variant-title, .variant-pause, .den-brief) .menu-row { min-height: clamp(26px, 2.6vh, 28px); padding: 2px 12px; gap: 10px; font-size: clamp(15px, 1.45vh, 16px); letter-spacing: 0.14em; }
 :is(.variant-title, .variant-pause, .den-brief) .menu-row .pip { width: 6px; height: 6px; }
-:is(.variant-title, .variant-pause, .den-brief) .menu-row .tag { font-size: 11px; letter-spacing: 0.14em; }
+:is(.variant-title, .variant-pause, .den-brief) .menu-row .tag { font-size: 12px; letter-spacing: 0.12em; }
 :is(.variant-title, .variant-pause, .den-brief) .menu-row .switch { min-width: 36px; padding: 0 8px; font-size: 12px; border-radius: 10px; }
 :is(.variant-title, .variant-pause, .den-brief) .menu-row .value { min-width: 48px; }
 :is(.variant-title, .variant-pause, .den-brief) .menu-row .slider { flex-basis: 140px; }
@@ -426,7 +426,8 @@ html[data-ui-text='150'] { --ui-text-k: 1.5; --hud-scale: var(--hud-k); }
 :is(.variant-title, .variant-pause, .den-brief) .menu-heading { font-size: 12px; margin-top: 4px; }
 :is(.variant-title, .variant-pause, .den-brief) .menu-note-row { font-size: 15px; }
 :is(.variant-title, .variant-pause, .den-brief) .menu-note-line { font-size: 13px; line-height: 1.35; }
-:is(.variant-title, .variant-pause, .den-brief) .menu-keys { flex-wrap: wrap; font-size: 10px; letter-spacing: 0.03em; gap: 3px 7px; }
+/* P7-316: the key hint and the tags at 12 px (they were 10 and 11 px at 1920); the hint line stays one line in the 400 px panel. */
+:is(.variant-title, .variant-pause, .den-brief) .menu-keys { flex-wrap: wrap; font-size: 12px; letter-spacing: 0.02em; gap: 3px 7px; }
 :is(.variant-title, .variant-pause, .den-brief) .menu-keys .hint { gap: 3px; }
 :is(.variant-title, .variant-pause, .den-brief) .menu-foot { font-size: 11px; }
 .den-brief .brief-head .menu-title { margin-bottom: 6px; }
@@ -451,7 +452,6 @@ html[data-ui-text='150'] { --ui-text-k: 1.5; --hud-scale: var(--hud-k); }
 
 @media (max-width: 960px) {
   .variant-results.has-cards { gap: 10px; padding-left: 10px; padding-right: 10px; }
-  .variant-results.has-cards .menu-panel { width: min(600px, calc(100vw - 226px)); }
   .results-cards { width: 196px; gap: 6px; }
   .results-card-stage { height: 112px; }
   .results-card { padding: 6px 8px; gap: 6px; }
@@ -459,25 +459,73 @@ html[data-ui-text='150'] { --ui-text-k: 1.5; --hud-scale: var(--hud-k); }
   .results-card-title { font-size: 16px; }
   .results-card-sub, .results-card-line { font-size: 13px; }
 }
+/* ---------- P7-422 / P7-411: the results fit the window at any Text size ----------
+   resultsScreen.ts sets the classes from resultsFit.ts, trying each layout and measuring: `fit-compact` (the full layout did
+   not fit), `fit-short` (a phone on its side, 440 px of layout height or less once zoomed, or compact did not fit), `fit-stack` (an upright narrow window: the cards under the panel),
+   `fit-tight-cards` (the cards' column cannot hold them). The buttons never scroll and never fade: the rows above them
+   (the head) give up height and scroll with the list's fade cue when even the short layout cannot hold them. Every button is
+   44 px drawn or more (a thumb), at any text size. The cards zoom with the text size like the panel. */
+.variant-results .menu-head { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(46, 230, 214, 0.4) transparent; }
+.variant-results .menu-list { flex: none; overflow: visible; }
+.variant-results .menu-row { min-height: calc(44px / var(--ui-text-k)); }
+.variant-results .menu-head.more-below { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), rgba(0, 0, 0, 0.12)); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), rgba(0, 0, 0, 0.12)); }
+.variant-results .menu-head.more-above { -webkit-mask-image: linear-gradient(0deg, #000 calc(100% - 28px), rgba(0, 0, 0, 0.12)); mask-image: linear-gradient(0deg, #000 calc(100% - 28px), rgba(0, 0, 0, 0.12)); }
+.variant-results .menu-head.more-above.more-below { -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.12), #000 28px, #000 calc(100% - 28px), rgba(0, 0, 0, 0.12)); mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.12), #000 28px, #000 calc(100% - 28px), rgba(0, 0, 0, 0.12)); }
+.results-cards { zoom: var(--ui-text-k); max-height: calc((100vh - 32px) / var(--ui-text-k)); }
+/* Beside the panel: the panel gives the zoomed cards their room (at 100 percent these are the old widths). */
+.variant-results.has-cards .menu-panel { width: min(600px, calc((100vw - 48px - 264px * var(--ui-text-k)) / var(--ui-text-k))); }
+@media (max-width: 960px) {
+  .variant-results.has-cards .menu-panel { width: min(600px, calc((100vw - 30px - 196px * var(--ui-text-k)) / var(--ui-text-k))); }
+}
+/* Compact (the full layout did not fit): the same type, tighter padding, the buttons two to a line (an odd last one spans
+   the line). Short (a phone on its side, or compact still did not fit): smaller type and grade as well. */
+.variant-results.fit-compact .menu-panel { padding: 16px 20px 12px; gap: 6px; }
+.variant-results.fit-compact .results-head .menu-title { margin-bottom: 6px; }
+.variant-results.fit-compact .results-list { gap: 3px; }
+.variant-results.fit-compact .results-row { padding-bottom: 2px; }
+.variant-results.fit-compact .results-grade { width: 96px; height: 96px; font-size: 78px; }
+.variant-results.fit-compact .menu-keys { margin-top: 0; }
+.variant-results.fit-compact .menu-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; padding: 2px; }
+.variant-results.fit-compact .menu-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.variant-results.fit-compact .menu-row .label { line-height: 1.1; overflow-wrap: anywhere; }
+.variant-results.fit-compact .menu-row.focus { transform: none; }
+.variant-results.fit-short .menu-panel { padding: 10px 16px 8px; gap: 4px; }
+.variant-results.fit-short .menu-kicker { margin-bottom: 0; }
+.variant-results.fit-short .menu-title { font-size: 22px; }
+.variant-results.fit-short .results-head .menu-title { margin-bottom: 4px; }
+.variant-results.fit-short .results-body { flex-direction: row; align-items: center; gap: 12px; margin-bottom: 0; }
+.variant-results.fit-short .results-grade { width: 64px; height: 64px; font-size: 50px; align-self: center; }
+.variant-results.fit-short .results-list { gap: 1px; }
+.variant-results.fit-short .results-row { font-size: 13px; padding-bottom: 1px; }
+.variant-results.fit-short .results-row img { width: 16px; height: 16px; }
+.variant-results.fit-short .results-fors { font-size: 13px; margin-top: 2px; }
+.variant-results.fit-short .menu-row { font-size: 15px; letter-spacing: 0.08em; padding: 2px 10px; gap: 8px; }
 @media (max-height: 480px) {
-  /* A phone on its side: the rows give up height so Next stays on the card. */
-  .variant-results .menu-panel { padding: 10px 16px 8px; gap: 4px; }
+  /* A phone on its side: no key hint line (a row is tapped or picked with the arrows). */
   .variant-results .menu-keys { display: none; }
-  .variant-results .menu-kicker { margin-bottom: 0; }
-  .variant-results .menu-title { font-size: 22px; margin-bottom: 4px; }
-  .variant-results .results-body { flex-direction: row; align-items: center; gap: 12px; margin-bottom: 0; }
-  .variant-results .results-grade { width: 64px; height: 64px; font-size: 50px; align-self: center; }
-  .variant-results .results-list { gap: 1px; }
-  .variant-results .results-row { font-size: 13px; padding-bottom: 1px; }
-  .variant-results .results-row img { width: 16px; height: 16px; }
-  .variant-results .results-fors { font-size: 13px; margin-top: 2px; }
-  .variant-results .menu-row { min-height: 28px; font-size: 15px; padding: 1px 10px; }
   .results-cards { gap: 4px; }
   .results-card-face, .results-card.rank .results-card-sub { display: none; }
   .results-card-stage { height: 76px; }
   .results-card.cosmetic { padding-bottom: 6px; }
   .results-card-kicker { font-size: 11px; }
 }
+/* Stacked (upright, narrow): the grade over the rows (the rows take the width), the buttons one to a line. */
+.variant-results.fit-stack.fit-short .results-body { flex-direction: column; align-items: stretch; gap: 8px; }
+.variant-results.fit-stack.fit-short .results-grade { align-self: flex-start; }
+.variant-results.fit-stack.fit-compact .menu-list { display: flex; }
+/* The cards' column cannot hold them (a short window at a big text size): second lines go, the stage is lower. */
+.variant-results.fit-tight-cards .results-cards { gap: 4px; }
+.variant-results.fit-tight-cards :is(.results-card-face, .results-card-sub, .results-card-line) { display: none; }
+.variant-results.fit-tight-cards .results-card-stage { height: 56px; }
+.variant-results.fit-tight-cards .results-card { padding-top: 5px; padding-bottom: 5px; }
+.variant-results.fit-tight-cards .results-card.cosmetic { padding-top: 0; }
+.variant-results.fit-tight-cards .results-card-icon img { width: 40px; height: 40px; }
+/* Upright and narrow: the panel on top (its buttons in the first screen), the cards under it, two to a line; the shell
+   scrolls to them. `:root` outranks the P7-196 panel zoom caps. */
+:root .menu-shell.variant-results.fit-stack { flex-direction: column; justify-content: safe center; align-items: center; overflow-y: auto; gap: 12px; }
+:root .menu-shell.variant-results.fit-stack .menu-panel { flex: none; width: min(600px, calc((100vw - 32px) / var(--ui-text-k))); }
+.variant-results.fit-stack .results-cards { flex: none; width: min(600px, calc((100vw - 32px) / var(--ui-text-k))); max-height: none; overflow: visible; flex-direction: row; flex-wrap: wrap; }
+.variant-results.fit-stack .results-card { flex: 1 1 150px; min-width: 0; }
 @media (prefers-reduced-motion: reduce) {
   .results-row.seq-in, .results-fors.seq-in, .results-grade.seq-stamp, .menu-panel.seq-shake, .results-card.seq-card { animation: none; }
 }
@@ -1671,3 +1719,28 @@ html[data-reduce-motion='on'] *, html[data-reduce-motion='on'] *::before, html[d
 }
 html[data-reduce-motion='on'] .keyart-img { animation: none !important; transform: none !important; }
 html[data-reduce-motion='on'] .hud-tracker.flash, html[data-reduce-motion='on'] .menu-panel.seq-shake { animation: none !important; }
+
+/* ---------- P7-411: Text size on the loading card and the chapter card ----------
+   P7-196 left these out. Their reading text zooms by the text size (`--ui-text-k`): the loading card's kicker, title, rule
+   and tip, and the chapter card's kicker, English line, rule and Skip; the chapter's big Japanese title is display type and
+   grows by a fifth of the step (x1.2 at 150 percent) so it stays one line. The loading card widens with the text (its
+   width times the scale) but stops short of the progress bar on its right (left of `.loading-progress`, 24 px apart) and
+   of the window. At 100 percent every size here is the old one. */
+.loading-caption > :is(.ink-kicker, .ink-title, .ink-rule, .loading-tip) { zoom: var(--ui-text-k); }
+.loading-caption { width: min(calc(620px * var(--ui-text-k)), calc(100vw - 32px), calc(100vw - 2 * clamp(16px, 5vw, 72px) - clamp(120px, 16vw, 220px) - 24px)); }
+@media (pointer: coarse) and (max-width: 1599px), (max-width: 1023px) {
+  .loading-caption { width: min(calc(480px * var(--ui-text-k)), calc(100vw - 32px), calc(100vw - max(16px, env(safe-area-inset-left)) - clamp(16px, 5vw, 72px) - clamp(120px, 16vw, 220px) - 24px)); }
+}
+@media (max-width: 640px), (max-height: 500px) {
+  .loading-caption { width: min(calc(400px * var(--ui-text-k)), calc(100vw - 32px), calc(100vw - max(16px, env(safe-area-inset-left)) - clamp(16px, 5vw, 72px) - clamp(120px, 16vw, 220px) - 24px)); }
+}
+/* Narrow and upright: the progress bar sits on top (the 640 px rule), the card may take the width. */
+@media (max-width: 640px) {
+  .loading-caption { width: min(calc(400px * var(--ui-text-k)), calc(100vw - 32px)); }
+}
+.chapter-caption > :is(.ink-kicker, .ink-en, .ink-rule), .chapter-card .ink-skip { zoom: var(--ui-text-k); }
+.chapter-caption > .ink-ja { zoom: calc(1 + (var(--ui-text-k) - 1) * 0.4); }
+/* Narrow: the caption spans the width, so it sits above Skip (Skip's bottom offset and 44 px box both zoom with it). */
+@media (max-width: 640px) {
+  .chapter-caption { bottom: calc(var(--ui-text-k) * (clamp(16px, 4vh, 40px) + 44px) + 8px); }
+}

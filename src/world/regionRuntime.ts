@@ -137,7 +137,7 @@ import { NoiseRingFx, RING_FLOOR_RAY, ringOnFloor, type NoiseRingState } from '.
 import { GOAL_RING_DROP, GoalRingFx, goalRingFloor, TARGET_RING_LOOK, TELEGRAPH_RING_FROM, TELEGRAPH_RING_LOOK, TELEGRAPH_RING_RISE, type GoalRingState } from '../ui/hud/goalRing3d';
 import { FIGHT_HUD, type FightFoe, type FightHud } from '../ui/hud/fightState';
 import { RatBodyBox, ratBoxCorners, skinnedBodyPoints, type RatScreenRect } from '../ui/hud/ratBox';
-import { liftOverSubtitle } from '../narrative/cutsceneFrame';
+import { CUT_FRAME, liftOverSubtitle, subtitleLimitFor } from '../narrative/cutsceneFrame';
 import { CONNECTORS, connectorFor, connectorSeenKey, exitZone, type ConnectorRoute } from './connectors/defs';
 import { atExit, tripMode, tripSpawn, type TripMode, type TripRecord, type TripStyle } from './connectors/trip';
 import type { FreezeApi } from '../ui/freezeFrame';
@@ -3976,7 +3976,9 @@ export class RegionRuntime {
     this.cutsceneTilt = 0;
     if (pose && opts?.lines && this.player) {
       const o = this.player.object;
-      const lifted = liftOverSubtitle(pose, ratBoxCorners([o.position.x, o.position.y, o.position.z], o.rotation.y), w.camera.aspect || 16 / 9, undefined, opts.tilt ?? 1);
+      // P7-411: a bigger UI text size makes a taller subtitle box: the rat is kept higher (subtitleLimitFor).
+      const frame = { ...CUT_FRAME, limit: subtitleLimitFor(settings.access.textScale / 100) };
+      const lifted = liftOverSubtitle(pose, ratBoxCorners([o.position.x, o.position.y, o.position.z], o.rotation.y), w.camera.aspect || 16 / 9, frame, opts.tilt ?? 1);
       pose = lifted.pose;
       this.cutsceneTilt = lifted.tilt;
     }

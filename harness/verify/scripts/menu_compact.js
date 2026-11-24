@@ -34,6 +34,13 @@ const measure = (name) => {
     if (right > panel.right - 8) out.push(`${name}: the key hints run past the panel (${Math.round(right)} > ${Math.round(panel.right - 8)})`);
     if (desktop && kr.height > 20.5) out.push(`${name}: the key hints take ${Math.round(kr.height)} px (two lines)`);
   }
+  // P7-316: the key hint and the row tags (NO SAVE, SOON) at 12 px or more on a desktop.
+  const keysPx = keys && keysH > 0 ? parseFloat(getComputedStyle(keys).fontSize) : null;
+  const tagPx = [...sh.querySelectorAll('.menu-list > .menu-row .tag')].filter((n) => n.getBoundingClientRect().width > 0).map((n) => parseFloat(getComputedStyle(n).fontSize));
+  m.keysPx = keysPx;
+  m.tagPx = tagPx.length ? Math.min(...tagPx) : null;
+  if (desktop && keysPx !== null && keysPx < 11.95) out.push(`${name}: key hint ${keysPx} px (want 12 or more)`);
+  if (desktop && tagPx.length && Math.min(...tagPx) < 11.95) out.push(`${name}: a row tag ${Math.min(...tagPx)} px (want 12 or more)`);
   if (list.scrollHeight > list.clientHeight + 1) out.push(`${name}: the list scrolls (${list.scrollHeight} > ${list.clientHeight})`);
   if (panel.top < -0.5 || panel.bottom > H() + 0.5) out.push(`${name}: the panel leaves the window (${Math.round(panel.top)}..${Math.round(panel.bottom)})`);
   if (desktop && rowH > 28.5) out.push(`${name}: rows ${Math.round(rowH)} px tall (want 28 or less)`);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CamPose, Vec3 } from './cutscene';
-import { CUT_FRAME, liftOverSubtitle } from './cutsceneFrame';
+import { CUT_FRAME, liftOverSubtitle, subtitleLimitFor } from './cutsceneFrame';
 
 /** NDC y of a world point for a pose (the same pinhole model as a three.js PerspectiveCamera). */
 function ndcY(pose: CamPose, p: Vec3): number {
@@ -67,5 +67,23 @@ describe('liftOverSubtitle (P2-174)', () => {
     const under: CamPose = { pos: [0, 0.6, 0.4], target: [0, 0.9, -1.5], fov: 50 };
     expect(Math.max(...ratBox(0, 0).map((p) => ndcY(under, p)))).toBeLessThan(-1);
     expect(liftOverSubtitle(under, ratBox(0, 0), 16 / 9).tilt).toBe(0);
+  });
+});
+
+describe('subtitleLimitFor (P7-411)', () => {
+  it('is the old limit at 100 percent and rises with the text size', () => {
+    expect(subtitleLimitFor(1)).toBe(CUT_FRAME.limit);
+    expect(subtitleLimitFor(1.25)).toBeCloseTo(-0.5325, 4);
+    expect(subtitleLimitFor(1.5)).toBeCloseTo(-0.465, 4);
+    expect(subtitleLimitFor(Number.NaN)).toBe(CUT_FRAME.limit);
+    expect(subtitleLimitFor(0.5)).toBe(CUT_FRAME.limit);
+  });
+  it('tips more at 150 percent so the rat clears the taller box', () => {
+    const pose: CamPose = { pos: [0, 0.55, 0.85], target: [0, 0.4, -1.2], fov: 50 };
+    const pts = ratBox(0, 0);
+    const big = liftOverSubtitle(pose, pts, 16 / 9, { ...CUT_FRAME, limit: subtitleLimitFor(1.5) });
+    const base = liftOverSubtitle(pose, pts, 16 / 9);
+    expect(big.tilt).toBeGreaterThan(base.tilt);
+    expect(Math.min(...pts.map((p) => ndcY(big.pose, p)))).toBeGreaterThanOrEqual(subtitleLimitFor(1.5) - 1e-6);
   });
 });

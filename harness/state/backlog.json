@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-24T20:11:08.195Z",
+  "updated": "2026-11-24T20:40:47.611Z",
   "phases": [
     {
       "id": "P0",
@@ -22712,10 +22712,11 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-15T01:29:08.785Z"
+      "created": "2026-11-15T01:29:08.785Z",
+      "started": "2026-11-24T20:40:11.101Z"
     },
     {
       "id": "P7-317",
@@ -24768,10 +24769,11 @@
       "agent": "builder",
       "priority": 4,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-24T10:15:29.613Z"
+      "created": "2026-11-24T10:15:29.613Z",
+      "started": "2026-11-24T20:40:11.148Z"
     },
     {
       "id": "P7-412",
@@ -24948,10 +24950,11 @@
       "agent": "builder",
       "priority": 4,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-24T18:52:41.808Z"
+      "created": "2026-11-24T18:52:41.808Z",
+      "started": "2026-11-24T20:40:11.047Z"
     },
     {
       "id": "P7-423",
@@ -25042,6 +25045,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-24T20:11:08.194Z"
+    },
+    {
+      "id": "P7-429",
+      "phase": "P7",
+      "title": "Skip offer also covers a last part whose first remaining step is a talk or a region change (Anmol 2026-11-25: skip should be there); e.g. M02 last-part skip lands on Drop down the drain",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T20:40:47.611Z"
     }
   ]
 }
