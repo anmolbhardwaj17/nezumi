@@ -88,13 +88,28 @@ const sampler = () => {
   return { stop };
 };
 let rec = null;
+// P7-114: the main thread's long tasks (over 50 ms) of every recording; those inside a load's span are noted (the loading
+// screen cannot repaint during one: the bar and the held frame stand still). The task's limit is 300 ms (noted, not failed:
+// a GC pause on a loaded machine is a long task too).
+const LOAD_TASK_MS = 300;
+let recTasks = [];
+let recObs = null;
 const startRec = async () => {
   await window.__recStart();
   rec = sampler();
+  recTasks = [];
+  try {
+    recObs = new PerformanceObserver((l) => { for (const e of l.getEntries()) recTasks.push({ t: e.startTime, ms: e.duration }); });
+    recObs.observe({ type: 'longtask', buffered: false });
+  } catch { recObs = null; }
 };
 const stopRec = async (name) => {
   const { phases, stalls, w0, screens, p0 } = rec ? rec.stop() : { phases: [], stalls: [], w0: Date.now(), screens: [], p0: performance.now() };
   rec = null;
+  if (recObs) recObs.disconnect();
+  recObs = null;
+  const tasks = recTasks;
+  recTasks = [];
   // P4-097: every load in the recording is loading from its start to its screen starting to leave (or its end when no
   // screen came up), whatever the once-a-frame samples saw: a swap in one long task never let the sampler see it.
   const off = Date.now() - performance.now();
@@ -109,6 +124,15 @@ const stopRec = async (name) => {
   const inPlay = ps.filter((x) => x.playMs > 0);
   note(`${name}: play stalls over ${STALL_MS} ms ${inPlay.filter((x) => x.playMs > STALL_MS).length} (longest in play ${inPlay.length ? inPlay[0].playMs : 0} ms); stalls ${ps.map((x) => `${x.ms}ms@${x.atMs}${x.playMs ? ` (${x.playMs} in play)` : ''} ${x.phase}`).join(', ') || 'none'}`);
   q.playStallMs = inPlay.length ? inPlay[0].playMs : 0;
+  // P7-114: long tasks inside a load (its start to its screen leaving), per load, longest first.
+  const perLoad = (ui().loadingLog || []).filter((l) => typeof l.startedAt === 'number' && off + l.startedAt >= w0 - 50).map((l) => {
+    const a = l.startedAt;
+    const b = l.leftAt ?? l.readyAt;
+    const inside = tasks.filter((e) => e.t + e.ms > a && e.t < b).map((e) => r0(e.ms)).sort((x, y) => y - x);
+    return { region: l.region, kind: l.kind, loadMs: r0(l.loadMs), spanMs: r0(b - a), tasks: inside };
+  });
+  q.loadTaskMs = Math.max(0, ...perLoad.flatMap((l) => l.tasks));
+  note(`${name}: long tasks during loading (limit ${LOAD_TASK_MS} ms, noted): longest ${q.loadTaskMs} ms${q.loadTaskMs > LOAD_TASK_MS ? ' OVER' : ''}; ${perLoad.map((l) => `${l.region} (${l.kind}) load ${l.loadMs} span ${l.spanMs}: ${l.tasks.length ? l.tasks.join(',') : 'none'}`).join('; ') || 'no loads'}`);
   q.screens = screens;
   q.p0 = p0;
   return q;
@@ -453,7 +477,7 @@ try {
   for (const k of want) {
     const c = CASES[k];
     const q = c.kind === 'travel' ? await travel(c) : await missionEnd(c);
-    rows.push({ case: k, screens: q.screenList, ticks: q.ticks, longestBlackMs: q.longestBlackMs, frozenMs: q.frozenMs, playStallMs: q.playStallMs, sheets: q.sheets, phases: q.phases });
+    rows.push({ case: k, screens: q.screenList, ticks: q.ticks, longestBlackMs: q.longestBlackMs, frozenMs: q.frozenMs, playStallMs: q.playStallMs, loadTaskMs: q.loadTaskMs, sheets: q.sheets, phases: q.phases });
     for (const p of q.problems) problems.push(`${c.name}: ${p}`);
   }
   if (problems.length) return { ok: false, reason: problems[0], log, summary: { rows, problems } };

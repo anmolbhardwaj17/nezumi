@@ -246,6 +246,22 @@ const round1 = (ms: number): number => Math.round(ms * 10) / 10;
 const SHAPE_WAIT_MS = 4000;
 /** P7-008: the player's body worker started with the load (past this the player meshes it on the main thread as before). */
 const PLAYER_SHAPE_WAIT_MS = 800;
+/**
+ * P7-114: the work a load under the loading screen does before it gives a frame back (the screen repaints, the bar moves).
+ * Past this a task is long; the whole swap was one 1 to 2.4 s task. `?coverslice=<ms>` tunes it (debug).
+ */
+const COVER_SLICE_MS = 50;
+/** P7-114: the loading bar's place after each part of a covered load's compile (`RenderSystem.precompile` phases). */
+const COVER_PHASES: Record<string, number> = { compiled: 0.5, depth: 0.55, programs: 0.6, textures: 0.66 };
+/** P7-114: a yield that gives the next frame back only once `budgetMs` of work ran since the last one (a sliced load). */
+const budgetStep = (budgetMs: number): (() => Promise<void>) => {
+  let at = performance.now();
+  return async () => {
+    if (performance.now() - at < budgetMs) return;
+    await nextFrame();
+    at = performance.now();
+  };
+};
 /** The next animation frame (a timer where there is none: tests). */
 const nextFrame = (): Promise<void> =>
   new Promise((resolve) => {
@@ -1368,6 +1384,45 @@ export class RegionRuntime {
   }
 
   /**
+   * P7-114: the slice budget of a load under the loading screen (ms of work before a frame is given back), 0 for the old
+   * one task load (`?coverslice=0`, the negative control and the A/B).
+   */
+  private coverSliceMs(): number {
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('coverslice') : null;
+    const n = q === null ? COVER_SLICE_MS : Number(q);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
+  /**
+   * P7-114: region `id` built (its build hooks run), compiled and uploaded under the loading screen in slices of `budgetMs`
+   * (`RegionManager.preload` and `prewarm`, the plain trip's way), with progress steps between the parts. True when it is
+   * ready to swap in without its warm up; false (a region built for another look, prewarm off) leaves the plain load to it.
+   */
+  private async coverAhead(id: string, variant: RegionVariant, progress: LoadProgress | undefined, budgetMs: number, again = false): Promise<boolean> {
+    if (!progress) return false;
+    const ready = (): boolean => {
+      const b = this.manager.preloadedRegion(id);
+      return b !== null && this.prewarmed.has(b) && this.manager.preloadedAs(id, variant);
+    };
+    if (ready()) return true;
+    const t0 = performance.now();
+    this.tripT0 = t0;
+    this.tripMarks = [];
+    await progress(0.25, 'build');
+    await this.manager.preload(id, this.manager.variantFor(id, variant), { budgetMs, again });
+    this.markTrip(`${id} built (cover)`);
+    // One built ahead for another look (a background build started before a look change) is the plain load's to replace.
+    if (!this.manager.preloadedRegion(id) || !this.manager.preloadedAs(id, variant)) return false;
+    await progress(0.42, 'compile');
+    await this.prewarm(id, variant, { budgetMs, progress });
+    this.markTrip(`${id} prewarmed (cover)`);
+    this.lastCoverAhead = { id, ms: Math.round(performance.now() - t0), ready: ready() };
+    return ready();
+  }
+  /** Debug (P7-114): the last load made ready under the loading screen (`region('loadProfile')` says `coverAhead`). */
+  lastCoverAhead: { id: string; ms: number; ready: boolean } | null = null;
+
+  /**
    * P7-397: region `id` is loaded now with the look `input` asks for (as `load` would resolve it), and no trip is under way,
    * so a cutscene that only needs that place can play in it without a reload (the opening's M01_intro in CH1_intro's den).
    */
@@ -1376,8 +1431,9 @@ export class RegionRuntime {
     return this.manager.isCurrent(id, loadVariant(input, this.lastVariant ?? this.render.variant));
   }
 
-  async load(id: string, input?: Record<string, string>, opts: LoadOptions = {}): Promise<void> {
+  async load(id: string, input?: Record<string, string>, loadOpts: LoadOptions = {}): Promise<void> {
     if (!this.manager.has(id)) throw new Error(`unknown region: ${id}`);
+    let opts = loadOpts;
     this.endBlend = null; // P4-071: an end beat's ease never runs on into another place
     this.endCatchCam(); // P5-054: a catch cam never runs on into the reload
     // P7-226: a staged glance objective belongs to the region it was staged in (its marker goes with that region's root).
@@ -1399,13 +1455,23 @@ export class RegionRuntime {
     await opts.onProgress?.(0.08, 'region');
     const shapes0 = { ...ratShapeStats };
     const tb = performance.now();
-    const built = await this.manager.prepare(id, variant, opts.onProgress);
+    // P7-114: a load under the loading screen builds, compiles and uploads the next region in slices before the swap (as a
+    // plain trip does, `coverAhead`), so the screen keeps repainting; a reload of the region on screen builds in slices.
+    const budget = opts.onProgress && !this.trip && !this.travelling ? this.coverSliceMs() : 0;
+    // The region on screen in another look too (M10 to M11 in the arcade, a mission's den to the hub): its programs are new.
+    const again = id === this.regionId;
+    const coverAhead = budget > 0 && (!again || !this.manager.isCurrent(id, variant)) ? await this.coverAhead(id, variant, opts.onProgress, budget, again) : null;
+    // A region made ready under the cover swaps like a plain trip's (its warm up draw kept short), its grade cut, not faded.
+    if (coverAhead) opts = { ...opts, rewarm: true, cut: true };
+    const built = await this.manager.prepare(id, variant, opts.onProgress, coverAhead ? 0 : budget);
     const buildMs = round1(performance.now() - tb);
     // P7-202: a region built ahead on another preset (a preload before a quality switch) gets this preset's puddles.
     setPuddlePreset(built.root, this.render.quality);
     // P7-098: the build hooks, unless the background build of a connector trip ran them already.
     const th = performance.now();
-    await this.runBuildHooks(id, built, variant, false);
+    // P7-114: under the loading screen the hooks take the budgeted yield too (as in a background build).
+    if (budget > 0) await this.runBuildHooks(id, built, variant, true, budgetStep(budget));
+    else await this.runBuildHooks(id, built, variant, false);
     const hooksMs = round1(performance.now() - th);
     // P7-098: textures decode off the main thread (ImageBitmaps): a region is not drawn before its pixels are there (no
     // surface shows for a few frames without its texture). A background build waited in `prewarm`.
@@ -1556,7 +1622,7 @@ export class RegionRuntime {
     if (id === 'shotengai' && this.render.variant.time === 'day') this.startMorning();
     this.game.bus.emit('region:loaded', { id });
     lap('loadedEvent');
-    this.loadProfile = { region: id, buildMs, hooksMs, texWaitMs, shapeWaitMs, standIns: this.standIns?.labels.join(',') ?? '', ratShapes: ratShapeStats.built - shapes0.built, ratShapeMs: round1(ratShapeStats.ms - shapes0.ms), ...prof };
+    this.loadProfile = { region: id, ...(coverAhead ? { coverAhead: 1 } : {}), buildMs, hooksMs, texWaitMs, shapeWaitMs, standIns: this.standIns?.labels.join(',') ?? '', ratShapes: ratShapeStats.built - shapes0.built, ratShapeMs: round1(ratShapeStats.ms - shapes0.ms), ...prof };
   }
 
   /** P2B-103: the bus scope each built region was handed in `onPhysics`. */
@@ -4641,11 +4707,14 @@ export class RegionRuntime {
    * P2-076: compiles a preloaded region's shader programs (and the rat's, for that region's lights, both plain and
    * see-through) and uploads its textures in the background, so the swap to it has no long frame (`RenderSystem.precompile`).
    */
-  private async prewarm(id: string, variant: RegionVariant, o: { programsOnly?: boolean; carried?: boolean; cut?: boolean } = {}): Promise<void> {
+  private async prewarm(id: string, variant: RegionVariant, o: { programsOnly?: boolean; carried?: boolean; cut?: boolean; budgetMs?: number; progress?: LoadProgress } = {}): Promise<void> {
     const programsOnly = o.programsOnly === true;
     const built = this.manager.preloadedRegion(id);
     if (!built || this.prewarmOff) return;
     const t0 = performance.now();
+    // P7-114: under the loading screen (`budgetMs`) the steps below give a frame back only once that much work ran.
+    const step = o.budgetMs ? budgetStep(o.budgetMs) : nextFrame;
+    const progress = o.progress;
     // P2-164: what the mission adds the moment this region loads (the M02 cook, stand-ins of the lid and scraps), built now
     // so their bodies and programs are not made in the first frame after the hand over. They join the root for the compile
     // and its draw pass (after the wetness, as things added after a load have none), then leave it again.
@@ -4667,20 +4736,20 @@ export class RegionRuntime {
       const tl = performance.now();
       looks.push(buildGuardLook(spec, this.game.bus));
       this.markTrip(`${id} look ${spec.id} ${round1(performance.now() - tl)} ms`);
-      await nextFrame();
+      await step();
     }
     const tw = performance.now();
     const warm = arrival?.warm?.() ?? null;
     if (warm) this.markTrip(`${id} warm ${round1(performance.now() - tw)} ms`);
-    if (looks.length > 0 || warm) await nextFrame();
+    if (looks.length > 0 || warm) await step();
     // P4-050: the run time actors' stand-ins, their shapes from the workers, in a frame of their own.
     const late = this.runtimeActorForecast(id);
     let standIns: ActorStandIns | null = null;
     if (late) {
       await capWait(ActorStandIns.shapesAhead(late), SHAPE_WAIT_MS);
-      await nextFrame();
+      await step();
       standIns = new ActorStandIns(late);
-      await nextFrame();
+      await step();
     }
     if (this.manager.preloadedRegion(id) !== built || this.prewarmOff) {
       looks.forEach((l) => l.dispose());
@@ -4694,7 +4763,7 @@ export class RegionRuntime {
     // P7-098: the next rat's model too (1.2 ms of the swap): the region's player takes it at the load. In a frame of its
     // own: the build's last stage (a merge of all its parts) ends the frame before.
     if (built.colliders.length > 0) {
-      await nextFrame();
+      await step();
       if (this.manager.preloadedRegion(id) !== built) return;
       this.prebuiltRat = { built, model: new RatModel(this.playerVariant(variant.era)) };
       this.markTrip(`${id} next rat built`);
@@ -4724,7 +4793,7 @@ export class RegionRuntime {
     ];
     const v = this.manager.variantFor(id, variant);
     // P7-098: what later features add to the build (`addBuildHook`) goes in before the compile and upload below.
-    await this.runBuildHooks(id, built, v, true);
+    await this.runBuildHooks(id, built, v, true, step);
     // The region's texture files decoded, so the compile below uploads them (not the first frame that draws them).
     await assets.whenLoaded();
     if (this.manager.preloadedRegion(id) !== built || this.prewarmOff) return;
@@ -4736,7 +4805,7 @@ export class RegionRuntime {
       stats = await this.render.precompile(built.root, setupOf(built), v, extras, fade, (scene) => {
         for (const o of parts) built.root.add(o);
         installOccluderDither(scene, []);
-      }, { programsOnly });
+      }, { programsOnly, ...(o.budgetMs ? { budgetMs: o.budgetMs } : {}), ...(progress ? { onPhase: (ph: string) => progress(COVER_PHASES[ph] ?? 0.5, 'compile') } : {}) });
     } finally {
       for (const o of parts) o.removeFromParent();
     }
@@ -4747,7 +4816,8 @@ export class RegionRuntime {
       if (!programsOnly) this.prewarmed.add(built);
       await navJob;
       this.markTrip(`${id} nav`);
-      await new Promise<void>((r) => requestAnimationFrame(() => r()));
+      if (o.budgetMs) await step();
+      else await new Promise<void>((r) => requestAnimationFrame(() => r()));
       if (!this.drawnIndexes.has(built)) this.drawnIndexes.set(built, DrawnOccluders.build(built.root));
       this.markTrip(`${id} drawn index`);
     }
@@ -4785,10 +4855,10 @@ export class RegionRuntime {
     };
   }
 
-  private async runBuildHooks(id: string, built: BuiltRegion, variant: RegionVariant, background: boolean): Promise<void> {
+  private async runBuildHooks(id: string, built: BuiltRegion, variant: RegionVariant, background: boolean, slice: () => Promise<void> = nextFrame): Promise<void> {
     if (this.buildHooks.length === 0 || this.hooked.has(built)) return;
     this.hooked.add(built);
-    for (const h of [...this.buildHooks]) await h({ id, built, variant, background, slice: nextFrame });
+    for (const h of [...this.buildHooks]) await h({ id, built, variant, background, slice });
     this.markTrip(`${id} build hooks`);
   }
   /** Debug (P7-098): the build hook probe's calls (`region('buildHookProbe', {on})`). */

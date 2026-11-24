@@ -122,6 +122,8 @@ export function stageLabel(stage: string): string {
       return 'loading the place';
     case 'build':
       return 'building the place';
+    case 'compile':
+      return 'preparing the scene';
     case 'world':
       return 'setting up the world';
     case 'ready':

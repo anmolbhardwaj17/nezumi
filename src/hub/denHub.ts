@@ -22,11 +22,17 @@ import { createWardrobePage, type WardrobePage } from '../ui/den/wardrobePage';
 import { createWorkshopPage, type WorkshopPage } from '../ui/den/workshopPage';
 import { buildUpgrade, equipGadget, heldParts, ownedGadgets, workshopGadgets, workshopOpen } from '../meta/workshop';
 import type { MenuInput } from '../ui/menu/shell';
-import { castMember, clanFor, ClanMember, TALK_CLUTTER, type ClanId } from './clan';
+import { castMember, clanFor, ClanMember, memberLook, TALK_CLUTTER, type ClanId } from './clan';
+import { ratShapeAhead } from '../actors/rat/ratShapeAhead';
+import { resolveRatParams } from '../actors/rat/params';
 import { buildDenAftermath } from './denAftermath';
 import { markWardrobeSeen, nudgeWanted, untriedWearables, wardrobeGuide, type WardrobeGuide } from './wardrobeNudge';
 import { WORKSHOP_SHOT, briefingFor, chapterBriefing, denClanIds, denGuests, denLook, type DenLook, GUEST_SPOTS, type DenGuest, DEN_CHAPTER_LINES, DEN_EVENT_DELAY, denStoryEvents, denTalkLines, finishedMissions, firstGinkoLine, missionSelectChapters, MISO_COOK_LINE, MISO_SHOP_LINES, misoShopLines, rankOf, chooseTwoShot, type DenSpeaker, faceAwayFrom, menuShots, SHOP_SHOT, WARDROBE_SHOT, type Briefing, type ChapterBriefing, type MenuShotSpec, type ShotPose } from './denHubLogic';
 
+/** P7-114: the longest the hub waits for its bodies' workers (past it `populate` meshes the rest on the main thread). */
+const BODIES_WAIT_MS = 1500;
+/** The next animation frame (a timer where there is none: tests). */
+const nextFrame = (): Promise<void> => new Promise((r) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => r()) : setTimeout(r, 0)));
 /** Where Haru arrives in the den hub (den/layout.ts `DEN_HUB.spawn`). */
 export const HUB_SPAWN = 'hub_spawn';
 
@@ -161,6 +167,8 @@ export class DenHub {
   private active = false;
   private loading = false;
   private clan: ClanMember[] = [];
+  /** P7-114: the clan and the raid's dressing built ahead under the loading screen, a frame each (`prebuild`), for `populate`. */
+  private ready: { clan: ClanMember[]; aftermath: ReturnType<typeof buildDenAftermath> | null } | null = null;
   /** P5-009: Kobu and Denki when a scene due on this visit gives them lines (`denGuests`, `GUEST_SPOTS`). */
   private guests: Array<{ id: DenGuest; member: ClanMember }> = [];
   private removers: Array<() => void> = [];
@@ -315,14 +323,51 @@ export class DenHub {
   async enter(): Promise<void> {
     this.exit();
     this.loading = true;
+    // P7-114: the clan's and the guests' bodies are meshed in workers while the den loads (on the main thread `populate`
+    // was one 1 s task under the loading screen: the bar stood still).
+    const shapes = this.bodiesAhead();
     try {
       await this.host.loadDen(HUB_SPAWN, async () => {
         await this.prepareBriefing();
+        await Promise.race([shapes, new Promise<void>((r) => setTimeout(r, BODIES_WAIT_MS))]);
+        await this.prebuild();
         this.populate();
       });
     } finally {
       this.loading = false;
     }
+  }
+
+  /**
+   * P7-114: the clan members and the raid's dressing `populate` places, built now with a frame between each (together they
+   * were a 0.4 to 0.7 s task under the loading screen, after the den's swap).
+   */
+  private async prebuild(): Promise<void> {
+    const save = this.host.save.get();
+    const look = denLook(save);
+    await nextFrame();
+    const clan: ClanMember[] = [];
+    for (const spec of clanFor(denClanIds(save), look)) {
+      // Each outfit piece in a frame of its own (a haori is 0.3 s under load), then the body that wears it.
+      const pieces: typeof spec.cosmetics = [];
+      for (const [slot, make] of spec.cosmetics) {
+        const piece = make();
+        pieces.push([slot, () => piece]);
+        await nextFrame();
+      }
+      clan.push(new ClanMember({ ...spec, cosmetics: pieces }));
+      await nextFrame();
+    }
+    const aftermath = look.raided ? buildDenAftermath() : null;
+    if (aftermath) await nextFrame();
+    this.ready = { clan, aftermath };
+  }
+
+  /** P7-114: the bodies `populate` will make (the clan, the visit's guests), meshed in workers now. */
+  private bodiesAhead(): Promise<unknown> {
+    const save = this.host.save.get();
+    const looks = [...clanFor(denClanIds(save), denLook(save)).map((c) => c.look), ...denGuests(denStoryEvents(save)).map((id) => memberLook(id))];
+    return Promise.all(looks.map((l) => (l ? ratShapeAhead(resolveRatParams(typeof l === 'string' ? l : { ...l })) : Promise.resolve(false)))).catch(() => undefined);
   }
 
   /** Leaves the hub: the clan, the talk spots, the corner and the card go. Safe to call when not in the hub. */
@@ -551,10 +596,13 @@ export class DenHub {
     // empty) and the raid's damage lies over the den (gas residue, knocked over bowls); Ginko wears his haori after the ending.
     const save = this.host.save.get();
     this.look = denLook(save);
-    this.clan = clanFor(denClanIds(save), this.look).map((spec) => new ClanMember(spec));
+    const ready = this.ready;
+    this.ready = null;
+    this.clan = ready?.clan ?? clanFor(denClanIds(save), this.look).map((spec) => new ClanMember(spec));
     this.aftermath = null;
+    if (!this.look.raided) ready?.aftermath?.dispose();
     if (this.look.raided) {
-      const dressing = buildDenAftermath();
+      const dressing = ready?.aftermath ?? buildDenAftermath();
       this.removers.push(this.host.addObject(dressing.object), skipInReflections(dressing.object), () => dressing.dispose());
       this.aftermath = dressing.describe;
     }

@@ -61,6 +61,7 @@ describe('P4-070 load watchdog', () => {
   it('labels stages in plain words', () => {
     expect(stageLabel('region')).toBe('loading the place');
     expect(stageLabel('build')).toBe('building the place');
+    expect(stageLabel('compile')).toBe('preparing the scene');
     expect(stageLabel('world')).toBe('setting up the world');
     expect(stageLabel('portraits_x')).toBe('portraits x');
   });

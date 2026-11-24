@@ -174,14 +174,20 @@ export class RegionManager {
   /** P7-399: slices run by background builds so far (a progress beat: `RegionRuntime.workBeat`). */
   beats = 0;
 
-  private timedSlice(id: string): () => Promise<void> {
+  /**
+   * The yield a background build takes between its stages: the next frame. P7-114: with `budgetMs` (a build under the
+   * loading screen) it gives the frame back only once that much work ran since the last one, so the screen repaints a few
+   * times a second (no long task) while the build loses few frames to it.
+   */
+  private timedSlice(id: string, budgetMs = 0): () => Promise<void> {
     let resumed = performance.now();
     this.sliceGaps = [];
     const rec = this.buildLog.find((b) => b.id === id && b.built === null) ?? null;
     return async () => {
-      this.beats++;
       const ms = performance.now() - resumed;
-      if (ms > 12) {
+      if (budgetMs > 0 && ms < budgetMs) return;
+      this.beats++;
+      if (ms > Math.max(12, budgetMs * 2)) {
         const at = (new Error().stack ?? '').split('\n').slice(2, 4).map((l) => l.trim().replace(/^at /, '').replace(/\(.*\/(src\/[^)]*)\)/, '$1').replace(/https?:\/\/[^ ]*\/assets\//, '')).join(' < ');
         this.sliceGaps.push({ ms: Math.round(ms), at, id, w: Math.round(resumed) });
         if (this.sliceGaps.length > 40) this.sliceGaps.sort((x, y) => y.ms - x.ms).splice(20);
@@ -195,11 +201,13 @@ export class RegionManager {
     };
   }
 
-  private async build(id: string, variant: RegionVariant, onProgress?: (fraction: number, stage: string) => Promise<void> | void, background = false): Promise<Resident> {
+  private async build(id: string, variant: RegionVariant, onProgress?: (fraction: number, stage: string) => Promise<void> | void, background = false, budgetMs = 0): Promise<Resident> {
     const loader = this.loaders[id];
     if (!loader) throw new Error(`unknown region: ${id}`);
     const v = this.variantFor(id, variant);
-    const log = background ? { id, start: Math.round(performance.now()), imported: null as number | null, built: null as number | null, gaps: [] } : null;
+    // P7-114: a build under the loading screen (`budgetMs`) is sliced like a background one, in bigger slices.
+    const sliced = background || budgetMs > 0;
+    const log = sliced ? { id, start: Math.round(performance.now()), imported: null as number | null, built: null as number | null, gaps: [] } : null;
     if (log) {
       this.buildLog.push(log);
       if (this.buildLog.length > 8) this.buildLog.shift();
@@ -215,7 +223,7 @@ export class RegionManager {
     else if (mod.shapesAhead) await capShapes(mod.shapesAhead(v));
     await onProgress?.(0.25, 'build');
     const ctx = this.ctx();
-    const slice = background ? this.timedSlice(id) : null;
+    const slice = sliced ? this.timedSlice(id, budgetMs) : null;
     // P7-313: a background build starts on a frame of its own (the import's or the workers' task may end a frame late).
     if (slice) await slice();
     const built = await mod.build(slice ? { ...ctx, slice } : ctx, v);
@@ -236,7 +244,7 @@ export class RegionManager {
   }
 
   /** Builds (or takes the preloaded copy of) a region without making it current. Pair with `commit`. `onProgress` hears the build stages. */
-  async prepare(id: string, variant: RegionVariant, onProgress?: (fraction: number, stage: string) => Promise<void> | void): Promise<BuiltRegion> {
+  async prepare(id: string, variant: RegionVariant, onProgress?: (fraction: number, stage: string) => Promise<void> | void, budgetMs = 0): Promise<BuiltRegion> {
     const key = JSON.stringify(this.variantFor(id, variant));
     const pre = this.preloaded.get(id);
     if (pre) {
@@ -251,7 +259,7 @@ export class RegionManager {
       if (r.variantKey === key) return r.built;
       disposeRegion(r.built);
     }
-    return (await this.build(id, variant, onProgress)).built;
+    return (await this.build(id, variant, onProgress, false, budgetMs)).built;
   }
 
   /**
@@ -274,19 +282,29 @@ export class RegionManager {
     return built;
   }
 
-  /** Builds a region in the background so the walk through a link has no hitch. Resolves when it is resident. */
-  async preload(id: string, variant: RegionVariant): Promise<void> {
-    if (this.current?.built.id === id || this.preloaded.has(id)) return;
+  /**
+   * Builds a region in the background so the walk through a link has no hitch. Resolves when it is resident. P7-114:
+   * `budgetMs` (a load under the loading screen) gives a frame back only after that much work, not after every stage.
+   * `again`: the current region in another look (a reload under the loading screen builds its new copy here first).
+   */
+  async preload(id: string, variant: RegionVariant, o: { budgetMs?: number; again?: boolean } = {}): Promise<void> {
+    const onScreen = (): boolean => this.current?.built.id === id && !o.again;
+    if (onScreen() || this.preloaded.has(id)) return;
     let p = this.pending.get(id);
     if (!p) {
-      p = this.build(id, variant, undefined, true);
+      p = this.build(id, variant, undefined, true, o.budgetMs ?? 0);
       this.pending.set(id, p);
     }
     const r = await p;
     if (this.pending.get(id) !== p) return;
     this.pending.delete(id);
-    if (this.current?.built.id === id || this.preloaded.has(id)) disposeRegion(r.built);
+    if (onScreen() || this.preloaded.has(id)) disposeRegion(r.built);
     else this.preloaded.set(id, r);
+  }
+
+  /** P7-114: whether the region built in the background for `id` has the look `variant` resolves to (a load would keep it). */
+  preloadedAs(id: string, variant: RegionVariant): boolean {
+    return this.preloaded.get(id)?.variantKey === JSON.stringify(this.variantFor(id, variant));
   }
 
   /** A region built in the background and not current yet (P2-076: its shaders are compiled before the swap), or null. */

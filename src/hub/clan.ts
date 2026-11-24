@@ -55,6 +55,11 @@ export function clanFor(ids: readonly ClanId[], look: { ginkoHaori: boolean }): 
  * P4-074: a body for a mission's cast rat (`MissionDef.cast`): the den clan's look for Ginko, Miso and Tetsu, any other rat
  * variant (Kobu, Denki) with its own outfit. Null for a name that is no rat variant.
  */
+/** P7-114: the look `castMember(who)` draws (its body can be meshed in a worker ahead), or null. */
+export function memberLook(who: string): ClanSpec['look'] | null {
+  return CLAN.find((c) => c.id === who)?.look ?? castLook(who);
+}
+
 export function castMember(who: string): ClanMember | null {
   const base = CLAN.find((c) => c.id === who);
   if (base) return new ClanMember({ ...base, pos: [...base.pos] });

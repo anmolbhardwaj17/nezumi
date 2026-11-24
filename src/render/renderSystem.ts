@@ -703,7 +703,7 @@ export class RenderSystem {
   /** P7-399: slices run by `precompile` so far (a progress beat: `RegionRuntime.workBeat`). */
   precompileBeats = 0;
 
-  async precompile(root: THREE.Object3D, setup: SceneLookSetup, variant: RegionVariant, extras: ReadonlyArray<THREE.Object3D> = [], variants: ReadonlyArray<() => () => void> = [], prepare?: (scene: THREE.Scene) => void, opts: { programsOnly?: boolean } = {}): Promise<{ programs: number; waited: number; textures: number; meshes: number; frames: number; gpuMs: number; gpuFrames: number; longest: { ms: number; phase: string; draws: number; bytes: number; made: number; slow: number; slowName: string }; bigBuffer: { bytes: number; name: string }; overSlices: string[]; slowDraws: string[]; slowUpload: { ms: number; name: string; size: string; mips: boolean } | null; slowDraw: { ms: number; name: string; phase: string }; slowFirstUse: { ms: number; n: number }; paced: { frames: number; most: number } }> {
+  async precompile(root: THREE.Object3D, setup: SceneLookSetup, variant: RegionVariant, extras: ReadonlyArray<THREE.Object3D> = [], variants: ReadonlyArray<() => () => void> = [], prepare?: (scene: THREE.Scene) => void, opts: { programsOnly?: boolean; budgetMs?: number; onPhase?: (phase: string) => Promise<void> | void } = {}): Promise<{ programs: number; waited: number; textures: number; meshes: number; frames: number; gpuMs: number; gpuFrames: number; longest: { ms: number; phase: string; draws: number; bytes: number; made: number; slow: number; slowName: string }; bigBuffer: { bytes: number; name: string }; overSlices: string[]; slowDraws: string[]; slowUpload: { ms: number; name: string; size: string; mips: boolean } | null; slowDraw: { ms: number; name: string; phase: string }; slowFirstUse: { ms: number; n: number }; paced: { frames: number; most: number } }> {
     const r = this.renderer;
     this.precompileState = { phase: 'setup' };
     // P7-098: the longest stretch of work between two frames (it is a frame the player feels), and the phase it was in.
@@ -719,14 +719,18 @@ export class RenderSystem {
     // the background work never queues up ahead of the GPU: a sync call (a program's first use) or the game's own frame
     // would wait behind that backlog (166 to 250 ms frames on the trip to the den with other pages on the same GPU).
     const pacer = new GpuPacer(r.getContext(), 3);
-    const frame = async (): Promise<void> => {
+    // P7-114: under the loading screen (`budgetMs`) a slice runs on until that much work is done, then gives one frame
+    // back (the screen repaints, no long task); `force` yields anyway (a wait on the driver or the GPU needs real frames).
+    const budget = opts.budgetMs ?? 0;
+    const frame = async (force = false): Promise<void> => {
+      if (budget > 0 && !force && performance.now() - sliceAt < budget) return;
       this.precompileBeats++;
       const ms = performance.now() - sliceAt;
       if (ms > longest.ms) {
         const made = progCount() - slice.programs;
         Object.assign(longest, { ms: Math.round(ms * 10) / 10, phase: String(this.precompileState?.['phase'] ?? '?'), draws: slice.draws, bytes: slice.bytes, made, slow: Math.round(slice.slow * 10) / 10, slowName: slice.slowName });
       }
-      if (ms > 50 && overSlices.length < 8) overSlices.push(`${String(this.precompileState?.['phase'] ?? '?')} ${Math.round(ms)} ms (${slice.draws} draws, ${Math.round(slice.bytes / 1024)} KB, slowest ${Math.round(slice.slow)} ms ${slice.slowName})`);
+      if (ms > Math.max(50, budget * 1.5) && overSlices.length < 8) overSlices.push(`${String(this.precompileState?.['phase'] ?? '?')} ${Math.round(ms)} ms (${slice.draws} draws, ${Math.round(slice.bytes / 1024)} KB, slowest ${Math.round(slice.slow)} ms ${slice.slowName})`);
       Object.assign(slice, { draws: 0, bytes: 0, programs: progCount(), slow: 0, slowName: '' });
       frames++;
       pacer.mark();
@@ -826,6 +830,13 @@ export class RenderSystem {
       }
     };
     await compileSome(reps);
+    // P7-114: a load under the loading screen moves its bar on between the phases (`onPhase`, after a slice ends).
+    const phaseDone = async (phase: string): Promise<void> => {
+      if (!opts.onPhase || !stillOurs()) return;
+      await opts.onPhase(phase);
+      sliceAt = performance.now();
+    };
+    await phaseDone('compiled');
     const extraReps: THREE.Object3D[] = [];
     seen.clear();
     for (const o of extras) {
@@ -966,6 +977,7 @@ export class RenderSystem {
       restore();
       throw e;
     }
+    await phaseDone('depth');
     this.precompileState = { phase: 'programs', programs: programs.size, textures: textures.size, parallel };
     for (let i = 0; i < (parallel ? 600 : 0) && stillOurs(); i++) {
       let left = 0;
@@ -974,7 +986,7 @@ export class RenderSystem {
       this.precompileState = { phase: 'programs', programs: programs.size, notReady: left, waited, textures: textures.size, parallel };
       if (left === 0) break;
       waited++;
-      await frame();
+      await frame(true);
     }
     // P2B-103: each program's first use (three reads its link status, info logs, uniforms and attributes: sync calls that
     // wait for the GPU process) here, a few a frame, each slice after the GPU is through the last one. In the geometry pass
@@ -994,6 +1006,7 @@ export class RenderSystem {
       this.precompileState = { phase: 'first use', done: k, of: firstUse.length };
       await frame();
     }
+    await phaseDone('programs');
     this.precompileState = { phase: 'textures', programs: programs.size, waited, textures: textures.size };
     let slowUpload: { ms: number; name: string; size: string; mips: boolean } | null = null;
     for (const t of uploads ? textures : []) {
@@ -1015,6 +1028,7 @@ export class RenderSystem {
       uploaded++;
       await frame();
     }
+    await phaseDone('textures');
     // Geometry: every drawable drawn once, a few per frame, with the shadow pass on (the rig's shadow map is allocated and
     // each caster gets its depth draw state), so buffers upload and draw states exist before the swap frame.
     try {
@@ -1093,7 +1107,7 @@ export class RenderSystem {
     // P2-164: ready only once the GPU has worked through all of the above (uploads, links, the draws). Under a busy GPU the
     // backlog was still running at the swap, and the first frame of the new region waited behind it on the black.
     this.precompileState = { phase: 'gpu', programs: programs.size, waited, textures: uploaded, meshes, frames };
-    const gpu = stillOurs() ? await waitGpuIdle(r.getContext(), frame, 120, stillOurs) : { frames: 0, ms: 0, signalled: false };
+    const gpu = stillOurs() ? await waitGpuIdle(r.getContext(), () => frame(true), 120, stillOurs) : { frames: 0, ms: 0, signalled: false };
     pacer.drop();
     const paced = { frames: pacer.waited, most: pacer.most };
     this.precompileState = { phase: 'done', programs: programs.size, waited, textures: uploaded, meshes, frames, gpuMs: gpu.ms, gpuFrames: gpu.frames, gpuIdle: gpu.signalled, longest, bigBuffer, overSlices, slowDraws, slowUpload, slowDraw, slowFirstUse, paced };

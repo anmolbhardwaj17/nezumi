@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-24T05:44:42.856Z",
+  "updated": "2026-11-24T05:44:54.670Z",
   "phases": [
     {
       "id": "P0",
@@ -12462,15 +12462,16 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P4-097 verifier: chapter2 transition shows a 150 ms black frame at about 16050 ms in 4 of 5 runs (under limit); flakecheck last.json drops scenario notes, keep them.",
         "P4-100 verifier: add a unit test for the sim-clock cost arc and a fight shot mid-fade.",
         "P5-039: entering the connector takes 4 to 15 mission seconds at the pipe mouth (preload plus prewarm) on a loaded machine; perf look for players."
       ],
       "created": "2026-10-29T05:24:10.448Z",
-      "order": 260
+      "order": 260,
+      "started": "2026-11-24T05:44:54.669Z"
     },
     {
       "id": "P4-099",
