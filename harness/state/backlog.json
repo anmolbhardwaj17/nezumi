@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-24T08:09:19.127Z",
+  "updated": "2026-11-24T09:17:30.134Z",
   "phases": [
     {
       "id": "P0",
@@ -11349,12 +11349,16 @@
       "agent": "builder",
       "priority": 4,
       "kind": "perf",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-23T10:30:37.200Z",
       "order": 270,
-      "started": "2026-11-24T08:09:07.946Z"
+      "started": "2026-11-24T08:09:07.946Z",
+      "done": "2026-11-24T09:17:30.117Z",
+      "summary": "Checkpoint retry builds the region fresh during the fade (retryAhead; ?retryahead=0 off). Reload under black M09 637 to 141 ms, M20 428 to 178, M23 545 to 117 (builder, load 7 to 9); verifier M23 catch to control 1276 to 960 ms. 5 retries: state digest and leak counts equal retry 1. Fade has a few 40 to 73 ms frames but the 0.45 s black freeze is gone (verifier: players prefer it). M09, M20, M23 ok. Blue wall bug filed P7-409.",
+      "verified": "Verifier PASS snapshot fc0e07bf",
+      "commit": "fc0e07bf"
     },
     {
       "id": "P4-053",
@@ -24652,6 +24656,43 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-24T08:08:59.099Z"
+    },
+    {
+      "id": "P7-409",
+      "phase": "P7",
+      "title": "M23 cp_chase: flat untextured blue wall with a beige rectangle behind the torii",
+      "desc": "Seen by P7-108 builder and verifier at the M23 cp_chase checkpoint start, with or without retryahead (pre-existing). Sheet: verifier scratchpad sheet_state.png bottom row. Find the mesh (missing texture, debug material, backdrop card or sky gap) and fix it.",
+      "accept": [
+        "M23 cp_chase view reads right by eye, no flat blue wall",
+        "M23 ok",
+        "quick green"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T09:17:30.023Z"
+    },
+    {
+      "id": "P7-410",
+      "phase": "P7",
+      "title": "Polish: smoother caught fade with retryAhead; retry record ahead flag",
+      "desc": "From P7-108 verifier: the caught fade has 5 to 6 frames at 40 to 73 ms (M23, load 7; up to 111 ms in M09 at load 15) while visible. Cut ahead-build slices from 50 to about 16 ms in the visible half. The retry record's ahead field prints true with ?retryahead=0.",
+      "accept": [
+        "no frame over 33 ms in the visible fade at load under 8",
+        "ahead flag false when off"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T09:17:30.069Z"
     }
   ]
 }
