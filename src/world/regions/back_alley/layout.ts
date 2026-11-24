@@ -335,6 +335,12 @@ const lineMid = laundryAt(0.5);
 export const BACK_ALLEY_ANCHORS: Record<string, Anchor> = {
   /** On the arcade's back landing, facing east down the alley (link shotengai.alley_mouth). */
   arcade_back: A(0.62, WEST_LANDING.top, 0.05, HALF_PI, 0.25),
+  /**
+   * P7-204: on the same landing near its east edge and north of the door, facing east: M20's cp_alley (a retry or a skip
+   * lands here). On arcade_back the arcade's back door, ajar into the alley, stands right behind the rat, so the camera sat
+   * behind the door leaf with Haru in the dither.
+   */
+  arcade_step: A(1.0, WEST_LANDING.top, -0.45, HALF_PI, 0.25),
   /** On the floor in front of the AC stack, facing it. */
   ac_units: A(2.0, 0, -0.55, Math.PI, 0.3),
   trash_bags: A(9.9, 0, -0.6, Math.PI, 0.25),

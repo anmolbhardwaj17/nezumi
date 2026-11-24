@@ -90,8 +90,10 @@ export function createResultsScreen(parent: HTMLElement, opts: ResultsOptions): 
     }
     const value = el('span', '', s.value);
     dd.append(value);
-    r.append(dt, dd);
-    if (s.best) r.append(el('em', 'results-best', 'New best'));
+    // P7-204: a space between the term and the value (and the New best tag), so the row reads as words in the DOM text
+    // ("Skipped 1 part Grade up to B", never "partGrade"); a white space text node in the flex row is not drawn.
+    r.append(dt, ' ', dd);
+    if (s.best) r.append(' ', el('em', 'results-best', 'New best'));
     return { row: r, value };
   };
 

@@ -930,6 +930,26 @@ describe('P7-171: skip a part after three fails in a row at one checkpoint', () 
     expect(save.get().missions['TEST']?.bestGrade).toBe('B');
   });
 
+  it('P7-204: the runtime retry carries the streak and the offer; a script raising its own retry on a restart is tagged script', async () => {
+    // Like M20: the remade (not fresh) script says its "Not this time" line through a `retry` event of its own.
+    const def: MissionDef = { ...TEST_MISSION, script: (h) => (h.fresh ? undefined : h.emit('retry'), { step: () => undefined, dispose: () => undefined }) };
+    const { host, mr } = rig(def);
+    const f = flow(host);
+    const ev: Array<{ type: string; data?: Record<string, unknown> }> = [];
+    host.bus.on('mission:event', (e) => ev.push(e as { type: string; data?: Record<string, unknown> }));
+    await mr.start('TEST', { checkpoint: 1 });
+    for (let i = 1; i <= 3; i++) {
+      mr.fail('debug');
+      if (i < 3) await f.reload('retry');
+    }
+    const retries = ev.filter((e) => e.type === 'retry');
+    const runtime = retries.filter((e) => e.data?.['script'] !== true);
+    const script = retries.filter((e) => e.data?.['script'] === true);
+    expect(runtime.map((e) => [e.data?.['streak'], e.data?.['skipOffered']])).toEqual([[1, false], [2, false], [3, true]]);
+    expect(script.length).toBeGreaterThanOrEqual(2); // one per restart (the start at a checkpoint is not fresh either)
+    expect(script.every((e) => e.data?.['streak'] === undefined && e.data?.['source'] === 'mission')).toBe(true);
+  });
+
   it('never offers it before three fails, after a new checkpoint, at a last part with nothing to skip, or with the setting off', async () => {
     const { host, mr } = rig();
     const f = flow(host);

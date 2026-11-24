@@ -3220,3 +3220,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-24 22:03 [P7-203] start (attempt 1): Polish: hook guide framing and HUD font
 - 2026-11-24 23:27 [P7-203] done: Hook aim camera (arm 1.2, lens 70, tilt up only while an overhead hook is aimed): LED aim shot now shows hook, ring and HOOK pill instead of the wall. Upright billboard halo reads at 3 angles. Hint text in Noto Sans JP 500: Hide no longer reads Hlde. Roof hooks get land and a 34 deg release arc, Space Let go pill shows. Stick steers the swing plane. Verifier: M18 and M02 ok, 0 detections, 8 scenarios ok, 5953 tests. (verified: Verifier PASS snapshot 42cf87f4)
 - 2026-11-24 23:27 [P7-421] added: Polish: hook halo faint at far range; HOOK pill covers halo top from 2 m to the side; roof swing peaks near 52 deg pumped; add a phone Wait/Hide hint crop to hud_line_phone
+- 2026-11-24 23:27 [P7-204] start (attempt 1): Polish: skip offer follow-ups

@@ -1391,7 +1391,9 @@ export class MissionRuntime {
       goalGap: () => this.goalGap(run),
       elapsed: () => run.elapsed,
       timerLeft: (id) => run.graph.timerLeft(id),
-      emit: (type, data = {}) => this.emit(type, data),
+      // P7-204: a script's own events carry `script: true`. Many scripts raise a `retry` of their own on a restart (the
+      // "Not this time" line): it must never read as the runtime's fail (`streak`, `skipOffered`) or count as a second catch.
+      emit: (type, data = {}) => this.emit(type, { ...data, script: true }),
       region: () => host.regionId(),
       done: () => run.graph.done(),
       complete: (id) => void run.graph.forceComplete(id),

@@ -52,7 +52,8 @@ export class StepHintDirector {
         this.state = { up: false, why: null, faded: null };
         this.history.length = 0;
         this.tips.length = 0;
-      } else if (e.type === 'retry') {
+      } else if (e.type === 'retry' && (e.data as { script?: boolean } | undefined)?.script !== true) {
+        // P7-204: only the runtime's fail; a script's own restart `retry` (its "Not this time" line) is no second catch.
         const id = deps.facts().objective?.id;
         if (id) this.rule.noteCatch(id);
       }

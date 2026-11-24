@@ -45,6 +45,8 @@ const key = async (code) => {
   await new Promise((r) => setTimeout(r, 80));
 };
 const events = (type, since) => D.events().filter((e) => e.type === 'mission:event' && e.data && e.data.type === type && e.t >= since).map((e) => e.data.data || e.data);
+// P7-204: the runtime's own events (a mission script raises a `retry` of its own on a restart, tagged `script`).
+const runtimeEvents = (type, since) => events(type, since).filter((d) => d.script !== true);
 const near = (name, r = 0.6) => {
   const a = D.region('anchorPos', { name });
   const p = D.state().player && D.state().player.pos;
@@ -69,9 +71,10 @@ async function failOnce(reason, expectOffer) {
     return !!c || (ui().retry.phase === 'idle' && M().status === 'running' && S.clock().t > t0 + 0.2);
   }, 6, 20000);
   await until('the flow done', () => ui().retry.phase === 'idle' && M().status === 'running', 6, 20000);
-  const r = events('retry', t0).at(-1);
+  const r = runtimeEvents('retry', t0).at(-1);
   note(`fail ${reason}: streak ${r && r.streak} offered ${r && r.skipOffered} card ${JSON.stringify(card && { offer: card.offer, back: card.back })}`);
   if (!r) throw new Error(`no retry event after the fail`);
+  if (typeof r.streak !== 'number' || r.streak < 1 || typeof r.skipOffered !== 'boolean') throw new Error(`the retry event does not carry the streak and the offer (${JSON.stringify(r)})`);
   if (r.skipOffered || (card && card.offer)) throw new Error(`the skip was offered on fail ${r.streak} (${JSON.stringify(card)})`);
   return card;
 }
@@ -156,6 +159,13 @@ try {
     const saved = D.mission('save').missions.M02;
     note(`results: grade ${r.grade}, skipped ${r.skipped}, detections ${r.detections}, optional ${JSON.stringify(r.optional)}, row "${row && row.textContent}", save ${JSON.stringify(saved && { completed: saved.completed, bestGrade: saved.bestGrade })}`);
     if (r.skipped !== 1 || !row || !/Skipped 1 part/.test(row.textContent)) return fail('the results do not say Skipped 1 part');
+    // P7-204: the term and the value read as separate words in the DOM text, and sit apart on screen.
+    const rowText = row.textContent.replace(/\s+/g, ' ').trim();
+    const dt = row.querySelector('dt').getBoundingClientRect();
+    const dd = row.querySelector('dd').getBoundingClientRect();
+    note(`skipped row text "${rowText}", term ${Math.round(dt.left)}..${Math.round(dt.right)}, value ${Math.round(dd.left)}..${Math.round(dd.right)}`);
+    if (!/^Skipped 1 part Grade up to B$/.test(rowText)) return fail(`the skipped row reads "${rowText}"`);
+    if (dd.left - dt.right < 12) return fail(`the skipped row's term and value run together on screen (${Math.round(dd.left - dt.right)} px apart)`);
     if (r.grade === 'S' || r.grade === 'A') return fail(`the grade ${r.grade} is not capped`);
     if (r.detections <= 2 && r.grade !== 'B') return fail(`with ${r.detections} detections the grade should be B, is ${r.grade}`);
     if (!saved || saved.completed !== true || saved.bestGrade !== r.grade) return fail(`the save does not hold the capped grade (${JSON.stringify(saved)})`);
@@ -179,9 +189,17 @@ try {
     await until('the back alley', () => D.state().region === 'back_alley' && D.state().player && D.state().player.grounded, 10, 40000);
     await S.waitSim(1);
     const st = M();
-    const at = near('arcade_back');
-    note(`after the skip: region ${D.state().region}, checkpoint ${st.checkpoint}, objective ${st.objective && st.objective.id}, at arcade_back ${JSON.stringify(at)}`);
+    const at = near('arcade_step'); // P7-204: M20's cp_alley lands clear of the arcade's back door (was arcade_back)
+    note(`after the skip: region ${D.state().region}, checkpoint ${st.checkpoint}, objective ${st.objective && st.objective.id}, at arcade_step ${JSON.stringify(at)}`);
     if (st.checkpoint !== 'cp_alley' || !st.objective || st.objective.id !== 'm20_alley' || !at.ok) return fail('the skip did not start the alley chase at cp_alley');
+    // P7-204: the landing's camera frames Haru clearly (on arcade_back the arcade's back door, ajar, stood between the lens and
+    // him): no dither on him, nothing drawn on the line, the arm not cut short and no lift, the wall not filling the frame.
+    const ci = D.region('cameraInfo');
+    note(`landing camera: aim ${JSON.stringify(ci.respawnAim)}, length ${ci.length && ci.length.toFixed(2)}, lift ${ci.lift}, dither ${ci.ditherOn} (${ci.dither}), drawn ${JSON.stringify(ci.drawn && ci.drawn.blocked)}, shares ${JSON.stringify(ci.shares)}`);
+    if (ci.lift > 0.05) return fail(`the landing's camera is lifted (${ci.lift})`);
+    if (ci.ditherOn || (ci.drawn && ci.drawn.blocked)) return fail(`Haru is in the dither at the landing (dither ${ci.dither}, drawn ${JSON.stringify(ci.drawn)})`);
+    if (ci.length < 0.4) return fail(`the landing's camera hugs Haru (arm ${ci.length})`);
+    if (ci.shares && ci.shares.area > 0.6) return fail(`a wall fills the landing's frame (area share ${ci.shares.area})`);
     await clearShot('skip_offer_m20_alley');
     return { ok: true, log };
   }

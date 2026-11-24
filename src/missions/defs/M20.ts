@@ -64,7 +64,7 @@ export const M20_MISSION: MissionDef = {
     // In the corridor after the grab, the thief ahead by the staff door.
     { id: 'cp_chase', region: 'pachinko', anchor: 'm20_chase', done: [M20.ambush], face: 'staff_door' },
     // On the arcade's back landing, the thief ahead in the flooded alley.
-    { id: 'cp_alley', region: 'back_alley', anchor: 'arcade_back', done: [M20.chase], face: 'drain_entrance' },
+    { id: 'cp_alley', region: 'back_alley', anchor: 'arcade_step', done: [M20.chase], face: 'drain_entrance' },
   ],
   // P2-172: the places the script judges itself (the trigger audit, harness/bin/triggers.mjs).
   spots: [
