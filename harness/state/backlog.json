@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-24T05:44:54.670Z",
+  "updated": "2026-11-24T08:08:59.182Z",
   "phases": [
     {
       "id": "P0",
@@ -12462,7 +12462,7 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P4-097 verifier: chapter2 transition shows a 150 ms black frame at about 16050 ms in 4 of 5 runs (under limit); flakecheck last.json drops scenario notes, keep them.",
@@ -12471,7 +12471,11 @@
       ],
       "created": "2026-10-29T05:24:10.448Z",
       "order": 260,
-      "started": "2026-11-24T05:44:54.669Z"
+      "started": "2026-11-24T05:44:54.669Z",
+      "done": "2026-11-24T08:08:59.158Z",
+      "summary": "Region swap now built, hooked and compiled ahead under the loading screen in 50 ms slices (coverAhead; ?coverslice=0 for A/B); den hub clan in workers and per-frame steps. Longest load task: M22 rooftops 1078 to 133 ms, M31 storm_drains 1161 to 197, M11 1067 to 96, den hub 1032 to 123, chapter2 1297 to 135 (verifier 129). Loads shorter (M10 to M11 1416 to 838 ms). Bar moves steadily, no black or frozen frame; clan dressed right. M22, M11, den_hub_flow, den_hub_ch5, transitions ok. M01 den dip 316 ms noted on P7-406; M30 beat freeze filed P7-408.",
+      "verified": "Verifier PASS snapshot 5310b16e",
+      "commit": "5310b16e"
     },
     {
       "id": "P4-099",
@@ -24605,8 +24609,47 @@
       "kind": "perf",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P7-114 verifier: the M01 end dip to den (no loading screen, same-look den reload) still has one 316 ms task (list 316,120,86,55,52): den build() is not sliced inside. First load a new player sees; cover it here."
+      ],
       "created": "2026-11-24T04:51:23.391Z"
+    },
+    {
+      "id": "P7-407",
+      "phase": "P7",
+      "title": "M30 end beat picture freeze 353 to 895 ms at about 17.8 s (tx_chapter_m30, limit 500)",
+      "desc": "Seen in P7-114 builder quick (895 ms, failed once) and verifier (371 ms, page stall 455 ms); history at base be5e8ace shows 353 and 410 ms. In the M30 end beat before the card and loading, not a load task. Close to the 500 ms limit, so it can fail at random. Profile the beat at 17.8 s and spread or prewarm the work.",
+      "accept": [
+        "tx_chapter_m30 freeze under 200 ms in 3 runs, load quoted",
+        "transitions ok",
+        "quick green"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T08:08:58.980Z"
+    },
+    {
+      "id": "P7-408",
+      "phase": "P7",
+      "title": "Polish: loading bar to 100% before reveal; 150 ms black at M10 and M20 end beat start; dim ch5 haori briefing shot",
+      "desc": "From P7-114 verifier: bar sits about 70% at reveal start then jumps to full; 150 ms black frame at the start of the M10 and M20 end beats (under limit); den_hub_ch5_ginko_haori.png dim with Ginko tiny (close-up fine).",
+      "accept": [
+        "bar reaches 100% before the reveal",
+        "no black frame at end beat start"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T08:08:59.099Z"
     }
   ]
 }
