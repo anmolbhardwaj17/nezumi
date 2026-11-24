@@ -1,4 +1,5 @@
 /// <reference types="vitest" />
+import fs from 'node:fs';
 import os from 'node:os';
 import { defineConfig } from 'vite';
 import { configDefaults } from 'vitest/config';
@@ -23,6 +24,8 @@ export default defineConfig(({ mode }) => {
     plugins: [webHeadPlugin(), shipPlugin({ ship })],
     define: {
       __BUILD_ID__: JSON.stringify(new Date().toISOString().slice(0, 19)),
+      // P7-194: the version string in the title's corner comes from package.json.
+      __APP_VERSION__: JSON.stringify(String((JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version?: string }).version ?? '0.0.0')),
       __SHIP__: JSON.stringify(ship),
     },
     build: { outDir: ship ? 'dist-ship' : 'dist', chunkSizeWarningLimit: 2000 },

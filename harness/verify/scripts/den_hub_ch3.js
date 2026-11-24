@@ -3,8 +3,8 @@
 // - With M20 done the first hub visit plays the Chapter 3 intro once (den:event ch3_intro, Ginko's CH3_010 "The capsule
 //   is gone") (shot den_hub_ch3_ginko); her card names M22 A Crow Wants Shiny Things with her card text and her line;
 //   not built, Start is "Coming soon" and a press starts nothing (shot den_hub_ch3_m22).
-// - The Chapter 3 start card (debug ui('chapterCard'), the one M22's first start shows): Chapter 3, 白猫, The White Cat
-//   (shot den_hub_ch3_card).
+// - The Chapter 3 start, M22's loading screen (debug loadingDemo; P7-175 merged the start card into it, P7-205): Chapter 3,
+//   白猫, The White Cat over A Crow Wants Shiny Things (shot den_hub_ch3_load).
 // - With M22, M23 and M24 done (and the held back M21 and M25), the next visit plays den_after_M24 (CH3_100), her card
 //   names M26 Steam (shot den_hub_ch3_m26), Obaa Miso's pantry page sells the Chapter 3 goods: inari skin, dashi drop,
 //   ginger sliver and soy drop (shot den_hub_ch3_shop).
@@ -131,22 +131,18 @@ try {
   if (p22) return fail(p22);
   await closeCard();
 
-  // ---- The Chapter 3 start card (shown the first time M22 starts; staged here since M22 is not built yet).
-  D.ui('chapterCard', { chapter: 3, kind: 'start' });
-  await S.until('the card up', () => ui().chapterCard.visible && ui().chapterCard.phase === 'hold', 3, { paused: true, wallMs: 8000 });
-  await S.until('the key art to load', () => [...document.querySelectorAll('#chapter-card img')].every((i) => i.complete && i.naturalWidth > 0), 2, { paused: true, wallMs: 10000 });
-  const cc = ui().chapterCard;
-  note(`chapter card: ${cc.kicker} | ${cc.ja} | ${cc.en} | art ${cc.art}`);
-  if (!/Chapter 3/.test(cc.kicker || '') || cc.en !== 'The White Cat' || cc.ja !== '白猫') return fail(`chapter card ${JSON.stringify(cc)}`);
-  D.ui('chapterCardHold', { on: true });
-  try {
-    await S.uiIdle('the card to settle');
-    await window.__shot('den_hub_ch3_card');
-  } finally {
-    D.ui('chapterCardHold', { on: false });
-  }
-  document.getElementById('chapter-card').click();
-  await S.until('the card to go', () => !ui().chapterCard.visible, 4, { paused: true, wallMs: 8000 });
+  // ---- P7-205: the Chapter 3 start is M22's loading screen (P7-175 merged the start card into it: the chapter's number and
+  // name over the mission title, no card of its own). Staged with debug loadingDemo (M22's card, as its first start shows it).
+  D.ui('loadingDemo', { mission: 'M22', title: 'A Crow Wants Shiny Things', progress: 0.5 });
+  const loadArt = () => [...document.querySelectorAll('#loading-screen .ink-art-slot img')];
+  await S.until('the loading screen and its key art', () => ui().loading.visible && loadArt().length > 0 && loadArt().every((i) => i.complete && i.naturalWidth > 0), 3, { paused: true, wallMs: 10000 });
+  const lc = ui().loading;
+  note(`chapter start (loading screen): ${lc.kicker} | ${lc.title} | art ${lc.image}`);
+  if (lc.chapter !== 3 || lc.chapterName !== 'The White Cat' || !(lc.kicker || '').includes('白猫') || lc.title !== 'A Crow Wants Shiny Things') return fail(`chapter start loading screen ${JSON.stringify(lc)}`);
+  await S.uiIdle('the screen to settle');
+  await window.__shot('den_hub_ch3_load');
+  D.ui('loadingDemo', { hide: true });
+  await S.until('the loading screen to go', () => !ui().loading.visible, 4, { paused: true, wallMs: 8000 });
 
   // ---- M22, M23 and M24 done (and the held back M21 and M25): den_after_M24, the M26 card, the Chapter 3 pantry.
   D.ui('den', { save: { completed: ['M21', 'M22', 'M23', 'M24', 'M25'] } });

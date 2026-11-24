@@ -1967,7 +1967,8 @@ async function boot(): Promise<void> {
   await loadUiFonts();
 
   title = createTitleScreen(uiRoot, {
-    version: __BUILD_ID__,
+    version: __APP_VERSION__,
+    build: __BUILD_ID__,
     input,
     settings: { settings, input, capture: shellCapture(() => title?.shell ?? null), fullscreen },
     touch: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches,

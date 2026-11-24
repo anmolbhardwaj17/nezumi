@@ -4,8 +4,8 @@
 //   Ginko's CH4_010 "The Dobu-kai hold the drains") (shot den_hub_ch4_ginko); her card names M31 Into the Drowned Quarter
 //   with her CH4.json card text and her M31 line; not built, Start is "Coming soon" and a press starts nothing (shot
 //   den_hub_ch4_m31).
-// - The Chapter 4 start card (debug ui('chapterCard'), the one M31's first start shows): Chapter 4, 水没区, Drowned Quarter
-//   (shot den_hub_ch4_card).
+// - The Chapter 4 start, M31's loading screen (debug loadingDemo; P7-175 merged the start card into it, P7-205): Chapter 4,
+//   水没区, Drowned Quarter over Into the Drowned Quarter (shot den_hub_ch4_load).
 // - With M31 (and the held back M32) done: Ginko's drains line, then Kobu's question in person (Kobu stands in the den;
 //   shot den_hub_ch4_kobu); the M33 card; Obaa Miso's shop opens with her eel skewer line and the pantry page sells tare
 //   drop, charcoal bit, fish bone and soy drop (shot den_hub_ch4_shop); Tetsu's Talk is his Chapter 4 line.
@@ -169,22 +169,18 @@ try {
   if (p31) return fail(p31);
   await closeCard();
 
-  // ---- The Chapter 4 start card (shown the first time M31 starts; staged here since M31 is not built yet).
-  D.ui('chapterCard', { chapter: 4, kind: 'start' });
-  await S.until('the card up', () => ui().chapterCard.visible && ui().chapterCard.phase === 'hold', 3, { paused: true, wallMs: 8000 });
-  await S.until('the key art to load', () => [...document.querySelectorAll('#chapter-card img')].every((i) => i.complete && i.naturalWidth > 0), 2, { paused: true, wallMs: 10000 });
-  const cc = ui().chapterCard;
-  note(`chapter card: ${cc.kicker} | ${cc.ja} | ${cc.en} | art ${cc.art}`);
-  if (!/Chapter 4/.test(cc.kicker || '') || cc.en !== 'Drowned Quarter' || cc.ja !== '水没区') return fail(`chapter card ${JSON.stringify(cc)}`);
-  D.ui('chapterCardHold', { on: true });
-  try {
-    await S.uiIdle('the card to settle');
-    await window.__shot('den_hub_ch4_card');
-  } finally {
-    D.ui('chapterCardHold', { on: false });
-  }
-  document.getElementById('chapter-card').click();
-  await S.until('the card to go', () => !ui().chapterCard.visible, 4, { paused: true, wallMs: 8000 });
+  // ---- P7-205: the Chapter 4 start is M31's loading screen (P7-175 merged the start card into it: the chapter's number and
+  // name over the mission title, no card of its own). Staged with debug loadingDemo (M31's card, as its first start shows it).
+  D.ui('loadingDemo', { mission: 'M31', title: 'Into the Drowned Quarter', progress: 0.5 });
+  const loadArt = () => [...document.querySelectorAll('#loading-screen .ink-art-slot img')];
+  await S.until('the loading screen and its key art', () => ui().loading.visible && loadArt().length > 0 && loadArt().every((i) => i.complete && i.naturalWidth > 0), 3, { paused: true, wallMs: 10000 });
+  const lc = ui().loading;
+  note(`chapter start (loading screen): ${lc.kicker} | ${lc.title} | art ${lc.image}`);
+  if (lc.chapter !== 4 || lc.chapterName !== 'Drowned Quarter' || !(lc.kicker || '').includes('水没区') || lc.title !== 'Into the Drowned Quarter') return fail(`chapter start loading screen ${JSON.stringify(lc)}`);
+  await S.uiIdle('the screen to settle');
+  await window.__shot('den_hub_ch4_load');
+  D.ui('loadingDemo', { hide: true });
+  await S.until('the loading screen to go', () => !ui().loading.visible, 4, { paused: true, wallMs: 8000 });
 
   // ---- M31 (and the held back M32) done: Ginko's drains line, then Kobu in person.
   D.ui('den', { save: { completed: ['M31', 'M32'] } });

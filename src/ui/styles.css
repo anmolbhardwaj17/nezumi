@@ -192,6 +192,12 @@ html[data-ui-text='150'] { --ui-text-k: 1.5; --hud-scale: var(--hud-k); }
 /* Deeper title pages (settings, credits): the logo steps back so the longer lists keep their room. */
 .menu-shell.variant-title:not([data-page='title']) .title-logo-mark { width: min(260px, calc(100vw - 32px)); min-width: 0; }
 .menu-shell.variant-title:not([data-page='title']) .title-sub { display: none; }
+/* P7-194: the version string, small in the bottom right corner over the art (inside the safe area at every size). */
+.title-version {
+  position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 2;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.14em; color: rgba(232, 224, 208, 0.62); font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.7); pointer-events: none; user-select: none; white-space: nowrap;
+}
 
 .menu-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 2px 4px 2px 2px; list-style: none; overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: rgba(46, 230, 214, 0.4) transparent; }
 /* P5-071: a list with rows out of view fades at that edge (the scroll cue; shell.ts sets the classes). */
@@ -1149,8 +1155,8 @@ body.retry-card-up .hud-prompt-slot { opacity: 0; }
 }
 .loading-progress-label { font-size: 14px; font-weight: 600; letter-spacing: 0.34em; text-transform: uppercase; color: var(--muted); }
 .loading-bar { width: clamp(120px, 16vw, 220px); height: 3px; background: rgba(232, 224, 208, 0.16); overflow: hidden; }
-.loading-bar-fill { display: block; height: 100%; width: 0%; background: var(--neon-cyan); box-shadow: 0 0 8px rgba(46, 230, 214, 0.6); transition: width 160ms linear; }
-@media (prefers-reduced-motion: reduce) { .loading-bar-fill { transition: none; } }
+/* P7-194: no CSS transition: loadingScreen.ts eases the width every frame and creeps it on between progress reports. */
+.loading-bar-fill { display: block; height: 100%; width: 0%; background: var(--neon-cyan); box-shadow: 0 0 8px rgba(46, 230, 214, 0.6); }
 /* P4-070: the stuck panel (a stage over 20 s, or a failed load): an ink panel right of the caption with a Retry button. The
    screen itself takes no pointer; the panel does. */
 .loading-trouble {

@@ -1,4 +1,6 @@
 // P2-111 shots: a chapter card per viewport (debug ui('chapterCard')), waits for its hold, checks the caption stays on screen.
+// P7-205: the scenario stages only cards the game still shows (the Chapter 1 start at the opening's end and the complete
+// cards); a chapter's start from Chapter 2 on is its first mission's loading screen (P7-175), shot by loading_chapter_shots.
 // The scenario sets the viewport; `window.__cardShot` (an eval step) names the card: {chapter, kind, name}. Under reduced
 // motion (emulate step) the card must cut in: no transition and full opacity on the first frame.
 const D = window.__nezumi.debug;

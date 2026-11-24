@@ -118,3 +118,62 @@ export function holdMs(o: { loadMs: number; visibleMs: number; tip: string | nul
   if (o.minVisibleMs) want = Math.max(want, o.minVisibleMs - o.visibleMs);
   return Math.max(0, Math.min(want, MAX_ADDED_MS - o.spentMs));
 }
+
+/**
+ * P7-194: the drawn loading bar keeps moving between the loader's progress reports. It catches up to a report quickly
+ * (`BAR_CATCH_MS` time constant) and then creeps on toward a cap a share of the way to full (`BAR_CREEP_SHARE` of what is
+ * left, never past `BAR_CREEP_MAX`), slower and slower, so a long stage still shows life without ever reaching the end
+ * before the load does. It never moves back. A report of 1 (ready) eases to exactly full.
+ */
+export const BAR_CATCH_MS = 90;
+/** The last step (ready) is caught faster: the bar is full about 0.25 s after the load ends, before the screen fades. */
+export const BAR_READY_MS = 45;
+export const BAR_CREEP_MS = 1400;
+export const BAR_CREEP_SHARE = 0.4;
+export const BAR_CREEP_MAX = 0.96;
+export function barStep(drawn: number, reported: number, dtMs: number): number {
+  const r = Math.min(1, Math.max(0, reported));
+  const d = Math.min(1, Math.max(0, drawn));
+  const dt = Math.max(0, dtMs);
+  if (r >= 1) {
+    const next = d + (1 - d) * (1 - Math.exp(-dt / BAR_READY_MS));
+    return 1 - next < 0.002 ? 1 : next;
+  }
+  if (d < r) {
+    const next = d + (r - d) * (1 - Math.exp(-dt / BAR_CATCH_MS));
+    return r - next < 0.002 ? r : next;
+  }
+  const cap = Math.min(BAR_CREEP_MAX, r + (1 - r) * BAR_CREEP_SHARE);
+  if (d >= cap) return d;
+  return d + (cap - d) * (1 - Math.exp(-dt / BAR_CREEP_MS));
+}
+
+/**
+ * P7-194: the bar's own record of one show: when its drawn width last changed and the longest wait between changes, from
+ * the show to the first full frame (the load). A main thread task stops the bar, so a long gap is a stall the player saw.
+ */
+export interface BarTrace {
+  shownAt: number;
+  /** Changes of the drawn width seen (one per frame at most). */
+  updates: number;
+  lastAt: number;
+  maxGapMs: number;
+  /** Gaps over 300 ms, in ms (the most kept: 20). */
+  over300: number[];
+  /** performance.now() of the first frame drawn full, null while the load runs. */
+  fullAt: number | null;
+}
+export const BAR_GAP_LIMIT_MS = 300;
+export function barTraceStart(now: number): BarTrace {
+  return { shownAt: now, updates: 0, lastAt: now, maxGapMs: 0, over300: [], fullAt: null };
+}
+/** Notes a frame where the drawn width changed (`full`: it is now full); nothing after the first full frame counts. */
+export function barTraceNote(t: BarTrace, now: number, full: boolean): void {
+  if (t.fullAt !== null) return;
+  const gap = now - t.lastAt;
+  t.updates++;
+  t.lastAt = now;
+  if (gap > t.maxGapMs) t.maxGapMs = gap;
+  if (gap > BAR_GAP_LIMIT_MS && t.over300.length < 20) t.over300.push(Math.round(gap));
+  if (full) t.fullAt = now;
+}

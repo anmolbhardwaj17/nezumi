@@ -3211,3 +3211,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-24 20:57 [P7-417] added: Triangle headroom on Low and Medium: inari_shrine 562k and den_hub 556k against 600k
 - 2026-11-24 20:57 [P7-418] added: Add verify perf scenarios for the 4 connectors (only lookproof rows measure them now)
 - 2026-11-24 21:10 [P7-193] done: Measured 24 views x Low/Medium/High (most rows NOISY, Godot on GPU). Only storm drains High was over: new per-region highRenderScale, storm drains 0.9 on High; clean A/B 10.3 to 8.5 ms, storm 10.8 to 9.0 (budget 10.5). Draws, triangles, memory in budget everywhere. Verifier: no visible difference at 1x or 2x crop, scale lifts on swap (2304 to 2560), M31 and M33 ok, 5946 tests pass. Follow-ups P7-416, P7-417, P7-418. (verified: Verifier PASS snapshot ebeeb3f1)
+- 2026-11-24 21:10 [P7-194] start (attempt 1): Ship: title and loading screen final pass
+- 2026-11-24 21:10 [P7-205] start (attempt 1): Polish: transition dip and loading stalls

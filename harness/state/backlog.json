@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-24T15:40:08.558Z",
+  "updated": "2026-11-24T15:40:26.664Z",
   "phases": [
     {
       "id": "P0",
@@ -19697,11 +19697,12 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-11-10T20:46:17.902Z",
-      "order": 290
+      "order": 290,
+      "started": "2026-11-24T15:40:26.614Z"
     },
     {
       "id": "P7-195",
@@ -20076,12 +20077,13 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Dip black part fixed by P7-208 (held frame); remaining: tx_m05_end 1.7 s stall under the loading screen, and scripts that stage the removed chapter start card."
       ],
-      "created": "2026-11-11T10:30:04.394Z"
+      "created": "2026-11-11T10:30:04.394Z",
+      "started": "2026-11-24T15:40:26.663Z"
     },
     {
       "id": "P7-206",

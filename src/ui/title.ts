@@ -19,7 +19,10 @@ export interface TitleScreen {
 }
 
 export interface TitleOptions {
+  /** P7-194: package.json's version, shown small in the bottom right corner (`v0.0.1`). */
   version: string;
+  /** The build stamp (ISO date and time) shown after the version, by its date only. */
+  build?: string;
   /** Menu navigation goes through the action layer (ui_up, ui_down, ui_confirm, ...). */
   input: MenuInput;
   settings: SettingsServices;
@@ -34,6 +37,13 @@ export interface TitleOptions {
   onCredits?(): void;
   /** A touch device (the home screen tip shows where fullscreen is not supported). */
   touch?: boolean;
+}
+
+/** P7-194: the corner text: `v0.0.1 (2026-11-24)`; a version that is not a number is shown as it is. */
+export function titleVersionText(version: string, build?: string): string {
+  const v = /^\d/.test(version) ? `v${version}` : version;
+  const day = build && /^\d{4}-\d{2}-\d{2}/.test(build) ? build.slice(0, 10) : null;
+  return day ? `${v} (${day})` : v;
 }
 
 /** DOM title screen: full bleed key art (src/ui/keyart.ts, the rat on the right), ink menu panel on the quiet left side (STYLE_BIBLE UI). */
@@ -97,12 +107,15 @@ export function createTitleScreen(parent: HTMLElement, opts: TitleOptions): Titl
     root,
     input: opts.input,
     keyartUrl: opts.keyartUrl ?? null,
-    footRight: `Build ${opts.version}`,
     fullscreenHint: !!opts.settings.fullscreen?.supported,
     brand,
   });
   shell.root.setAttribute('aria-label', 'Title screen');
   shell.root.classList.add('title-screen');
+  // P7-194: the version string in the screen's bottom right corner (it was the panel's foot, a full build stamp).
+  const corner = el('div', 'title-version', titleVersionText(opts.version, opts.build));
+  corner.setAttribute('aria-label', `Version ${corner.textContent}`);
+  shell.root.append(corner);
 
   return {
     root: shell.root,

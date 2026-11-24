@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chapterCardKey, chapterInfo, chapterOf, CHAPTERS, isChapterStart } from '../../data/chapters';
 import { parsePromptText } from '../glyphs/promptText';
-import { holdMs, LoadEstimator, loadingCoversPlay, MAX_ADDED_MS, readMs, SHOW_AFTER_MS, STORY_MIN_VISIBLE_MS, storyCover } from './policy';
+import { BAR_CREEP_MAX, BAR_CREEP_SHARE, BAR_READY_MS, barStep, barTraceNote, barTraceStart, holdMs, LoadEstimator, loadingCoversPlay, MAX_ADDED_MS, readMs, SHOW_AFTER_MS, STORY_MIN_VISIBLE_MS, storyCover } from './policy';
 import { TipPicker, TIPS, type Tip } from './tips';
 
 describe('tips', () => {
@@ -136,5 +136,56 @@ describe('P7-175: storyCover', () => {
     expect(storyCover({ region: 'den', resident: 'den', story: true, force: true, predictedSlow: false })).toBe('screen');
     expect(storyCover({ region: 'den', resident: 'den', predictedSlow: false })).toBe('none');
     expect(storyCover({ region: 'den', resident: 'den', predictedSlow: true })).toBe('screen');
+  });
+});
+
+describe('P7-194 the loading bar keeps moving', () => {
+  it('catches up to a report, then creeps on toward a cap and never past it, never back', () => {
+    let d = 0;
+    for (let i = 0; i < 30; i++) d = barStep(d, 0.3, 16);
+    expect(d).toBeGreaterThanOrEqual(0.3);
+    const cap = Math.min(BAR_CREEP_MAX, 0.3 + 0.7 * BAR_CREEP_SHARE);
+    let prev = d;
+    // Every frame of a long stage with no report still moves the bar (a little less each frame), and it stays under the cap.
+    for (let i = 0; i < 300; i++) {
+      d = barStep(d, 0.3, 16);
+      expect(d).toBeGreaterThan(prev);
+      expect(d).toBeLessThan(cap);
+      prev = d;
+    }
+    // A lower report never moves it back.
+    expect(barStep(d, 0.1, 16)).toBeGreaterThanOrEqual(d);
+  });
+
+  it('a ready report fills it in about a quarter of a second', () => {
+    let d = 0.6;
+    let t = 0;
+    while (d < 1 && t < 2000) {
+      d = barStep(d, 1, 16);
+      t += 16;
+    }
+    expect(d).toBe(1);
+    expect(t).toBeLessThanOrEqual(BAR_READY_MS * 7);
+  });
+
+  it('the trace keeps the longest gap and the gaps over 300 ms until the first full frame', () => {
+    const tr = barTraceStart(1000);
+    barTraceNote(tr, 1016, false);
+    barTraceNote(tr, 1416, false);
+    barTraceNote(tr, 1432, true);
+    barTraceNote(tr, 3000, true); // after full: not counted
+    expect(tr.updates).toBe(3);
+    expect(Math.round(tr.maxGapMs)).toBe(400);
+    expect(tr.over300).toEqual([400]);
+    expect(tr.fullAt).toBe(1432);
+  });
+});
+
+describe('P7-194 the title version string', () => {
+  it('reads v<version> (<build date>)', async () => {
+    const { titleVersionText } = await import('../title');
+    expect(titleVersionText('0.0.1', '2026-11-24T15:41:57')).toBe('v0.0.1 (2026-11-24)');
+    expect(titleVersionText('0.0.1')).toBe('v0.0.1');
+    expect(titleVersionText('art bench')).toBe('art bench');
   });
 });

@@ -267,8 +267,13 @@ async function missionEnd(c) {
   if (via === 'next') await reach('the next mission playable', () => ms().status === 'running' && ms().id !== c.mission && ui().screen === 'play' && !ui().loading.visible, 90000);
   else await reach('the den hub playable', () => D.ui('den').active && ui().screen === 'play' && !ui().loading.visible, 90000);
   const playAt = performance.now();
+  // P7-194 / P7-205: the drawn bar's record of the last loading screen (loadingScreen.ts): updates and the longest wait between
+  // them from its show to full. Noted, not failed (the 300 ms limit is P7-194's; a GC pause under load is a gap too).
+  const bar = ui().loading && ui().loading.bar;
   await wallWait(1500);
   const q = await stopRec(c.name);
+  if (bar) note(`${c.name}: loading bar ${bar.updates} updates over ${bar.spanMs} ms, longest gap ${bar.maxGapMs} ms${bar.maxGapMs > 300 ? ' OVER 300' : ''}; gaps over 300 ms ${bar.over300.join(',') || 'none'}${bar.full ? '' : ' (never full)'}`);
+  q.barGapMs = bar ? bar.maxGapMs : null;
   const loads = (ui().loadingLog || []).slice(-3).map((l) => `${l.kind} ${l.region} shown ${l.shown} load ${l.loadMs} added ${l.addedMs}`);
   note(`${c.name}: phases before the card ${tr.join(' > ')}; via ${via} to ${via === 'next' ? ms().id : 'den'}; loads ${loads.join('; ')}`);
   // P7-175: the screens from the results press to play, in order: at most one card and one loading screen per transition

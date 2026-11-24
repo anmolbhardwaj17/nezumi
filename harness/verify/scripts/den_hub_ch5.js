@@ -3,7 +3,7 @@
 // - With M40 done (the Chapter 4 scenes heard) the first hub visit plays the Chapter 5 intro once (den:event ch5_intro,
 //   Ginko's CH5_010 "Sirens at the noren"); the den is not raided yet and Tetsu is on his mat; her card names M41 Sirens
 //   with her CH5.json card text and her M41 line; Start is live (M41 is built since P6-012; an unbuilt job's Start would be
-//   "Coming soon" and a press would start nothing) (shot den_hub_ch5_m41). The Chapter 5 start card: Chapter 5, 溝の誓い, Oath of the Gutter (shot den_hub_ch5_card).
+//   "Coming soon" and a press would start nothing) (shot den_hub_ch5_m41). The Chapter 5 start, M41's loading screen (P7-205; the start card is merged into it): Chapter 5, 溝の誓い, Oath of the Gutter over Sirens (shot den_hub_ch5_load).
 // - With M41 (and the held back M42) done: the den is raided (den().look.raided, the dressing up, Tetsu not in the clan),
 //   Ginko's CH5_100 "Gas on the walls" plays; at Tetsu's empty mat there is no Talk to Tetsu (shot den_hub_ch5_raided), the
 //   knocked over bowls by Obaa Miso's stove (shot den_hub_ch5_bowls); the next job is M43 Kujo Facility, built with a live
@@ -146,22 +146,18 @@ try {
   if (p41) return fail(p41);
   await closeCard();
 
-  // ---- The Chapter 5 start card (shown the first time M41 starts, or on the den path after M40 while M41 is not built).
-  D.ui('chapterCard', { chapter: 5, kind: 'start' });
-  await S.until('the card up', () => ui().chapterCard.visible && ui().chapterCard.phase === 'hold', 3, { paused: true, wallMs: 8000 });
-  await S.until('the key art to load', () => [...document.querySelectorAll('#chapter-card img')].every((i) => i.complete && i.naturalWidth > 0), 2, { paused: true, wallMs: 10000 });
-  const cc = ui().chapterCard;
-  note(`chapter card: ${cc.kicker} | ${cc.ja} | ${cc.en} | art ${cc.art}`);
-  if (!/Chapter 5/.test(cc.kicker || '') || cc.en !== 'Oath of the Gutter' || cc.ja !== '溝の誓い') return fail(`chapter card ${JSON.stringify(cc)}`);
-  D.ui('chapterCardHold', { on: true });
-  try {
-    await S.uiIdle('the card to settle');
-    await window.__shot('den_hub_ch5_card');
-  } finally {
-    D.ui('chapterCardHold', { on: false });
-  }
-  document.getElementById('chapter-card').click();
-  await S.until('the card to go', () => !ui().chapterCard.visible, 4, { paused: true, wallMs: 8000 });
+  // ---- P7-205: the Chapter 5 start is M41's loading screen (P7-175 merged the start card into it: the chapter's number and
+  // name over the mission title, no card of its own). Staged with debug loadingDemo (M41's card, as its first start shows it).
+  D.ui('loadingDemo', { mission: 'M41', title: 'Sirens', progress: 0.5 });
+  const loadArt = () => [...document.querySelectorAll('#loading-screen .ink-art-slot img')];
+  await S.until('the loading screen and its key art', () => ui().loading.visible && loadArt().length > 0 && loadArt().every((i) => i.complete && i.naturalWidth > 0), 3, { paused: true, wallMs: 10000 });
+  const lc = ui().loading;
+  note(`chapter start (loading screen): ${lc.kicker} | ${lc.title} | art ${lc.image}`);
+  if (lc.chapter !== 5 || lc.chapterName !== 'Oath of the Gutter' || !(lc.kicker || '').includes('溝の誓い') || lc.title !== 'Sirens') return fail(`chapter start loading screen ${JSON.stringify(lc)}`);
+  await S.uiIdle('the screen to settle');
+  await window.__shot('den_hub_ch5_load');
+  D.ui('loadingDemo', { hide: true });
+  await S.until('the loading screen to go', () => !ui().loading.visible, 4, { paused: true, wallMs: 8000 });
 
   // ---- M41 (and the held back M42) done: the raided den, Ginko on the damage, no Tetsu.
   D.ui('den', { save: { completed: ['M41', 'M42'] } });

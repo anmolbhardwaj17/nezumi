@@ -4,7 +4,7 @@ import type { GlyphSource } from '../glyphs/context';
 import { renderPromptText } from '../glyphs/draw';
 import { promptTextLabel } from '../glyphs/promptText';
 import { inkBackdrop } from './inkScreen';
-import { loadingCoversPlay, type LoadingPhase } from './policy';
+import { barStep, barTraceNote, barTraceStart, loadingCoversPlay, type BarTrace, type LoadingPhase } from './policy';
 import { createLogo } from '../logo/logo';
 import type { Tip } from './tips';
 
@@ -109,6 +109,30 @@ export function createLoadingView(parent: HTMLElement, deps: { imageUrl: (id: st
   let info: LoadingInfo | null = null;
   let shownAt: number | null = null;
   let frac = 0;
+  /** P7-194: the drawn bar (it eases to `frac` and creeps on between reports, `barStep`), its frame loop and record. */
+  let drawn = 0;
+  let barRaf = 0;
+  let barLast = 0;
+  let trace: BarTrace | null = null;
+  const drawBar = (): void => {
+    fill.style.width = `${(drawn * 100).toFixed(2)}%`;
+  };
+  const barFrame = (now: number): void => {
+    barRaf = 0;
+    if (phase === 'hidden') return;
+    const next = barStep(drawn, frac, now - barLast);
+    barLast = now;
+    if (next !== drawn) {
+      drawn = next;
+      drawBar();
+      if (trace) barTraceNote(trace, now, drawn >= 1);
+    }
+    barRaf = requestAnimationFrame(barFrame);
+  };
+  const startBar = (): void => {
+    barLast = performance.now();
+    if (!barRaf && typeof requestAnimationFrame === 'function') barRaf = requestAnimationFrame(barFrame);
+  };
   let stage = '';
   let promptKey = '';
   let glyphLabels: string[] = [];
@@ -165,8 +189,11 @@ export function createLoadingView(parent: HTMLElement, deps: { imageUrl: (id: st
         artSlot.replaceChildren(inkBackdrop(deps.imageUrl(artId), artId, 'loading-art'));
       }
       frac = 0;
+      drawn = 0;
       stage = 'start';
-      fill.style.width = '0%';
+      drawBar();
+      trace = barTraceStart(performance.now());
+      startBar();
       const wasHidden = phase === 'hidden' || phase === 'out' || pending();
       const delay = wasHidden && fadeMs > 0 ? Math.max(0, delayMs ?? 0) : 0;
       root.hidden = false;
@@ -185,7 +212,6 @@ export function createLoadingView(parent: HTMLElement, deps: { imageUrl: (id: st
     progress(f, s) {
       frac = Math.max(frac, Math.min(1, f));
       stage = s;
-      fill.style.width = `${Math.round(frac * 100)}%`;
     },
     hide(fadeMs) {
       if (phase === 'hidden') return Promise.resolve();
@@ -259,6 +285,11 @@ export function createLoadingView(parent: HTMLElement, deps: { imageUrl: (id: st
         tipLabel: tip ? promptTextLabel(tip.text, deps.glyphs.getBindings(), deps.glyphs.promptDevice, deps.glyphs.padFamily) : null,
         glyphs: glyphLabels,
         progress: Math.round(frac * 100) / 100,
+        drawn: Math.round(drawn * 1000) / 1000,
+        // P7-194: the drawn bar's record of the last show: updates and the longest wait between them until it was full.
+        bar: trace
+          ? { updates: trace.updates, maxGapMs: Math.round(trace.maxGapMs), over300: trace.over300, full: trace.fullAt !== null, spanMs: Math.round((trace.fullAt ?? trace.lastAt) - trace.shownAt) }
+          : null,
         stage,
         image,
         art: artSlot.querySelector('.ink-placeholder') ? 'placeholder' : artSlot.firstChild ? 'keyart' : null,
