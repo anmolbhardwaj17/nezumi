@@ -3171,3 +3171,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-22 01:01 mentor message mmwqszrdu handled: Paused. No agents running. P7-401 is built and committed but not verified yet; it resumes there. The game link is still up.
 - 2026-11-24 03:46 [P7-401] done: Cause: P7-328 warm fills (0xffc8a8 end caps, warm gapFillColor) pushed pachinko_service_gap cast 0.0397 to 0.0425. Fix: neutral fills (0xe4e4e8, gap 0xd4c8c8), bake rebuilt; quick.json maps all 57 region dirs and grades.json to grade_all and hue_all. hue_all 3/3, grade_all, pachinko_views, pachinko_route_b OK; dim corners still read. (verified: Verifier PASS snapshot e143fc7e)
 - 2026-11-24 03:46 [P7-402] added: Polish: pachinko route_b_2 chimney climb and storm_drains reach tunnel borderline dim
+- 2026-11-24 03:46 [P7-145] start (attempt 1): Perf: why the baked floor's split geometry costs 0.05 to 0.09 ms

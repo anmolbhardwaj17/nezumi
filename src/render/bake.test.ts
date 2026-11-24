@@ -128,7 +128,8 @@ describe('bake apply (P2B-006)', () => {
     const s = scene();
     const file = decodeBake(fakeBake(s.root));
     const floorGeo = s.floor.geometry;
-    const st = await applyBake(s.root, file, 'night', 'test');
+    // The vertex path (P7-145: with the atlas on, the split floor would read its bake from the atlas instead).
+    const st = await applyBake(s.root, file, 'night', 'test', { atlas: false });
     expect(st.state).toBe('applied');
     expect(st.verts).toBe(file.header.verts);
     expect(s.floor.geometry).not.toBe(floorGeo);
@@ -151,7 +152,7 @@ describe('bake apply (P2B-006)', () => {
     expect(shader.fragmentShader).toContain('reflectedLight.indirectDiffuse *= bakeAo');
     // No normal_fragment_begin in this stub: the varying is read right before the body.
     expect(shader.fragmentShader.indexOf(BAKE_FRAG_EARLY)).toBeGreaterThan(shader.fragmentShader.indexOf('#include <lights_fragment_end>'));
-    expect(Object.keys(shader.uniforms)).toEqual(['bakeAmt', 'bakeBounce', 'bakeDirect', 'bakePowV', 'bakeK']);
+    expect(Object.keys(shader.uniforms)).toEqual(['bakeAmt', 'bakeBounce', 'bakeDirect', 'bakePowV', 'bakeK', 'bakeTex']);
     expect(shader.fragmentShader).toContain('#define BAKE_KA 2\n#define BAKE_KB 1');
   });
 
@@ -202,7 +203,7 @@ describe('bake shader patch (P4-023, P5-081)', () => {
   });
 
   it('compiles the whole powers in: the defines and the program key follow k (P5-085)', () => {
-    const u = (ka: number, kb: number): BakeUniforms => ({ bakeAmt: { value: 1 }, bakeBounce: { value: 1 }, bakeDirect: { value: 1 }, bakePowV: { value: new THREE.Vector2(1, 1) }, bakeK: { value: new THREE.Vector2(ka, kb) } });
+    const u = (ka: number, kb: number): BakeUniforms => ({ bakeAmt: { value: 1 }, bakeBounce: { value: 1 }, bakeDirect: { value: 1 }, bakePowV: { value: new THREE.Vector2(1, 1) }, bakeK: { value: new THREE.Vector2(ka, kb) }, bakeTex: { value: null } });
     expect(bakeDefines(u(3, 1))).toBe('#define BAKE_KA 3\n#define BAKE_KB 1\n');
     expect(bakeProgramKey(u(2, 1))).toBe(`${BAKE_PROGRAM_KEY}k21`);
     expect(bakeProgramKey(u(3, 3))).not.toBe(bakeProgramKey(u(3, 2)));

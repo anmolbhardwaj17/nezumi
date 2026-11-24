@@ -3,6 +3,7 @@ import type { RegionBuildHook } from '../world/region';
 import type { QualityPreset } from './quality';
 import { bakeCommand, bakeKeyOf, bakeSlot, decodeBake, layoutHash, litMaterial, type BakeFile } from './bakeData';
 import { Refiner } from './tessellate';
+import { atlasLayoutOk, atlasTexture, buildBakeAtlas, type AtlasTarget, type BakeAtlas } from './bakeAtlas';
 
 /**
  * P2B-006 baked light at runtime: a region build hook (`RegionRuntime.addBuildHook`) that loads the region's bake file for
@@ -14,6 +15,11 @@ import { Refiner } from './tessellate';
  * multiply its indirect light by the AO, its direct diffuse a little (`BAKE_LOOK.directAo`, the soft contact shadows), and
  * to add the bounce. Meshes that share a patched material but have no bake (instanced props, decals) get a neutral
  * attribute (no AO, no bounce); P5-085: a lit material no target uses stays plain (it would look the same).
+ *
+ * P7-145: big flat targets do not draw their splits. The split geometry and its values are rasterized once into a region
+ * atlas (`bakeAtlas.ts`) and those targets draw their own unsplit triangles with a `bakeUv` attribute; their materials
+ * read the same values from the texture (`bakeAtlas` material flag, program key suffix `a`). The splits' edges cost quad
+ * shading on heavy surfaces at a grazing angle (0.06 to 0.18 ms on High). `ATLAS_PICK` says which materials go.
  *
  * Off on Low, with `?bake=0` (A/B shots) and for a time of day or era without a matching file (AO only). P4-026: a file is
  * keyed by its slot (`bakeSlot`: the time, or `past_<time>` in the flashback era). A stale file
@@ -74,7 +80,25 @@ export interface BakeUniforms {
   bakePowV: THREE.IUniform<THREE.Vector2>;
   /** Whole powers the fragment shader finishes with (1, 2 or 3; `bakeCurve`): x the AO, y the bounce. */
   bakeK: THREE.IUniform<THREE.Vector2>;
+  /** P7-145: the region's bake atlas (`bakeAtlas.ts`), read by the materials whose targets went to it; null without one. */
+  bakeTex: THREE.IUniform<THREE.Texture | null>;
 }
+
+/**
+ * P7-145: big flat targets read their bake from an atlas instead of split geometry (`bakeAtlas.ts`: the splits' edges cost
+ * quad shading on heavy surfaces). `?bakeatlas=0` (A/B) or `applyBake(..., {atlas: false})` keeps every target split.
+ */
+export let BAKE_ATLAS_ON = true;
+/** Debug A/B: the atlas on or off for the next apply (`region('bake', {op: 'remove'})` then `reapply`). */
+export function setBakeAtlasOn(on: boolean): void {
+  BAKE_ATLAS_ON = on;
+}
+/**
+ * Which targets go to the atlas: at most this many input triangles each; a material goes when its targets' splits add at
+ * least `minAdded` triangles and at least `minShare` of the triangles they had (the splits are where the cost is; a
+ * detailed, barely split surface would only fill the atlas with small charts).
+ */
+export const ATLAS_PICK = { maxInputTris: 4096, minAdded: 64, minShare: 0.5 } as const;
 
 /**
  * P5-081: how the AO and bounce curves (`aoPow`, `bouncePow`) are split between the shaders. The fragment shader used to
@@ -105,6 +129,8 @@ export interface BakeStatus {
   /** Wall ms: file fetch and inflate (async), then the synchronous work on the build (hash, split, attributes, patch). */
   ms?: { load: number; hash: number; tess: number; apply: number; sync: number };
   bounceMax?: number;
+  /** P7-145: the atlas, when one was made: size, targets and charts in it, texels used, how much it was coarsened to fit. */
+  atlas?: { width: number; height: number; targets: number; charts: number; used: number; coarsen: number; ms: number };
   uniforms?: BakeUniforms;
   /** Only with `?bakeab=1` (bakecheck.mjs): what `removeBake` needs to put the build back as it was. */
   restore?: BakeRestore;
@@ -116,6 +142,8 @@ interface BakeRestore {
   neutral: THREE.BufferGeometry[];
   file: BakeFile;
   look?: BakeLookTweak;
+  atlas?: boolean;
+  atlasSkip?: false | readonly string[];
 }
 
 const statuses = new WeakMap<THREE.Object3D, BakeStatus>();
@@ -134,7 +162,11 @@ export function removeBake(root: THREE.Object3D): boolean {
     mesh.geometry = geo;
     baked.dispose();
   }
-  for (const g of r.neutral) g.deleteAttribute('bakeLight');
+  for (const g of r.neutral) {
+    g.deleteAttribute('bakeLight');
+    g.deleteAttribute('bakeUv');
+  }
+  s.uniforms?.bakeTex.value?.dispose();
   for (const m of r.mats) {
     m.userData['bakeOff'] = true;
     m.needsUpdate = true;
@@ -193,7 +225,7 @@ export function setBakeShader(root: THREE.Object3D, on: boolean, match = ''): bo
 export async function reapplyBake(root: THREE.Object3D): Promise<BakeStatus | null> {
   const s = statuses.get(root);
   if (!s?.restore || s.state !== 'off') return null;
-  const st = await applyBake(root, s.restore.file, s.time, s.region, { keepOriginals: true, ...(s.restore.look ? { look: s.restore.look } : {}) });
+  const st = await applyBake(root, s.restore.file, s.time, s.region, { keepOriginals: true, ...(s.restore.look ? { look: s.restore.look } : {}), ...(s.restore.atlas !== undefined ? { atlas: s.restore.atlas } : {}), ...(s.restore.atlasSkip !== undefined ? { atlasSkip: s.restore.atlasSkip } : {}) });
   statuses.set(root, st);
   return st;
 }
@@ -363,12 +395,24 @@ export const BAKE_FRAG_BODY = `
 \treflectedLight.directDiffuse *= mix( 1.0, bakeAo, bakeDirect );
 \treflectedLight.indirectDiffuse += bakeBn * ( bakeBounce * bakeAmt ) * BRDF_Lambert( material.diffuseColor );`;
 
-/** The patched fragment shader: declarations, the early read of the varying and the body after the lights. */
-export function patchBakeFragment(fs: string, defines: string): string {
+// P7-145: the atlas variant (`bakeAtlas.ts`): the same values from a texture at the vertex's atlas coordinate (rgb stored as
+// sqrt, squared here), the target drawn with its unsplit triangles.
+const VERT_DECL_ATLAS = 'attribute vec2 bakeUv;\nvarying vec2 vBakeUv;\n';
+export const BAKE_VERT_BODY_ATLAS = '\n\tvBakeUv = bakeUv;';
+const FRAG_DECL_ATLAS = 'varying vec2 vBakeUv;\nuniform sampler2D bakeTex;\nuniform float bakeAmt;\nuniform float bakeBounce;\nuniform float bakeDirect;\n';
+export const BAKE_FRAG_EARLY_ATLAS = '\tvec4 bakeV = texture2D( bakeTex, vBakeUv );\n\tbakeV.rgb *= bakeV.rgb;\n';
+/** The patched fragment shader: declarations, the early read of the varying (or the atlas) and the body after the lights. */
+export function patchBakeFragment(fs: string, defines: string, atlas = false): string {
   const early = fs.includes(BAKE_FRAG_EARLY_AT);
-  let out = fs.replace('#include <common>', `#include <common>\n${defines}${FRAG_DECL}`);
-  if (early) out = out.replace(BAKE_FRAG_EARLY_AT, `${BAKE_FRAG_EARLY}${BAKE_FRAG_EARLY_AT}`);
-  return out.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${early ? '' : BAKE_FRAG_EARLY}${BAKE_FRAG_BODY}`);
+  const read = atlas ? BAKE_FRAG_EARLY_ATLAS : BAKE_FRAG_EARLY;
+  let out = fs.replace('#include <common>', `#include <common>\n${defines}${atlas ? FRAG_DECL_ATLAS : FRAG_DECL}`);
+  if (early) out = out.replace(BAKE_FRAG_EARLY_AT, `${read}${BAKE_FRAG_EARLY_AT}`);
+  return out.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${early ? '' : read}${BAKE_FRAG_BODY}`);
+}
+
+/** The patched vertex shader (the varying, or the atlas coordinate). */
+export function patchBakeVertex(vs: string, atlas = false): string {
+  return vs.replace('#include <common>', `#include <common>\n${atlas ? VERT_DECL_ATLAS : VERT_DECL}`).replace('#include <begin_vertex>', `#include <begin_vertex>${atlas ? BAKE_VERT_BODY_ATLAS : BAKE_VERT_BODY}`);
 }
 /** Program cache key prefix: the same patched code everywhere, so regions with the same whole powers share programs (uniforms are per material). */
 export const BAKE_PROGRAM_KEY = 'bake3';
@@ -406,11 +450,12 @@ export function patchBakeMaterial(m: THREE.Material, u: BakeUniforms): boolean {
     prev.call(this, shader, renderer);
     if (this.userData['bakeOff'] === true) return;
     Object.assign(shader.uniforms, this.userData['bakeUniforms'] as BakeUniforms);
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${VERT_DECL}`).replace('#include <begin_vertex>', `#include <begin_vertex>${BAKE_VERT_BODY}`);
-    shader.fragmentShader = patchBakeFragment(shader.fragmentShader, bakeDefines(this.userData['bakeUniforms'] as BakeUniforms));
+    const atlas = this.userData['bakeAtlas'] === true;
+    shader.vertexShader = patchBakeVertex(shader.vertexShader, atlas);
+    shader.fragmentShader = patchBakeFragment(shader.fragmentShader, bakeDefines(this.userData['bakeUniforms'] as BakeUniforms), atlas);
   };
   m.customProgramCacheKey = function () {
-    return this.userData['bakeOff'] === true ? prevKey.call(this) : `${prevKey.call(this)}|${bakeProgramKey(this.userData['bakeUniforms'] as BakeUniforms)}`;
+    return this.userData['bakeOff'] === true ? prevKey.call(this) : `${prevKey.call(this)}|${bakeProgramKey(this.userData['bakeUniforms'] as BakeUniforms)}${this.userData['bakeAtlas'] === true ? 'a' : ''}`;
   };
   m.needsUpdate = true;
   return true;
@@ -437,13 +482,25 @@ function neutralAttribute(count: number): THREE.BufferAttribute {
   return new THREE.BufferAttribute(neutralBytes.subarray(0, count * 4), 4, true);
 }
 
+let neutralUv = new Float32Array(0);
+/** P7-145: a `bakeUv` per vertex pointing into the atlas's neutral block (no bounce, no AO). Views of one shared array. */
+function neutralUvAttribute(count: number): THREE.BufferAttribute {
+  if (neutralUv.length < count * 2) {
+    neutralUv = new Float32Array(Math.max(count * 2, neutralUv.length * 2, 4096));
+    // The neutral block is texels 0..3 at the origin; its centre (2, 2) over the atlas size is set per atlas below, so
+    // here a coordinate of 0 (texel 0's corner, clamped: the block's value) is enough.
+    neutralUv.fill(0);
+  }
+  return new THREE.BufferAttribute(neutralUv.subarray(0, count * 2), 2);
+}
+
 /**
  * Applies a decoded bake file to a fresh build. Returns the status (applied, or why not). Pure three.js: also runs in
  * Node (the freshness test checks a file applies to the region built there). `slice` (a background build, P7-098) ends the
  * frame's share of the work whenever about 4 ms were spent, so a connector trip never carries the whole bake in one frame;
  * `ms` counts the work only, not the waits.
  */
-export async function applyBake(root: THREE.Object3D, file: BakeFile, time: string, region: string, opts: { keepOriginals?: boolean; slice?: () => Promise<void>; look?: BakeLookTweak } = {}): Promise<BakeStatus> {
+export async function applyBake(root: THREE.Object3D, file: BakeFile, time: string, region: string, opts: { keepOriginals?: boolean; slice?: () => Promise<void>; look?: BakeLookTweak; atlas?: boolean; atlasSkip?: false | readonly string[] } = {}): Promise<BakeStatus> {
   let since = performance.now();
   let waited = 0;
   const t0 = since;
@@ -454,7 +511,7 @@ export async function applyBake(root: THREE.Object3D, file: BakeFile, time: stri
     since = performance.now();
     waited += since - w0;
   };
-  const restore: BakeRestore | null = opts.keepOriginals ? { geos: [], mats: [], neutral: [], file, ...(opts.look ? { look: opts.look } : {}) } : null;
+  const restore: BakeRestore | null = opts.keepOriginals ? { geos: [], mats: [], neutral: [], file, ...(opts.look ? { look: opts.look } : {}), ...(opts.atlas !== undefined ? { atlas: opts.atlas } : {}), ...(opts.atlasSkip !== undefined ? { atlasSkip: opts.atlasSkip } : {}) } : null;
   const layout = layoutHash(root);
   const tHash = performance.now();
   await yieldIfLong();
@@ -463,28 +520,100 @@ export async function applyBake(root: THREE.Object3D, file: BakeFile, time: stri
   if (layout.targets.length !== file.header.meshes.length) return { ...base, state: 'mismatch', reason: `${layout.targets.length} targets, the file has ${file.header.meshes.length}` };
   // Split first, repeating the bake tool's passes (nothing changes until every mesh matches the file).
   const geos: THREE.BufferGeometry[] = [];
-  let added = 0;
+  /** P7-145: per target, the split triangles' input triangles (for the atlas), or null when it was not split. */
+  const origins: Array<number[] | null> = [];
   for (const [i, t] of layout.targets.entries()) {
     const passes = file.splits[i] ?? [];
     let g: THREE.BufferGeometry;
     if (passes.length) {
-      const r = new Refiner(t.geometry);
+      const r = new Refiner(t.geometry).trackOrigin();
       for (const pass of passes) r.replay(pass);
       g = r.build();
-    } else g = shareGeometry(t.geometry);
+      origins.push(r.origin);
+    } else {
+      g = shareGeometry(t.geometry);
+      origins.push(null);
+    }
     const want = file.header.meshes[i]?.verts ?? -1;
     if (g.getAttribute('position').count !== want) {
       for (const x of geos) x.dispose();
       g.dispose();
       return { ...base, state: 'mismatch', reason: `mesh ${i} (${t.name}) has ${g.getAttribute('position').count} vertices after the split, the file ${want}` };
     }
-    const tri = (x: THREE.BufferGeometry): number => (x.index ? x.index.count : x.getAttribute('position').count) / 3;
-    added += tri(g) - tri(t.geometry);
     geos.push(g);
     await yieldIfLong();
   }
+  const tri = (x: THREE.BufferGeometry): number => (x.index ? x.index.count : x.getAttribute('position').count) / 3;
   const tTess = performance.now();
   const waitedBeforeApply = waited;
+  const look = { ...BAKE_LOOK, ...(opts.look ?? {}) };
+  const ao = bakeCurve(look.aoPow);
+  const bn = bakeCurve(look.bouncePow);
+  const u: BakeUniforms = { bakeAmt: { value: 1 }, bakeBounce: { value: file.header.bounceMax * look.bounceGain }, bakeDirect: { value: look.directAo }, bakePowV: { value: new THREE.Vector2(ao.v, bn.v) }, bakeK: { value: new THREE.Vector2(ao.k, bn.k) }, bakeTex: { value: null } };
+  const mats = (m: THREE.Mesh): THREE.Material[] => (Array.isArray(m.material) ? m.material : [m.material]);
+  // P7-145: the targets whose light goes to the atlas (`bakeAtlas.ts`): split enough to matter, a plain layout, and every
+  // target of their material too (a material reads its bake one way: from the atlas or from the vertices).
+  const vertexOffset: number[] = [];
+  const vertexCount: number[] = [];
+  {
+    let o = 0;
+    for (const g of geos) {
+      vertexOffset.push(o);
+      vertexCount.push(g.getAttribute('position').count);
+      o += g.getAttribute('position').count;
+    }
+  }
+  const atlasOn = opts.atlas ?? BAKE_ATLAS_ON;
+  // A target can go to the atlas when it draws one material with a plain layout and not too many triangles of its own;
+  // a material goes when every target that draws it can, and its targets' splits add enough triangles to matter.
+  const skip = opts.atlasSkip;
+  const skipped = (n: string): boolean => skip === false || (!!skip && skip.some((x) => n.includes(x)));
+  const fits = layout.targets.map((t) => atlasOn && !skipped(t.name) && !Array.isArray(t.material) && atlasLayoutOk(t.geometry) && tri(t.geometry) <= ATLAS_PICK.maxInputTris);
+  const matOk = new Map<THREE.Material, boolean>();
+  const matAdded = new Map<THREE.Material, number>();
+  for (const [i, t] of layout.targets.entries())
+    for (const x of mats(t)) {
+      matOk.set(x, (matOk.get(x) ?? true) && !!fits[i]);
+      matAdded.set(x, (matAdded.get(x) ?? 0) + tri(geos[i] as THREE.BufferGeometry) - tri(t.geometry));
+    }
+  const matInput = new Map<THREE.Material, number>();
+  for (const t of layout.targets) for (const x of mats(t)) matInput.set(x, (matInput.get(x) ?? 0) + tri(t.geometry));
+  for (const [x, ok] of matOk) {
+    const add = matAdded.get(x) ?? 0;
+    if (ok && (add < ATLAS_PICK.minAdded || add < (matInput.get(x) ?? 0) * ATLAS_PICK.minShare)) matOk.set(x, false);
+  }
+  const toAtlas = layout.targets.map((t, i) => !!fits[i] && mats(t).every((x) => matOk.get(x) === true));
+  let atlas: BakeAtlas | null = null;
+  const tAtlas0 = performance.now();
+  const waitedBeforeAtlas = waited;
+  if (toAtlas.some(Boolean)) {
+    const items: AtlasTarget[] = [];
+    for (const [i, t] of layout.targets.entries()) {
+      if (!toAtlas[i]) continue;
+      const g = geos[i] as THREE.BufferGeometry;
+      const n = g.getAttribute('position').count;
+      const off0 = vertexOffset[i] ?? 0;
+      const values = new Float32Array(n * 4);
+      for (let k = 0; k < n; k++) {
+        for (let ch = 0; ch < 3; ch++) values[k * 4 + ch] = Math.pow((file.rgba[(off0 + k) * 4 + ch] ?? 0) / 255, bn.v);
+        values[k * 4 + 3] = Math.pow((file.rgba[(off0 + k) * 4 + 3] ?? 0) / 255, ao.v);
+      }
+      // An unsplit target (no passes) is its own split: every triangle its own origin.
+      const origin = origins[i] ?? Array.from({ length: tri(g) }, (_, k) => k);
+      items.push({ orig: t.geometry, split: g, origin, values });
+    }
+    atlas = await buildBakeAtlas(items, { yieldIfLong });
+    if (atlas) {
+      let k = 0;
+      for (const [i] of layout.targets.entries()) {
+        if (!toAtlas[i]) continue;
+        (geos[i] as THREE.BufferGeometry).dispose();
+        geos[i] = atlas.geos[k++] as THREE.BufferGeometry;
+      }
+      u.bakeTex.value = atlasTexture(atlas);
+    } else for (let i = 0; i < toAtlas.length; i++) toAtlas[i] = false;
+  }
+  const tAtlas = performance.now() - tAtlas0 - (waited - waitedBeforeAtlas);
   // Who else draws each geometry (an old geometry is only freed when the target was its one user).
   const users = new Map<THREE.BufferGeometry, number>();
   root.traverse((o) => {
@@ -492,12 +621,14 @@ export async function applyBake(root: THREE.Object3D, file: BakeFile, time: stri
     if (m.isMesh) users.set(m.geometry, (users.get(m.geometry) ?? 0) + 1);
   });
   let off = 0;
+  let added = 0;
   for (const [i, t] of layout.targets.entries()) {
     const g = geos[i] as THREE.BufferGeometry;
-    const n = g.getAttribute('position').count;
-    g.setAttribute('bakeLight', new THREE.BufferAttribute(file.rgba.subarray(off * 4, (off + n) * 4), 4, true));
+    const n = vertexCount[i] ?? 0;
+    if (!toAtlas[i]) g.setAttribute('bakeLight', new THREE.BufferAttribute(file.rgba.subarray(off * 4, (off + n) * 4), 4, true));
     off += n;
     const old = t.geometry;
+    added += tri(g) - tri(old);
     g.boundingBox = old.boundingBox ? old.boundingBox.clone() : null;
     g.boundingSphere = old.boundingSphere ? old.boundingSphere.clone() : null;
     if (!g.boundingSphere) g.computeBoundingSphere();
@@ -505,28 +636,39 @@ export async function applyBake(root: THREE.Object3D, file: BakeFile, time: stri
     if (restore) restore.geos.push({ mesh: t, geo: old });
     else if ((users.get(old) ?? 0) <= 1) old.dispose();
   }
-  const look = { ...BAKE_LOOK, ...(opts.look ?? {}) };
-  const ao = bakeCurve(look.aoPow);
-  const bn = bakeCurve(look.bouncePow);
-  const u: BakeUniforms = { bakeAmt: { value: 1 }, bakeBounce: { value: file.header.bounceMax * look.bounceGain }, bakeDirect: { value: look.directAo }, bakePowV: { value: new THREE.Vector2(ao.v, bn.v) }, bakeK: { value: new THREE.Vector2(ao.k, bn.k) } };
   let materials = 0;
   let neutral = 0;
-  const mats = (m: THREE.Mesh): THREE.Material[] => (Array.isArray(m.material) ? m.material : [m.material]);
   // P5-085: only the materials a bake target draws with. Another mesh that shares one gets the neutral attribute below;
   // a material no target uses stays plain (a neutral bake is no AO and no bounce, so it looks the same, and its meshes
   // skip the varying: big prop batches and the family's rats in the den).
   const targetMats = new Set<THREE.Material>();
   for (const t of layout.targets) for (const x of mats(t)) targetMats.add(x);
   for (const x of targetMats) {
+    const viaAtlas = atlas !== null && matOk.get(x) === true;
+    if (x.userData['bakeAtlas'] !== viaAtlas) {
+      x.userData['bakeAtlas'] = viaAtlas;
+      x.needsUpdate = true;
+    }
     if (!patchBakeMaterial(x, u)) continue;
     materials++;
     restore?.mats.push(x);
   }
+  const targetSet = new Set<THREE.Object3D>(layout.targets);
   root.traverse((o) => {
     const m = o as THREE.Mesh;
-    if (!m.isMesh || m.geometry.getAttribute('bakeLight')) return;
-    if (!mats(m).some((x) => patched.has(x))) return;
-    m.geometry.setAttribute('bakeLight', neutralAttribute(m.geometry.getAttribute('position').count));
+    if (!m.isMesh || targetSet.has(m)) return;
+    const ms = mats(m).filter((x) => patched.has(x) && x.userData['bakeUniforms'] === u);
+    if (!ms.length) return;
+    let did = false;
+    if (ms.some((x) => x.userData['bakeAtlas'] !== true) && !m.geometry.getAttribute('bakeLight')) {
+      m.geometry.setAttribute('bakeLight', neutralAttribute(m.geometry.getAttribute('position').count));
+      did = true;
+    }
+    if (ms.some((x) => x.userData['bakeAtlas'] === true) && !m.geometry.getAttribute('bakeUv')) {
+      m.geometry.setAttribute('bakeUv', neutralUvAttribute(m.geometry.getAttribute('position').count));
+      did = true;
+    }
+    if (!did) return;
     restore?.neutral.push(m.geometry);
     neutral++;
   });
@@ -540,6 +682,7 @@ export async function applyBake(root: THREE.Object3D, file: BakeFile, time: stri
     addedTriangles: added,
     materials,
     neutral,
+    ...(atlas ? { atlas: { width: atlas.width, height: atlas.height, targets: toAtlas.filter(Boolean).length, charts: atlas.charts, used: atlas.used, coarsen: atlas.coarsen, ms: Math.round(tAtlas * 10) / 10 } } : {}),
     bounceMax: file.header.bounceMax,
     uniforms: u,
     ...(restore ? { restore } : {}),
@@ -553,6 +696,8 @@ export function createBakeHook(quality: () => QualityPreset, search: string): Re
   // The bake tool's page (?bake=0&bakehash=1) records the layout hash of each fresh build to check its own against.
   const wantHash = new URLSearchParams(search).get('bakehash') === '1';
   const keepOriginals = new URLSearchParams(search).get('bakeab') === '1';
+  // P7-145: `?bakeatlas=0` keeps every target on split geometry (the atlas A/B).
+  if (new URLSearchParams(search).get('bakeatlas') === '0') setBakeAtlasOn(false);
   // The files are small (about 130 KB a region and time): fetch and inflate them while the page is idle, so a region build
   // does not wait on the network (`loadBakeFile` keeps one promise per file).
   // P7-197: not in a ship build: there every file crosses the network, so each region loads only its own (the region
@@ -584,7 +729,7 @@ export function createBakeHook(quality: () => QualityPreset, search: string): Re
     }
     const load = Math.round((performance.now() - tl) * 10) / 10;
     if (job.background) await job.slice();
-    const s = await applyBake(root, file, time, job.id, { keepOriginals, ...(job.background ? { slice: job.slice } : {}), ...(job.built.bakeLook ? { look: job.built.bakeLook } : {}) });
+    const s = await applyBake(root, file, time, job.id, { keepOriginals, ...(job.background ? { slice: job.slice } : {}), ...(job.built.bakeLook ? { look: job.built.bakeLook } : {}), ...(job.built.bakeAtlasSkip !== undefined ? { atlasSkip: job.built.bakeAtlasSkip } : {}) });
     if (s.ms) s.ms.load = load;
     record(s);
   };

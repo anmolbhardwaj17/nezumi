@@ -21,19 +21,22 @@ import { benchCost } from './gpucost.mjs';
 import { BAKE_JUDGE_DEFAULTS, judgeBake, judgeText, pairedDiffs, repOrder } from './bakejudge.mjs';
 
 const USAGE = `bakecheck: the baked light's GPU cost on its pinned perf view at DPR 2, per preset (cap 0.2 ms).
-  node harness/bin/bakecheck.mjs [--region den|<id>] [--time night] [--presets medium,high] [--reps 9] [--split] [--no-build] [--max-load 4] [--max-spread 0.04]
+  node harness/bin/bakecheck.mjs [--region den|<id>] [--time night] [--presets medium,high] [--reps 9] [--split] [--no-atlas] [--no-build] [--max-load 4] [--max-spread 0.04]
   --region <id>     that region's poses.json perf view (default den)
   --reps N          interleaved on/off reps per preset (default 9, at least 3; --rounds is the old name)
   --split           also measure the split geometry with the plain materials in each rep
   --no-hold         measure the live, moving scene (default: the sim is held on one step for every sample)
   --morning         lay the P6-038 morning over the region first (region('morning', {on: true}))
+  --no-atlas        P7-145: every bake target on split geometry (?bakeatlas=0), the atlas A/B; the report gets _noatlas
+  --atlas-ab        P7-145: a third state in every rep, the bake with every target on split geometry (as before the atlas),
+                    so one run gives the bake cost with the atlas, without it, and their paired difference
   --max-load N      a 1 minute load over N at any sample makes the preset NOISY (default 4)
   --max-spread MS   an IQR of the paired differences over MS makes it NOISY (default 0.04)
   --help            print this and exit
 The cap is judged on the median of the per rep differences (on minus off). Exit 1 when a preset is OVER, 2 when none is
 OVER but one is NOISY. Builds unless --no-build. Writes harness/look_proof/bake/bakecheck_<region>_<time>.json.`;
 // P5-057: --help or an unknown flag prints the usage and exits before anything builds or writes.
-const args = cliArgs(process.argv.slice(2), ['region', 'time', 'presets', 'reps', 'rounds', 'split', 'no-build', 'max-load', 'max-spread', 'morning', 'no-hold'], USAGE);
+const args = cliArgs(process.argv.slice(2), ['region', 'time', 'presets', 'reps', 'rounds', 'split', 'no-build', 'max-load', 'max-spread', 'morning', 'no-hold', 'no-atlas', 'atlas-ab'], USAGE);
 const region = String(args.region || 'den');
 const time = String(args.time || 'night');
 const presets = String(args.presets || 'medium,high').split(',');
@@ -131,7 +134,7 @@ async function main() {
   let noisy = false;
   try {
     for (const preset of presets) {
-      const { page, log } = await openPage(browser, `${server.url}index.html?debug=1&verify=1&bakeab=1&quality=${preset}`, { width: 1280, height: 720, dpr: 2 });
+      const { page, log } = await openPage(browser, `${server.url}index.html?debug=1&verify=1&bakeab=1${args['no-atlas'] ? '&bakeatlas=0' : ''}&quality=${preset}`, { width: 1280, height: 720, dpr: 2 });
       const ready = await waitReady(page);
       if (!ready.ok) throw new Error(ready.reason);
       const call = (name, a, ms = 120000) => debugCall(page, name, a, ms);
@@ -235,6 +238,10 @@ async function main() {
         off: async () => {
           if (!(await call('region', ['bake', { op: 'remove' }])).value) throw new Error('remove failed');
         },
+        split: async () => {
+          if (!(await call('region', ['bake', { op: 'remove' }])).value) throw new Error('remove failed');
+          if ((await call('region', ['bake', { op: 'reapply', atlas: false }])).value !== 'applied') throw new Error('reapply (split) failed');
+        },
       };
       const leave = {
         on: async () => {},
@@ -242,8 +249,12 @@ async function main() {
         off: async () => {
           if ((await call('region', ['bake', { op: 'reapply' }])).value !== 'applied') throw new Error('reapply failed');
         },
+        split: async () => {
+          if (!(await call('region', ['bake', { op: 'remove' }])).value) throw new Error('remove failed');
+          if ((await call('region', ['bake', { op: 'reapply', atlas: true }])).value !== 'applied') throw new Error('reapply (atlas) failed');
+        },
       };
-      const states = args.split ? ['on', 'geometry_only', 'off'] : ['on', 'off'];
+      const states = [...(args.split ? ['on', 'geometry_only', 'off'] : ['on', 'off']), ...(args['atlas-ab'] ? ['split'] : [])];
       // P6-079: prime every state before rep 0 (see PRIME_ROUNDS): the first two visits to the removed state read 0.07 ms
       // (1.4 percent) above every later one, which put two small pairs at the low end of an otherwise tight set.
       for (let round = 0; round < PRIME_ROUNDS; round++) {
@@ -274,6 +285,14 @@ async function main() {
       const split = args.split
         ? { shader: judgeBake(pairedDiffs(by.on, by.geometry_only), CAP[preset] ?? 0.2, loads, { maxLoad, maxSpread }), geometry: judgeBake(pairedDiffs(by.geometry_only, by.off), CAP[preset] ?? 0.2, loads, { maxLoad, maxSpread }) }
         : null;
+      // P7-145: the same bake with every target split (no atlas): its cost against off, and the atlas's gain paired per rep.
+      const atlasAb = args['atlas-ab']
+        ? (() => {
+            const noAtlas = judgeBake(pairedDiffs(by.split, by.off), CAP[preset] ?? 0.2, loads, { maxLoad, maxSpread });
+            const gain = judgeBake(pairedDiffs(by.split, by.on), CAP[preset] ?? 0.2, loads, { maxLoad, maxSpread });
+            return { noAtlasMedian: noAtlas.median, noAtlasSpread: noAtlas.spread, noAtlasVerdict: noAtlas.verdict, gainMedian: gain.median, gainSpread: gain.spread };
+          })()
+        : null;
       const on = firstOf.on;
       const off = firstOf.off;
       const res = {
@@ -283,6 +302,7 @@ async function main() {
         ok: judged.verdict === 'OK',
         noisy: judged.verdict === 'NOISY',
         split: split ? { shaderMedian: split.shader.median, shaderSpread: split.shader.spread, geometryMedian: split.geometry.median, geometrySpread: split.geometry.spread } : null,
+        atlasAb: atlasAb,
         sameCalls: on.drawCalls === off.drawCalls,
         programsOn: on.programs,
         programsOff: off.programs,
@@ -294,6 +314,7 @@ async function main() {
       if (judged.verdict === 'OVER') over = true;
       if (judged.verdict === 'NOISY') noisy = true;
       console.log(`  ${judgeText(preset, judged)}`);
+      if (atlasAb) console.log(`  ${preset} atlas A/B: the bake without the atlas (every target split) ${atlasAb.noAtlasMedian} ms (IQR ${atlasAb.noAtlasSpread}, ${atlasAb.noAtlasVerdict}); with it ${judged.median} ms; the atlas saves ${atlasAb.gainMedian} ms (IQR ${atlasAb.gainSpread}), medians of paired differences`);
       if (split) console.log(`  ${preset} split: the shader patch ${split.shader.median} ms (spread ${split.shader.spread}), the split geometry ${split.geometry.median} ms (spread ${split.geometry.spread}), medians of paired differences`);
       // P5-087: since P5-085 the bake patches only the materials a bake target draws with (plain variants stay for the
       // rest), so the program counts on and off differ by design; this is a count, not a check.
@@ -306,7 +327,8 @@ async function main() {
     await server.close();
   }
   out.loadAtEnd = r3(os.loadavg()[0]);
-  const file = H('look_proof', 'bake', `bakecheck_${region}_${time}.json`);
+  const file = H('look_proof', 'bake', `bakecheck_${region}_${time}${args['no-atlas'] ? '_noatlas' : ''}.json`);
+  out.atlas = !args['no-atlas'];
   writeJSON(file, out);
   console.log(`bakecheck: wrote ${path.relative(process.cwd(), file)} (load ${out.loadAtStart} to ${out.loadAtEnd})`);
   if (over) process.exitCode = 1;

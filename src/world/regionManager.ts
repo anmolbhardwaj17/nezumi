@@ -86,6 +86,9 @@ export function deepDispose(root: THREE.Object3D): void {
     for (const v of Object.values(mat as unknown as Record<string, unknown>)) {
       if (v && (v as THREE.Texture).isTexture) textures.add(v as THREE.Texture);
     }
+    // P7-145: the bake atlas lives in the bake's shared uniforms, not on a material property.
+    const bakeTex = (mat.userData['bakeUniforms'] as { bakeTex?: { value?: THREE.Texture | null } } | undefined)?.bakeTex?.value;
+    if (bakeTex?.isTexture) textures.add(bakeTex);
     mat.dispose();
   }
   for (const t of textures) if (!assets.owns(t)) t.dispose();

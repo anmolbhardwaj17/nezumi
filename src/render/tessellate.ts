@@ -319,6 +319,18 @@ export class Refiner {
    */
   passes: number[][] | null = null;
 
+  /**
+   * P7-145: the input triangle each triangle came from (index into the input's triangle list), when tracked
+   * (`trackOrigin()` before any split): the bake atlas rasterizes each split triangle into its input triangle's chart.
+   */
+  origin: number[] | null = null;
+
+  /** Starts tracking each triangle's input triangle (`origin`). Call before the first split. */
+  trackOrigin(): this {
+    this.origin = Array.from({ length: this.idx.length / 3 }, (_, i) => i);
+    return this;
+  }
+
   /** Starts recording the passes (bake tool). */
   record(): this {
     this.passes = [];
@@ -350,11 +362,13 @@ export class Refiner {
       mids.set(lo, hi, 0, nv);
       return nv;
     };
+    const from = this.origin ? (this.origin[t / 3] ?? 0) : 0;
     const put = (at0: number, x: number, y: number, z: number): void => {
       let at = at0;
       if (at < 0) {
         at = idx.length;
         idx.push(x, y, z);
+        this.origin?.push(from);
       } else {
         idx[at] = x;
         idx[at + 1] = y;

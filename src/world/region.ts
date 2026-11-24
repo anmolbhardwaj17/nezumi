@@ -459,6 +459,12 @@ export interface BuiltRegion {
   look?: RegionLook;
   /** P2B-019 look pass: the region's baked light look (`BAKE_LOOK` numbers over the defaults; render only). */
   bakeLook?: BakeLookTweak;
+  /**
+   * P7-145: targets whose name holds one of these stay on split geometry (their material with them), or `false` for no
+   * bake atlas in this region. For a region where the atlas variant measured slower than the vertex path (bakecheck
+   * `--atlas-ab`).
+   */
+  bakeAtlasSkip?: false | readonly string[];
   /** AI humans that live in this region (patrol routes are anchor names of this region); the runtime spawns them on load. */
   actors?: ActorSpawn[];
   /** Sleeping alley cats (P2-023, `actors/cat`): where each one curls up; the runtime spawns them on load. */

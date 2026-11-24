@@ -1090,6 +1090,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     aoScale: DRAINS_LOOK.aoScale,
     look: DRAINS_LOOK.look,
     bakeLook: DRAINS_LOOK.bake,
+    // P7-145: no bake atlas here. On the High perf view the atlas variant measured 0.26 ms slower than the split
+    // geometry (bakecheck --atlas-ab, IQR 0.02): here the vertex bake programs run 0.14 ms under the plain ones, a driver
+    // layout the atlas variant does not get (P5-085 saw the same sensitivity).
+    bakeAtlasSkip: false,
     reverb: 'pipe',
     // P5-008: the brick floors and quays are wet in any weather: the claws sound damp on them (foley only).
     foleyDamp: true,
