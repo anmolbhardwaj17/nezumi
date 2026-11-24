@@ -192,6 +192,9 @@ export function createSaveMark(): SaveMark {
       root.style.opacity = opacity >= 1 ? '' : opacity.toFixed(3);
       // P7-335: drawn at the HUD scale `k` about its top left corner (phones and tablets), so its box is the scaled size.
       const k = view.k ?? 1;
+      // P7-196: the scale is set here (the text size grows the mark on any screen); 1 leaves the CSS alone.
+      const ks = k === 1 ? '' : String(k);
+      if (root.style.scale !== ks) root.style.scale = ks;
       const at = cornerSlot({ w: root.offsetWidth * k, h: root.offsetHeight * k }, view, avoid);
       lifted = at.lifted;
       root.style.left = `${Math.round(at.x)}px`;

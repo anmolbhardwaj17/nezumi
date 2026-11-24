@@ -98,11 +98,34 @@ export function isPhoneHud(w: number, h: number): boolean {
  * (640 wide or 500 tall or less) 0.74; a tablet (a coarse pointer under 1600 wide, or any window under 1024 wide) 0.86.
  */
 export function hudScaleFor(w: number, h: number, coarse = false): number {
+  return hudBaseScale(w, h, coarse) * textK;
+}
+
+/** The screen's own HUD scale, before the text size (`--hud-base` in styles.css). */
+function hudBaseScale(w: number, h: number, coarse: boolean): number {
   if (isPhoneHud(w, h)) return HUD_K_PHONE;
   if ((coarse && w < 1600) || w < 1024) return HUD_K_TABLET;
   if (w >= 2200 && h >= 1200) return 1.5;
   if (w >= 1600 && h >= 900) return 1.25;
   return 1;
+}
+
+/** P7-196: the UI text size as a factor (1, 1.25, 1.5; `--ui-text-k`), set from the Text size setting by applySettings. */
+let textK = 1;
+export function setHudTextScale(k: number): void {
+  textK = Number.isFinite(k) && k > 0 ? k : 1;
+}
+export function hudTextScale(): number {
+  return textK;
+}
+
+/**
+ * The checkpoint save mark's scale (drawn about its top left corner): the compact HUD's scale on a phone or tablet
+ * (P7-335), else only the text size (P7-196; big screens never grew it, P7-013).
+ */
+export function saveMarkScale(w: number, h: number, coarse = false): number {
+  const base = hudBaseScale(w, h, coarse);
+  return base < 1 ? base * textK : textK;
 }
 
 /**
@@ -390,4 +413,17 @@ export function slideAlongBorder(
     }
   }
   return null;
+}
+
+/**
+ * P7-196: where the toast goes when the step card (`card`) runs under it (a big text size, a narrow window): `null` when they are
+ * apart; else moved right so it starts `gap` px right of the card (`dx`, px), when it then stays `edge` px inside the window and
+ * clear of `keepOff` (the status chips); else under the card (`top`, px).
+ */
+export function toastPlace(toast: Rect, card: Rect, w: number, keepOff: readonly Rect[] = [], gap = 10, edge = 16): { dx: number } | { top: number } | null {
+  if (!rectsOverlap(toast, card, gap - 2)) return null;
+  const dx = card.x1 + gap - toast.x0;
+  const moved = { x0: toast.x0 + dx, y0: toast.y0, x1: toast.x1 + dx, y1: toast.y1 };
+  if (moved.x1 <= w - edge && !keepOff.some((k) => rectsOverlap(moved, k, 4))) return { dx };
+  return { top: card.y1 + gap };
 }

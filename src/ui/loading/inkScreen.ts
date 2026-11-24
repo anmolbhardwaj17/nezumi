@@ -1,5 +1,6 @@
 import { el } from '../menu/dom';
 import { createKeyartView } from '../keyart';
+import { motionReduced } from '../../core/motion';
 
 /**
  * The shared look of the full screen story screens (P2-111 chapter card, P2-112 loading screen): an ink screen over key
@@ -16,13 +17,12 @@ export function inkBackdrop(url: string | null, id: string, extraClass = ''): HT
   return ph;
 }
 
-/** True when the player asked the system for reduced motion: fades become plain cuts. */
+/**
+ * True when the player asked for reduced motion, in the system or (P7-196) with the Reduce motion setting: fades become
+ * plain cuts. Same as `motionReduced` (src/core/motion.ts).
+ */
 export function prefersReducedMotion(): boolean {
-  try {
-    return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
-  }
+  return motionReduced();
 }
 
 /** Resolves when the browser has painted the current DOM (two animation frames), or after `capMs` if frames stall. */

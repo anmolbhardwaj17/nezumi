@@ -1,6 +1,6 @@
 import { actionLabel, actionName, applyRebind, defaultBindings, keySlotSource, primarySource, REBINDABLE_ACTIONS, sourceLabel, saveBindings, takeBindingNotice, type InputManager, type RebindableAction } from '../../core/input';
 import type { FullscreenController } from '../fullscreen';
-import { CAMERA_DISTANCES, CAMERA_FOLLOW_MODES, HINTS_MODES, prefersReducedMotion, QUALITY_NAMES, SENSITIVITY_RANGE, SUBTITLE_SIZES, type CameraDistance, type CameraFollowMode, type SettingsStore } from '../../core/settings';
+import { CAMERA_DISTANCES, CAMERA_FOLLOW_MODES, HINTS_MODES, prefersReducedMotion, QUALITY_NAMES, SENSITIVITY_RANGE, SUBTITLE_SIZES, TEXT_SCALES, type CameraDistance, type CameraFollowMode, type SettingsStore } from '../../core/settings';
 import type { MenuItem, MenuPage, MenuStack, PageFactory } from './model';
 import { MOVE_PRESET_NAMES, type MovePresetName } from '../../actors/player/movePresets';
 
@@ -238,6 +238,16 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
         get: () => s.access.subtitleSize,
         set: (v) => void s.setAccess({ subtitleSize: v as (typeof SUBTITLE_SIZES)[number] }),
       },
+      // P7-196: one size for the HUD, the subtitles and the menus (on top of Subtitle size); the menu grows at once.
+      {
+        kind: 'choice',
+        id: 'text_size',
+        label: 'Text size',
+        help: 'Makes the HUD, the subtitles and the menus bigger. Long menus scroll.',
+        options: TEXT_SCALES.map((v) => ({ value: String(v), label: `${v}%` })),
+        get: () => String(s.access.textScale),
+        set: (v) => void s.setAccess({ textScale: Number(v) as (typeof TEXT_SCALES)[number] }),
+      },
       { kind: 'toggle', id: 'marker', label: 'Objective marker', get: () => s.access.objectiveMarker, set: (v) => void s.setAccess({ objectiveMarker: v }) },
       // P6-002: the goal stays either way; this only sets how much of the method the card shows.
       {
@@ -254,7 +264,7 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
       { kind: 'toggle', id: 'colorblind', label: 'Colorblind detection icons', get: () => s.access.colorblind, set: (v) => void s.setAccess({ colorblind: v }) },
       { kind: 'toggle', id: 'cameraShake', label: 'Camera shake', get: () => s.access.cameraShake, set: (v) => void s.setAccess({ cameraShake: v }) },
       // P7-111: no hit stop and no slow motion in a fight (the hits and the perfect dodge still land, the world just never holds).
-      { kind: 'toggle', id: 'reduce_motion', label: 'Reduce motion', help: 'On: no hit stop and no slow motion in fights. Hits and dodges still count, the game just never pauses or slows for them.', get: () => s.access.reduceMotion, set: (v) => void s.setAccess({ reduceMotion: v }) },
+      { kind: 'toggle', id: 'reduce_motion', label: 'Reduce motion', help: 'On: no hit stop or slow motion in fights, no camera shake, no flashes, and cuts in place of slow fades. Hits and dodges still count.', get: () => s.access.reduceMotion, set: (v) => void s.setAccess({ reduceMotion: v }) },
       cameraRaindropsRow(),
       // P6-030: no long hold is the only way: the line's grip can be a press on and a press off.
       { kind: 'toggle', id: 'line_hold_toggle', label: 'Line hold toggle', help: 'On: press the gadget button once to grip a taut line and again to ease off, instead of keeping it held.', get: () => s.access.lineHoldToggle, set: (v) => void s.setAccess({ lineHoldToggle: v }) },

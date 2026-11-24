@@ -19,7 +19,7 @@ import { createEye, type EyeWidget } from './eyeView';
 import { eyeAngle, eyeColor, eyeKind, eyeShape, nearbyEyes, ringPoint, spreadAngles, type EyeKind, type EyeSource } from './eyes';
 import { carryIconId, carryName } from './carryName';
 import { NoticeQueue } from './noticeQueue';
-import { arcDash, awaySide, clearLeftOf, MARKER_HOLD_M, markerDistance, besideRat, clampToEdge, pipsBeside, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, hudScaleFor, isPhoneHud, markerOpacity, markerRect, pillClear, projectToScreen, pushClear, ratOverlaps, rectAt, slideAlongBorder, type HudItemRect, type RatSide, type Rect } from './layout';
+import { arcDash, awaySide, clearLeftOf, MARKER_HOLD_M, markerDistance, besideRat, clampToEdge, pipsBeside, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, hudScaleFor, saveMarkScale, toastPlace, rectsOverlap, isPhoneHud, markerOpacity, markerRect, pillClear, projectToScreen, pushClear, ratOverlaps, rectAt, slideAlongBorder, type HudItemRect, type RatSide, type Rect } from './layout';
 import type { NoiseRingState } from './noiseRing3d';
 import type { GoalRingState } from './goalRing3d';
 import { createCombatHud } from './combatHud';
@@ -1483,7 +1483,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       else if (nx) drawSave(nx.n, nx.total);
     }
     // P7-335: the scaled save mark keeps its corner (its box is offsetWidth x the HUD scale on a phone or tablet).
-    if (!saveMark.el.hidden) saveMark.update({ w, h, k: hk < 1 ? hk : 1 }, saveAvoid(), toastHold);
+    // P7-196: the text size grows it everywhere (`saveMarkScale`).
+    if (!saveMark.el.hidden) saveMark.update({ w, h, k: saveMarkScale(w, h, coarse) }, saveAvoid(), toastHold);
     const key = glyphs.promptKey;
     if (frame % 6 === 0 || facts === null) {
       facts = src.facts();
@@ -1881,6 +1882,16 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       // P7-347: on a phone in touch mode the chips sit in the top row beside the pause button; with the fight strip up they sit
       // left of it, and left of any touch button they would still cover.
       placeStatusTouch(w, h);
+      // P7-196: the resting stick (a dim ring that only shows where the thumb goes; it jumps to the thumb) steps out of sight
+      // while a tall step card (a big text size) runs over it, so the two never draw over each other.
+      {
+        const stick = document.querySelector<HTMLElement>('.touch-stick');
+        if (stick) {
+          const card = rectOf(tracker);
+          const rest = stick.classList.contains('active') ? null : rectOf(stick);
+          stick.classList.toggle('under-hud', !!card && !!rest && rectsOverlap(card, rest, 2));
+        }
+      }
       // (the line strip owns the top right on a phone in touch mode: the chips move left of it, so it keeps off the objective card only)
       const touchPhone = isPhoneHud(w, h) && document.body.classList.contains('touch-mode');
       const statusRects = Array.from(status.children).map((c) => rectOf(c as HTMLElement)).filter((r): r is Rect => r !== null);
@@ -2002,6 +2013,25 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       const r = toast.getBoundingClientRect();
       toastLowered = ratOverlaps(ratRect, [{ name: 'toast', rect: { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom } }]).length > 0;
       toast.classList.toggle('high', toastLowered);
+    }
+    // P7-196: a big text size (or a narrow window) can bring the step card under the toast: the toast moves right of the card
+    // when it fits there (clear of the status chips), else under it (`toastPlace`).
+    if (!toast.hidden) {
+      if (toast.style.top) toast.style.top = '';
+      if (toast.style.translate) toast.style.translate = '';
+      if (!tracker.hidden) {
+        const r = toast.getBoundingClientRect();
+        const t = tracker.getBoundingClientRect();
+        if (t.width > 0 && r.width > 0) {
+          const chips = Array.from(status.children)
+            .map((c) => c.getBoundingClientRect())
+            .filter((c) => c.width > 0)
+            .map((c) => ({ x0: c.left, y0: c.top, x1: c.right, y1: c.bottom }));
+          const at = toastPlace({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }, { x0: t.left, y0: t.top, x1: t.right, y1: t.bottom }, w, chips);
+          if (at && 'dx' in at) toast.style.translate = `calc(-50% + ${Math.round(at.dx)}px) 0`;
+          else if (at) toast.style.top = `${Math.round(at.top)}px`;
+        }
+      }
     }
 
     // Cheese counter fades after a pickup.

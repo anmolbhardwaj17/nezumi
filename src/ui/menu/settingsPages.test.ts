@@ -49,6 +49,27 @@ describe('Hints row (P6-002)', () => {
   });
 });
 
+describe('Text size and Reduce motion rows (P7-196)', () => {
+  it('Text size offers 100%, 125% and 150% and stores the pick; Reduce motion says what it turns off', () => {
+    const settings = new SettingsStore(null);
+    let stack!: MenuStack;
+    stack = new MenuStack(settingsRoot({ settings, input: { getBindings: defaultBindings, setBindings: () => undefined }, capture: () => undefined, bindingNotice: () => '' }, () => stack));
+    expect(stack.focusId('access')).toBe(true);
+    stack.confirm();
+    const row = stack.page.items.find((i) => i.id === 'text_size');
+    if (row?.kind !== 'choice') throw new Error('no Text size choice row');
+    expect(row.label).toBe('Text size');
+    expect(row.options.map((o) => o.label)).toEqual(['100%', '125%', '150%']);
+    expect(row.get()).toBe('100');
+    row.set('150');
+    expect(settings.access.textScale).toBe(150);
+    const rm = stack.page.items.find((i) => i.id === 'reduce_motion');
+    expect(rm?.help).toMatch(/camera shake/);
+    expect(rm?.help).toMatch(/flashes/);
+    expect(rm?.help).not.toMatch(/\u2014/);
+  });
+});
+
 describe('Key bindings page (P5-071)', () => {
   it('has one row per rebindable action, in order, then Reset and Back', () => {
     const { stack } = bindingsPage();

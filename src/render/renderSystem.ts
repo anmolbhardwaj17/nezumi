@@ -96,7 +96,13 @@ export class RenderSystem {
   /** P2B-025 Camera raindrops setting (Accessibility); the reduced motion preference and Low turn them off too. */
   cameraRaindrops = true;
   /** P2B-025: the browser's reduced motion preference (followed live). */
-  reducedMotion = false;
+  private osReduced = false;
+  /** P7-196: the Reduce motion setting (applySettings). */
+  reduceMotionSetting = false;
+  /** P2B-025, P7-196: reduced motion: the browser's preference or the Reduce motion setting. */
+  get reducedMotion(): boolean {
+    return this.osReduced || this.reduceMotionSetting;
+  }
 
   private scene: THREE.Scene | null = null;
   private camera: THREE.PerspectiveCamera | null = null;
@@ -262,9 +268,9 @@ export class RenderSystem {
     try {
       const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
       if (mq) {
-        this.reducedMotion = mq.matches;
+        this.osReduced = mq.matches;
         mq.addEventListener?.('change', (e) => {
-          this.reducedMotion = e.matches;
+          this.osReduced = e.matches;
         });
       }
     } catch {

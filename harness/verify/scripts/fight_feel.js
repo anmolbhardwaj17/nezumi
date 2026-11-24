@@ -198,6 +198,9 @@ if (C.case === 'feedback') {
   // P7-111: `reduce` runs the same fight with Reduce motion on: every hit still asks for a stop (the event), but the loop never
   // holds a step and never slows (the clock's feel stats stay at 0).
   if (C.reduce) D.ui('setting', { path: 'access.reduceMotion', value: true });
+  // P7-196: the camera shakes asked and started from here (a finisher lunge and the finisher bite each ask for one).
+  const shakes0 = (D.region('cameraSettings', {}).shakes) || { asked: 0, started: 0 };
+  let shakePeak = 0;
   D.region('health', { refill: true });
   const t0 = mark();
   // P5-052: the audio probe's log from here on (the call drains it): every bite and hit plays a gameplay kit class.
@@ -236,7 +239,12 @@ if (C.case === 'feedback') {
       frames++;
     }
     const held = D.clock().feel.stats.heldFrames - f0;
-    await S.waitSim(0.3);
+    // P7-196: the shake's angle on every frame of the next 0.3 s (the shake lasts 0.35 s from the hit).
+    const tEnd = now() + 0.3;
+    for (let i = 0; i < 120 && now() < tEnd; i++) {
+      shakePeak = Math.max(shakePeak, D.region('cameraSettings', {}).shakeDeg || 0);
+      await S.frames(1);
+    }
     const r1 = rat(id);
     const dir = hit.data.pos ? [r0.pos[0] - player().pos[0], r0.pos[2] - player().pos[2]] : [0, 1];
     const dl = Math.hypot(dir[0], dir[1]) || 1;
@@ -405,6 +413,13 @@ if (C.case === 'feedback') {
     // P4-090: four rows (dodge, bite, lunge, and the guard: finish the combo or counter).
     if ((!r.strip || r.strip.length !== 4) && r.healthAfter > 0) bad.push(`hit ${i + 1}: no control strip (${JSON.stringify(r.strip)})`);
   });
+  {
+    const sh = D.region('cameraSettings', {}).shakes || { asked: 0, started: 0 };
+    metrics.shakes = { asked: sh.asked - shakes0.asked, started: sh.started - shakes0.started, peakDeg: r3(shakePeak) };
+    if (!(metrics.shakes.asked >= 1)) bad.push(`no camera shake was asked for in the fight (${JSON.stringify(metrics.shakes)})`);
+    if (C.reduce && (metrics.shakes.started !== 0 || shakePeak > 0)) bad.push(`Reduce motion on but the camera shook: ${JSON.stringify(metrics.shakes)}`);
+    if (!C.reduce && !(metrics.shakes.started >= 1 && shakePeak > 0)) bad.push(`no camera shake on the finishers: ${JSON.stringify(metrics.shakes)}`);
+  }
   if (C.reduce) {
     const fs = D.clock().feel.stats;
     metrics.feelStats = { holds: fs.holds, held: fs.held, heldFrames: fs.heldFrames, slows: fs.slows, slowed: fs.slowed };

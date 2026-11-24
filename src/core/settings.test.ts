@@ -96,7 +96,7 @@ describe('full settings', () => {
     });
     expect(s.audio).toEqual({ master: 1, music: 0, sfx: 0.9, voice: 0.25, chatter: 0.7, ambience: 0.7 });
     expect(s.graphics.quality).toBe('medium');
-    expect(s.access).toEqual({ subtitles: false, subtitleSize: 'medium', lightning: true, cameraShake: true, reduceMotion: false, objectiveMarker: false, hints: 'smart', colorblind: false, cameraRaindrops: true, lineHoldToggle: false });
+    expect(s.access).toEqual({ subtitles: false, subtitleSize: 'medium', textScale: 100, lightning: true, cameraShake: true, reduceMotion: false, objectiveMarker: false, hints: 'smart', colorblind: false, cameraRaindrops: true, lineHoldToggle: false });
     expect(s.controls.toggleSneak).toBe(true);
   });
 
@@ -250,6 +250,30 @@ describe('P2B-025 camera raindrops setting', () => {
     const probe = (): boolean => (asked++, true);
     expect(new SettingsStore(chose, () => false, () => false, probe).load().graphics.quality).toBe('high');
     expect(asked).toBe(0);
+  });
+
+  it('P7-196: Text size is 100, 125 or 150 percent, older files and bad values load 100, and it persists', () => {
+    expect(defaultSettings().access.textScale).toBe(100);
+    expect(normalizeSettings({ version: 5, access: { textScale: 150 } }).access.textScale).toBe(150);
+    expect(normalizeSettings({ version: 5, access: { textScale: 125 } }).access.textScale).toBe(125);
+    expect(normalizeSettings({ version: 5, access: { textScale: 175 } }).access.textScale).toBe(100);
+    expect(normalizeSettings({ version: 5, access: { textScale: '150' } }).access.textScale).toBe(100);
+    expect(normalizeSettings({ version: 4, access: { subtitles: true } }).access.textScale).toBe(100);
+    const data: Record<string, string> = {};
+    const storage = { getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => void (data[k] = v) };
+    new SettingsStore(storage).setAccess({ textScale: 150 });
+    expect(new SettingsStore(storage).load().access.textScale).toBe(150);
+  });
+
+  it('P7-196: GAME.md accessibility defaults: subtitles on, hold to sneak, sensitivity 1, shake on, lightning on, colorblind off', () => {
+    const d = defaultSettings();
+    expect(d.access.subtitles).toBe(true);
+    expect(d.controls.toggleSneak).toBe(false);
+    expect(d.camera.sensitivity).toBe(1);
+    expect(d.access.cameraShake).toBe(true);
+    expect(d.access.lightning).toBe(true);
+    expect(d.access.colorblind).toBe(false);
+    expect(d.access.reduceMotion).toBe(false);
   });
 
   it('P7-263: Reduce motion follows the OS preference on the first run only', () => {

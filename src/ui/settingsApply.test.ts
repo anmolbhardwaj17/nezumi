@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSettings, SettingsStore } from '../core/settings';
 import { applySettings, bindSettings } from './settingsApply';
+import { hudScaleFor, hudTextScale, saveMarkScale } from './hud/layout';
+import { motionReduced } from '../core/motion';
 
 const fakes = () => {
   const vol: Record<string, number> = {};
@@ -29,6 +31,38 @@ describe('applySettings', () => {
     expect(f.targets.dialogue.subtitles).toBe(false);
     expect(f.targets.render.lightningEnabled).toBe(false);
     expect(f.dataset['subSize']).toBe('large');
+  });
+
+  it('P7-196: text size and Reduce motion reach the root element, the HUD scale and the render system', () => {
+    const f = fakes();
+    const s = defaultSettings();
+    applySettings(s, f.targets as never);
+    expect(f.dataset['uiText']).toBe('100');
+    expect(f.dataset['reduceMotion']).toBe('off');
+    expect(hudTextScale()).toBe(1);
+    expect(hudScaleFor(1280, 720)).toBe(1);
+    expect(f.targets.render.lightningEnabled).toBe(true);
+    expect(motionReduced()).toBe(false);
+    s.access.textScale = 150;
+    s.access.reduceMotion = true;
+    applySettings(s, f.targets as never);
+    expect(f.dataset['uiText']).toBe('150');
+    expect(f.dataset['reduceMotion']).toBe('on');
+    expect(hudScaleFor(1280, 720)).toBe(1.5);
+    expect(hudScaleFor(1920, 1080)).toBeCloseTo(1.875);
+    expect(hudScaleFor(844, 390)).toBeCloseTo(1.11);
+    // The save mark: only the text size on a desktop (P7-013 never grew it), the compact scale times it on a phone.
+    expect(saveMarkScale(1920, 1080)).toBe(1.5);
+    expect(saveMarkScale(844, 390)).toBeCloseTo(1.11);
+    // Reduce motion is the umbrella: no flashes whatever Lightning says, the render system and the fades hear it.
+    expect(f.targets.render.lightningEnabled).toBe(false);
+    expect((f.targets.render as { reduceMotionSetting?: boolean }).reduceMotionSetting).toBe(true);
+    expect(motionReduced()).toBe(true);
+    s.access.textScale = 100;
+    s.access.reduceMotion = false;
+    applySettings(s, f.targets as never);
+    expect(hudScaleFor(1920, 1080)).toBe(1.25);
+    expect(motionReduced()).toBe(false);
   });
 
   it('switches quality only when it changed', () => {

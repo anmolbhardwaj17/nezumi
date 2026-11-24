@@ -1225,6 +1225,12 @@ export class CameraRig {
     }
   }
 
+  /**
+   * P7-196: the subtitle tilt's scale, the UI text size as a factor (1, 1.25, 1.5): a bigger text size makes a taller box, so
+   * the view tips down further (the box's top moves up about in step with its text).
+   */
+  subtitleTiltScale = 1;
+
   /** A subtitle box is (true) or is not (false) covering the bottom of the screen: the view eases down so the rat stays clear of it. Returns whether it changed. */
   setSubtitleFraming(on: boolean): boolean {
     const was = this.subtitleOn;
@@ -2917,7 +2923,7 @@ export class CameraRig {
       this.sideS = this.fresh ? want : approach(this.sideS, want, step, O.tau);
       if (Math.abs(this.sideS) < 1e-5 && want === 0) this.sideS = 0;
     }
-    this.euler.set(CAMERA.lookUp * (1 - 0.75 * sq) - elevation - CAMERA.rear.tilt * rear - CAMERA.subtitleTilt * (1 + CAMERA.subtitleHideBoost * hide * (1 - tight)) * this.subtitleS - CAMERA.overlook.tilt * this.tiltK * this.overS, this.sYaw + Math.PI + this.tubeLookS + this.sideS, 0, 'YXZ');
+    this.euler.set(CAMERA.lookUp * (1 - 0.75 * sq) - elevation - CAMERA.rear.tilt * rear - CAMERA.subtitleTilt * this.subtitleTiltScale * (1 + CAMERA.subtitleHideBoost * hide * (1 - tight)) * this.subtitleS - CAMERA.overlook.tilt * this.tiltK * this.overS, this.sYaw + Math.PI + this.tubeLookS + this.sideS, 0, 'YXZ');
     // P4-055 hide peek: the view turns off the rat toward the target (the threat, else the way out), from where the camera
     // really is this step. Move input follows that view. P4-075: `peekFrame` frames the rat's box and the target's whole box
     // (a man standing) off the HUD (the subtitle box too while a line is up, instead of the subtitle tilt); the turn the HUD

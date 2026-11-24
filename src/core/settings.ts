@@ -35,6 +35,8 @@ export function cameraArmScale(d: CameraDistance | undefined): number {
 
 export type QualityName = 'low' | 'medium' | 'high';
 export type SubtitleSize = 'small' | 'medium' | 'large';
+/** P7-196: the UI text size in percent (HUD, subtitles, menus). */
+export type TextScale = 100 | 125 | 150;
 
 export interface AudioSettings {
   /** Linear volumes 0..1. */
@@ -56,11 +58,20 @@ export interface AccessSettings {
   lineHoldToggle: boolean;
   subtitles: boolean;
   subtitleSize: SubtitleSize;
+  /**
+   * P7-196: the UI text size (100, 125 or 150 percent) for the HUD, the subtitles and the menus (`data-ui-text` on the root
+   * element, `--ui-text-k` in styles.css; the HUD's JS boxes read `hudTextScale` in src/ui/hud/layout.ts). Files before it load 100.
+   */
+  textScale: TextScale;
   /** Storm lightning flashes (off for photosensitive players). */
   lightning: boolean;
   /** Camera shake on hard landings (P2-058; off for motion sensitive players). */
   cameraShake: boolean;
-  /** P7-111: no hit stop and no slow motion on a fight hit or a perfect dodge (the world never holds or slows). Files before it load off. */
+  /**
+   * P7-111: no hit stop and no slow motion on a fight hit or a perfect dodge (the world never holds or slows). P7-196: the
+   * umbrella: also no camera shake, no screen flashes (lightning, flickers), no lens drops and cuts in place of slow fades
+   * (`motionReduced` in src/core/motion.ts). Files before it load off.
+   */
   reduceMotion: boolean;
   /** The world-space objective marker. */
   objectiveMarker: boolean;
@@ -118,6 +129,7 @@ export const SENSITIVITY_RANGE = { min: 0.2, max: 3 } as const;
 export const SETTINGS_KEY = 'nezumi.settings';
 
 export const SUBTITLE_SIZES: readonly SubtitleSize[] = ['small', 'medium', 'large'];
+export const TEXT_SCALES: readonly TextScale[] = [100, 125, 150];
 export const HINTS_MODES: readonly HintsMode[] = ['full', 'smart', 'off'];
 export const QUALITY_NAMES: readonly QualityName[] = ['low', 'medium', 'high'];
 
@@ -126,7 +138,7 @@ export const defaultSettings = (): Settings => ({
   camera: { sensitivity: 1, invertX: false, invertY: false, follow: 'strong', distance: 'near' },
   audio: { master: 0.8, music: 0.6, sfx: 0.9, voice: 1, chatter: 0.7, ambience: 0.7 },
   graphics: { quality: 'medium' },
-  access: { subtitles: true, subtitleSize: 'medium', lightning: true, cameraShake: true, reduceMotion: false, objectiveMarker: true, hints: 'smart', colorblind: false, cameraRaindrops: true, lineHoldToggle: false },
+  access: { subtitles: true, subtitleSize: 'medium', textScale: 100, lightning: true, cameraShake: true, reduceMotion: false, objectiveMarker: true, hints: 'smart', colorblind: false, cameraRaindrops: true, lineHoldToggle: false },
   controls: { toggleSneak: false, rumble: true, rumbleStrength: 0.8, movementFeel: DEFAULT_MOVE_PRESET, movementFeelPicked: false },
   display: { fullscreen: false },
   gameplay: { offerSkip: true },
@@ -161,6 +173,7 @@ export function normalizeSettings(raw: unknown): Settings {
   if (acc) {
     if (typeof acc['subtitles'] === 'boolean') d.access.subtitles = acc['subtitles'];
     if ((SUBTITLE_SIZES as readonly unknown[]).includes(acc['subtitleSize'])) d.access.subtitleSize = acc['subtitleSize'] as SubtitleSize;
+    if ((TEXT_SCALES as readonly unknown[]).includes(acc['textScale'])) d.access.textScale = acc['textScale'] as TextScale;
     if (typeof acc['lightning'] === 'boolean') d.access.lightning = acc['lightning'];
     if (typeof acc['cameraShake'] === 'boolean') d.access.cameraShake = acc['cameraShake'];
     if (typeof acc['reduceMotion'] === 'boolean') d.access.reduceMotion = acc['reduceMotion'];

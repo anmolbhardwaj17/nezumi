@@ -34,10 +34,22 @@ body { font-family: var(--font-ui); color: var(--bone); }
   --edge: rgba(46, 230, 214, 0.55);
   --glow: 0 0 18px rgba(46, 230, 214, 0.16), inset 0 0 24px rgba(0, 0, 0, 0.45);
   --muted: rgba(232, 224, 208, 0.72);
-  --sub-size: 21px;
+  /* P7-196: the subtitle size times the UI text size. */
+  --sub-base: 21px;
+  --sub-size: calc(var(--sub-base) * var(--ui-text-k));
 }
-html[data-sub-size='small'] { --sub-size: 17px; }
-html[data-sub-size='large'] { --sub-size: 27px; }
+html[data-sub-size='small'] { --sub-base: 17px; }
+html[data-sub-size='large'] { --sub-base: 27px; }
+
+/* ---------- P7-196: UI text size (Accessibility, 100, 125 or 150 percent) ----------
+   `--ui-text-k` (1, 1.25, 1.5) from `data-ui-text` on the root (applySettings). The HUD takes it through `--hud-k` (the
+   screen's own scale `--hud-base` times the text size; registered as a number so scripts read a plain value), the subtitles
+   through `--sub-size`, the menus by zooming their panel (each panel's box is held inside the window at any zoom: the
+   lists scroll, the rows wrap). hudScaleFor and saveMarkScale in src/ui/hud/layout.ts mirror this for the JS boxes. */
+@property --hud-k { syntax: '<number>'; inherits: true; initial-value: 1; }
+:root { --ui-text-k: 1; --hud-base: 1; --hud-k: calc(var(--hud-base) * var(--ui-text-k)); --hud-scale: none; }
+html[data-ui-text='125'] { --ui-text-k: 1.25; --hud-scale: var(--hud-k); }
+html[data-ui-text='150'] { --ui-text-k: 1.5; --hud-scale: var(--hud-k); }
 
 .keycap {
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
@@ -961,7 +973,9 @@ body.retry-card-up .hud-prompt-slot { opacity: 0; }
 .subtitle-box {
   position: absolute; left: 50%; bottom: clamp(10px, 2.2vh, 26px); transform: translateX(-50%);
   display: flex; gap: 14px; align-items: center;
-  width: min(780px, calc(100vw - 32px)); box-sizing: border-box; padding: 8px 20px 8px 8px;
+  /* P7-196: narrower when the HUD is big (text size), so the line keeps clear of the light gem in the lower left (its box is
+     about 176 px wide at a scale of 1, at 18 px from the edge) and, as it is centred, of the same width on the right. */
+  width: min(780px, calc(100vw - 32px), calc(100vw - 2 * (30px + 176px * var(--hud-k)))); box-sizing: border-box; padding: 8px 20px 8px 8px;
   background: linear-gradient(90deg, rgba(11, 14, 20, 0.94), rgba(11, 14, 20, 0.84));
   border: 1px solid var(--edge); box-shadow: var(--glow);
   pointer-events: none; z-index: 20;
@@ -983,7 +997,7 @@ body.retry-card-up .hud-prompt-slot { opacity: 0; }
 /* A speaker with no painted portrait gets no portrait box (P2-116): the text keeps the box's right padding on the left too. */
 .subtitle-box.no-portrait { padding-left: 20px; min-height: 82px; }
 .sub-body { min-width: 0; }
-.sub-name { font-size: 15px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--sodium); margin-bottom: 2px; }
+.sub-name { font-size: calc(15px * var(--ui-text-k)); font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--sodium); margin-bottom: 2px; }
 .sub-text { font-size: var(--sub-size); line-height: 1.3; font-weight: 500; letter-spacing: 0.01em; color: var(--bone); text-shadow: 0 1px 0 var(--ink); }
 @media (max-width: 640px) {
   .sub-portrait { width: 56px; height: 56px; font-size: 24px; }
@@ -1351,34 +1365,39 @@ body.retry-card-up .hud-prompt-slot { opacity: 0; }
 
 /* P7-013: the HUD scales up on big screens. The left stack (tracker, optional row, tail meter, watch meter) scales as a block
    from its corner (a transform, so the stack's gaps are measured on the scaled boxes), and every other glyph grows by zoom.
-   Glyphs inside the scaled block already scale with it. 1080 p: x1.25, 1440 p: x1.5. Phones and 720 p stay at 1. */
-:root { --hud-k: 1; }
-@media (min-width: 1600px) and (min-height: 900px) { :root { --hud-k: 1.25; } }
-@media (min-width: 2200px) and (min-height: 1200px) { :root { --hud-k: 1.5; } }
-/* P7-335: the same rules carry the compact scale on phones and tablets (the block at the end of this file sets --hud-k). */
+   Glyphs inside the scaled block already scale with it. 1080 p: x1.25, 1440 p: x1.5. Phones and 720 p stay at 1.
+   P7-196: the scale is `--hud-base` times the text size (`--hud-k`, set above). The rules below always apply, through
+   `--hud-scale`: `none` (no scale at all) where the HUD draws at 1, `var(--hud-k)` on the screens of the media list and
+   with a text size over 100. */
+@media (min-width: 1600px) and (min-height: 900px) { :root { --hud-base: 1.25; } }
+@media (min-width: 2200px) and (min-height: 1200px) { :root { --hud-base: 1.5; } }
+/* P7-335: the same rules carry the compact scale on phones and tablets (the block at the end of this file sets --hud-base). */
 @media (min-width: 1600px) and (min-height: 900px), (pointer: coarse) and (max-width: 1599px), (max-width: 1023px), (max-width: 640px), (max-height: 500px) {
-  /* `scale`, not `transform`: a panel's own entrance keyframe animates transform. */
-  .hud-tracker, .hud-optional, .hud-tail, .hud-watch, .hud-tailhold { scale: var(--hud-k); transform-origin: left top; }
-  .hud-watch[data-side='right'], .hud-status { transform-origin: right top; }
-  .hud-status { scale: var(--hud-k); }
-  .hud-gem, .hud-hidden { scale: var(--hud-k); transform-origin: left bottom; }
-  .hud-hidden { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px * var(--hud-k)); }
-  /* P7-239: the world marker (its distance label rides inside it) scales about the spot it points at (the icon's feet), the toast
-     about its top middle, the fight strip about its bottom right corner. P7-251: a part placed from code (marker, squeak, cover
-     tag, boss pointer) gets its scale in the same inline transform (`translate(x, y) scale(var(--hud-k))`, `place` with
-     `scaled`): the `scale` property runs BEFORE `transform`, so it multiplied the translate too and threw the marker off screen at 1440p. */
-  .hud-marker { transform-origin: 18px 44px; }
-  .hud-marker.themed { transform-origin: 26px 60px; }
-  .hud-toast { scale: var(--hud-k); transform-origin: 50% 0; }
-  .hud-fight { scale: var(--hud-k); transform-origin: right bottom; }
-  /* P7-251: the rest of the world parts. The prompt pill scales about its own corner (the slot places it; its translate(-50%, -100%)
-     runs first, so its bottom middle stays on the spot); the 0 by 0 squeak, cover tag and boss pointer boxes scale about the
-     spot (their inline transform carries the scale). The squeak's pop keyframe animates `scale` on its text, a child. */
-  .hud-prompt { scale: var(--hud-k); transform-origin: 0 0; }
-  .hud-squeak, .hud-cover-tag, .hud-boss-pointer { transform-origin: 0 0; }
-  .hud .glyph { zoom: var(--hud-k); }
-  .hud-tracker .glyph, .hud-optional .glyph, .hud-tail .glyph, .hud-watch .glyph, .hud-status .glyph, .hud-gem .glyph, .hud-hidden .glyph, .hud-fight .glyph, .hud-tailhold .glyph, .hud-toast .glyph, .hud-marker .glyph, .hud-prompt .glyph, .hud-squeak .glyph, .hud-cover-tag .glyph, .hud-boss-pointer .glyph { zoom: 1; }
+  :root { --hud-scale: var(--hud-k); }
 }
+/* `scale`, not `transform`: a panel's own entrance keyframe animates transform. */
+.hud-tracker, .hud-optional, .hud-tail, .hud-watch, .hud-tailhold { scale: var(--hud-scale); transform-origin: left top; }
+.hud-watch[data-side='right'], .hud-status { transform-origin: right top; }
+.hud-status { scale: var(--hud-scale); }
+.hud-gem, .hud-hidden { scale: var(--hud-scale); transform-origin: left bottom; }
+.hud-hidden { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px * var(--hud-k)); }
+/* P7-239: the world marker (its distance label rides inside it) scales about the spot it points at (the icon's feet), the toast
+   about its top middle, the fight strip about its bottom right corner. P7-251: a part placed from code (marker, squeak, cover
+   tag, boss pointer) gets its scale in the same inline transform (`translate(x, y) scale(var(--hud-k))`, `place` with
+   `scaled`): the `scale` property runs BEFORE `transform`, so it multiplied the translate too and threw the marker off screen at 1440p. */
+.hud-marker { transform-origin: 18px 44px; }
+.hud-marker.themed { transform-origin: 26px 60px; }
+.hud-toast { scale: var(--hud-scale); transform-origin: 50% 0; }
+.hud-fight { scale: var(--hud-scale); transform-origin: right bottom; }
+/* P7-251: the rest of the world parts. The prompt pill scales about its own corner (the slot places it; its translate(-50%, -100%)
+   runs first, so its bottom middle stays on the spot); the 0 by 0 squeak, cover tag and boss pointer boxes scale about the
+   spot (their inline transform carries the scale). The squeak's pop keyframe animates `scale` on its text, a child. */
+.hud-prompt { scale: var(--hud-scale); transform-origin: 0 0; }
+.hud-squeak, .hud-cover-tag, .hud-boss-pointer { transform-origin: 0 0; }
+.hud .glyph { zoom: var(--hud-k); }
+.hud-tracker .glyph, .hud-optional .glyph, .hud-tail .glyph, .hud-watch .glyph, .hud-status .glyph, .hud-gem .glyph, .hud-hidden .glyph, .hud-fight .glyph, .hud-tailhold .glyph, .hud-toast .glyph, .hud-marker .glyph, .hud-prompt .glyph, .hud-squeak .glyph, .hud-cover-tag .glyph, .hud-boss-pointer .glyph { zoom: 1; }
+/* P7-196: the save mark's scale is set from code (saveMarkScale) about its top left corner. */
+.hud-save { transform-origin: left top; }
 
 /* ---------- P7-087, P7-296: the "Turn your phone sideways" screen (src/ui/rotatePrompt.ts) ---------- */
 /* The title art cropped for portrait (ROTATE_KEYART_FRAME) fills the upper part and fades into ink; the logo and tagline sit
@@ -1456,6 +1475,8 @@ body.retry-card-up .hud-prompt-slot { opacity: 0; }
   transform: translate(calc(var(--sa-l) + var(--u) * 1.2), calc(100vh - var(--sa-b) - var(--u) * 4.1)); opacity: 0.72; pointer-events: none; transition: opacity 140ms;
 }
 .touch-stick.active { opacity: 1; border-color: rgba(46, 230, 214, 0.6); transition: none; }
+/* P7-196: the resting ring steps out of sight under a tall step card (hud.ts); the thumb brings it back where it lands. */
+.touch-stick.under-hud:not(.active) { opacity: 0; }
 .touch-stick.sprint { border-color: var(--sodium); box-shadow: 0 0 14px rgba(255, 158, 61, 0.45); }
 .touch-stick-knob { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 0.9); height: calc(var(--u) * 0.9); border-radius: 50%; background: rgba(232, 224, 208, 0.82); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); transform: translate(-50%, -50%); }
 .touch-stick.sprint .touch-stick-knob { background: var(--sodium); }
@@ -1506,7 +1527,7 @@ body.touch-mode .hud-status { top: calc(max(16px, env(safe-area-inset-top)) + va
 /* In touch mode the subtitle box sits between the light gem and the button cluster. --touch-sub-right (subtitleClearRight in
    touchControls.ts, P7-295) is the left edge of the buttons in the bottom band plus a gap, so a line never covers Sneak or Rear up;
    on the left it keeps clear of the light gem (190 px) and of the resting stick (3.23 units from the left edge) by 24 px. */
-body.touch-mode .subtitle-box { left: auto; transform: none; right: calc(env(safe-area-inset-right, 0px) + var(--touch-sub-right, calc(var(--touch-u, 60px) * 5.75))); width: min(720px, calc(100vw - var(--touch-sub-right, calc(var(--touch-u, 60px) * 5.75)) - max(190px, calc(var(--touch-u, 60px) * 3.23 + 24px)) - env(safe-area-inset-right, 0px) - env(safe-area-inset-left, 0px))); }
+body.touch-mode .subtitle-box { left: auto; transform: none; right: calc(env(safe-area-inset-right, 0px) + var(--touch-sub-right, calc(var(--touch-u, 60px) * 5.75))); width: min(720px, calc(100vw - var(--touch-sub-right, calc(var(--touch-u, 60px) * 5.75)) - max(190px, calc(30px + 176px * var(--hud-k)), calc(var(--touch-u, 60px) * 3.23 + 24px)) - env(safe-area-inset-right, 0px) - env(safe-area-inset-left, 0px))); }
 
 /* ---------- P7-335: the compact HUD on phones and tablets ----------
    One scale for the whole HUD, the same `--hud-k` the big screens use (P7-013): x0.86 on a tablet (a coarse pointer under
@@ -1514,8 +1535,8 @@ body.touch-mode .subtitle-box { left: auto; transform: none; right: calc(env(saf
    rules are the P7-013 block above (its media list takes these sizes too); hudScaleFor in src/ui/hud/layout.ts mirrors the
    queries for the JS boxes. Desktop (1024 px and up with a mouse) stays at 1. Type that the scale would take under about
    12 px is set larger here, so it lands at 12 px or more. */
-@media (pointer: coarse) and (max-width: 1599px), (max-width: 1023px) { :root { --hud-k: 0.86; --card-k: 0.8; } }
-@media (max-width: 640px), (max-height: 500px) { :root { --hud-k: 0.74; --card-k: 0.58; } }
+@media (pointer: coarse) and (max-width: 1599px), (max-width: 1023px) { :root { --hud-base: 0.86; --card-k: 0.8; } }
+@media (max-width: 640px), (max-height: 500px) { :root { --hud-base: 0.74; --card-k: 0.58; } }
 @media (pointer: coarse) and (max-width: 1599px), (max-width: 1023px), (max-width: 640px), (max-height: 500px) {
   /* P7-338: the strips' small type lands at 12 px or more once scaled (x0.86: 14 px; the phone block below sets its own). */
   .hud-fight-kicker, .hud-fight-sub { font-size: 14px; }
@@ -1541,7 +1562,7 @@ body.touch-mode .subtitle-box { left: auto; transform: none; right: calc(env(saf
   /* Dialogue: a smaller line, a smaller portrait. */
   /* P7-338: the dialogue caption (name tag, line, box) at 80% of its desktop size on a tablet (13 px or more). */
   .subtitle-box .sub-text { font-size: max(13px, calc(var(--sub-size) * 0.8)); }
-  .subtitle-box .sub-name { font-size: 12px; }
+  .subtitle-box .sub-name { font-size: calc(12px * var(--ui-text-k)); }
   .subtitle-box .sub-portrait { width: 52px; height: 52px; font-size: 26px; }
   .subtitle-box { padding: 7px 16px 7px 7px; gap: 12px; }
 }
@@ -1549,11 +1570,12 @@ body.touch-mode .subtitle-box { left: auto; transform: none; right: calc(env(saf
   /* Phone: the tracker is the step badge, the goal and (for a while) the hint, no kicker line; small labels set so they
      land at 12 px or more once scaled. */
   /* With no kicker line the goal's second line sits beside the step badge (it pokes 7 px out of the icon box): a wider gap. */
-  .hud-tracker { max-width: min(340px, calc((100vw - 32px) / var(--hud-k))); gap: 15px; }
+  /* P7-196: a bigger text size wraps the goal and hint in a card at most about 330 px wide (drawn), so it stays off the middle. */
+  .hud-tracker { max-width: min(340px, calc(440px / var(--ui-text-k)), calc((100vw - 32px) / var(--hud-k))); gap: 15px; }
   .hud-tracker .hud-kicker { display: none; }
-  .hud-optional { font-size: 16.5px; max-width: min(340px, calc((100vw - 32px) / var(--hud-k))); }
+  .hud-optional { font-size: 16.5px; max-width: min(340px, calc(440px / var(--ui-text-k)), calc((100vw - 32px) / var(--hud-k))); }
   .hud-gem-label { font-size: 16.5px; }
-  .hud-toast { max-width: min(380px, calc((100vw - 32px) / var(--hud-k))); top: max(10px, env(safe-area-inset-top)); font-size: 17px; }
+  .hud-toast { max-width: min(380px, calc(440px / var(--ui-text-k)), calc((100vw - 32px) / var(--hud-k))); top: max(10px, env(safe-area-inset-top)); font-size: 17px; }
   .hud-toast-sub { display: none; }
   .hud-marker-dist { font-size: 16.5px; }
   .hud-save-text { font-size: 17px; }
@@ -1568,10 +1590,10 @@ body.touch-mode .subtitle-box { left: auto; transform: none; right: calc(env(saf
   /* P7-338: the dialogue caption on a phone: about 60% of desktop (portrait 40 px, line 12 px or more, name 12 px), at most 60% of
      the width (touch mode keeps its own right edge and narrows within it), low, so it stays two lines and off the buttons. */
   .subtitle-box, body.touch-mode .subtitle-box { width: min(60vw, 720px); gap: 8px; padding: 5px 10px 5px 5px; bottom: max(8px, env(safe-area-inset-bottom)); }
-  body.touch-mode .subtitle-box { width: min(60vw, 720px, calc(100vw - var(--touch-sub-right, calc(var(--touch-u, 60px) * 5.75)) - max(190px, calc(var(--touch-u, 60px) * 3.23 + 24px)) - env(safe-area-inset-right, 0px) - env(safe-area-inset-left, 0px))); }
+  body.touch-mode .subtitle-box { width: min(60vw, 720px, calc(100vw - var(--touch-sub-right, calc(var(--touch-u, 60px) * 5.75)) - max(190px, calc(30px + 176px * var(--hud-k)), calc(var(--touch-u, 60px) * 3.23 + 24px)) - env(safe-area-inset-right, 0px) - env(safe-area-inset-left, 0px))); }
   .subtitle-box.no-portrait, body.touch-mode .subtitle-box.no-portrait { padding-left: 10px; min-height: 44px; }
   .subtitle-box .sub-text, body.touch-mode .subtitle-box .sub-text { font-size: max(12px, calc(var(--sub-size) * 0.6)); line-height: 1.25; }
-  .subtitle-box .sub-name, body.touch-mode .subtitle-box .sub-name { font-size: 12px; margin-bottom: 0; }
+  .subtitle-box .sub-name, body.touch-mode .subtitle-box .sub-name { font-size: calc(12px * var(--ui-text-k)); margin-bottom: 0; }
   .subtitle-box .sub-portrait, body.touch-mode .subtitle-box .sub-portrait { width: 40px; height: 40px; font-size: 18px; }
   /* P7-338: the tail hold card and the line strip sit on the same scale (placed from code in tailHoldHud.ts and lineHud.ts, which
      read hudScaleFor). Their small type is set so it lands at 12 px or more once scaled; the line strip drops its second
@@ -1620,3 +1642,22 @@ body.touch-mode .subtitle-box { left: auto; transform: none; right: calc(env(saf
   .loading-screen .ink-logo { width: 130px; }
   .loading-progress-label { font-size: 12px; }
 }
+
+/* ---------- P7-196: menus at a bigger text size, and Reduce motion ----------
+   A menu panel (title, pause, settings, key bindings, results, briefs) zooms by the text size; its width and height caps are
+   divided by the zoom so the drawn panel stays inside the window (the list scrolls, rows and the key hint wrap). */
+/* :root[...] .menu-shell .menu-panel outranks the compact menu rules (`.menu-shell.variant-pause .menu-panel` and others). */
+:root:is([data-ui-text='125'], [data-ui-text='150']) .menu-shell .menu-panel {
+  zoom: var(--ui-text-k);
+  max-width: calc((100vw - 32px) / var(--ui-text-k));
+  max-height: calc((100vh - 32px) / var(--ui-text-k));
+}
+:root:is([data-ui-text='125'], [data-ui-text='150']) .menu-shell .menu-column > .menu-panel { max-height: none; }
+html[data-ui-text='125'] .menu-keys, html[data-ui-text='150'] .menu-keys { flex-wrap: wrap; }
+/* Reduce motion (the setting, as `prefers-reduced-motion` does for the system): no flashes and no shakes in the UI, no drift on
+   the art; transitions and keyframes run to their end at once. */
+html[data-reduce-motion='on'] *, html[data-reduce-motion='on'] *::before, html[data-reduce-motion='on'] *::after {
+  animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0ms !important;
+}
+html[data-reduce-motion='on'] .keyart-img { animation: none !important; transform: none !important; }
+html[data-reduce-motion='on'] .hud-tracker.flash, html[data-reduce-motion='on'] .menu-panel.seq-shake { animation: none !important; }

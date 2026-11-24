@@ -899,9 +899,19 @@ export class PlayerSystem {
     return k;
   }
 
-  /** Starts a camera shake of `strength` unless it is 0 or the Camera shake setting is off (it never cuts a stronger shake short). */
+  /** P7-196: camera shakes asked for (`asked`) and started (`started`); the cameraSettings probe reports them. */
+  readonly shakeStats = { asked: 0, started: 0 };
+
+  /**
+   * Starts a camera shake of `strength` unless it is 0, the Camera shake setting is off or (P7-196) Reduce motion is on (it
+   * never cuts a stronger shake short).
+   */
   private shakeCamera(strength: number): void {
-    if (strength > 0 && settings.access.cameraShake !== false) this.rig.shake(strength);
+    if (!(strength > 0)) return;
+    this.shakeStats.asked++;
+    if (settings.access.cameraShake === false || settings.access.reduceMotion) return;
+    this.shakeStats.started++;
+    this.rig.shake(strength);
   }
 
   /**

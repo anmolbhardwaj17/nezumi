@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { arcDash, awaySide, clearLeftOf, besideRat, noiseRingMeters, pipsBeside, pushClear, ratOverlaps, rectAt, borderLength, borderParam, borderPoint, clampToEdge, markerOpacity, markerRect, pillClear, rectsOverlap, decayNoise, formatClock, gemColor, gemStep, hudScaleFor, projectToScreen, slideAlongBorder, type Rect } from './layout';
+import { toastPlace, arcDash, awaySide, clearLeftOf, besideRat, noiseRingMeters, pipsBeside, pushClear, ratOverlaps, rectAt, borderLength, borderParam, borderPoint, clampToEdge, markerOpacity, markerRect, pillClear, rectsOverlap, decayNoise, formatClock, gemColor, gemStep, hudScaleFor, projectToScreen, slideAlongBorder, type Rect } from './layout';
 
 const cam = (): THREE.PerspectiveCamera => {
   const c = new THREE.PerspectiveCamera(70, 16 / 9, 0.02, 100);
@@ -288,4 +288,15 @@ describe('right-anchored box clear of touch buttons (P7-347)', () => {
   it('gives up when it would leave the screen', () => {
     expect(clearLeftOf(box, [{ x0: 300, y0: 100, x1: 800, y1: 200 }], 8, 200)).toBe(0);
   });
+
+  it('P7-196 toastPlace: apart stays, a toast over the card moves right when it fits, else under the card', () => {
+    const card = { x0: 16, y0: 16, x1: 661, y1: 252 };
+    expect(toastPlace({ x0: 700, y0: 96, x1: 900, y1: 150 }, card, 1280)).toBeNull();
+    expect(toastPlace({ x0: 422, y0: 96, x1: 858, y1: 183 }, card, 1280)).toEqual({ dx: 249 });
+    // No room on the right of a narrow window: under the card.
+    expect(toastPlace({ x0: 261, y0: 10, x1: 583, y1: 60 }, { x0: 16, y0: 16, x1: 600, y1: 227 }, 844)).toEqual({ top: 237 });
+    // The status chips on the right: under the card.
+    expect(toastPlace({ x0: 422, y0: 96, x1: 858, y1: 183 }, card, 1280, [{ x0: 1000, y0: 100, x1: 1264, y1: 140 }])).toEqual({ top: 262 });
+  });
 });
+

@@ -3193,3 +3193,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-24 14:47 [P7-409] added: M23 cp_chase: flat untextured blue wall with a beige rectangle behind the torii
 - 2026-11-24 14:47 [P7-410] added: Polish: smoother caught fade with retryAhead; retry record ahead flag
 - 2026-11-24 14:47 [P7-108] done: Checkpoint retry builds the region fresh during the fade (retryAhead; ?retryahead=0 off). Reload under black M09 637 to 141 ms, M20 428 to 178, M23 545 to 117 (builder, load 7 to 9); verifier M23 catch to control 1276 to 960 ms. 5 retries: state digest and leak counts equal retry 1. Fade has a few 40 to 73 ms frames but the 0.45 s black freeze is gone (verifier: players prefer it). M09, M20, M23 ok. Blue wall bug filed P7-409. (verified: Verifier PASS snapshot fc0e07bf)
+- 2026-11-24 14:47 [P7-196] start (attempt 1): Ship: accessibility pass

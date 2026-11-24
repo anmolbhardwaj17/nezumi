@@ -4271,6 +4271,8 @@ export class RegionRuntime {
       this.lastPoseWall = now;
       if (!world.manualCamera) {
         // The camera steps on the sim clock; a subtitle that comes up while the sim is held is framed at once (zero length step).
+        // P7-196: a bigger UI text size makes a taller box: the tilt grows with it.
+        p.rig.subtitleTiltScale = settings.access.textScale / 100;
         if (p.rig.setSubtitleFraming(this.subtitleUp || this.bossSubtitle) && this.game.loop.paused) p.reframe();
         p.rig.setDialogue(this.storyLineUp);
         p.updateCamera(world.camera, feet, frameDt);
@@ -7266,7 +7268,8 @@ export class RegionRuntime {
       // P2-105: `shake` sets the Accessibility "Camera shake" setting (the reply carries it as `shake`).
       if (typeof a['shake'] === 'boolean') settings.setAccess({ cameraShake: a['shake'] });
       const cam = Object.keys(patch).length > 0 ? settings.setCamera(patch).camera : { ...settings.camera };
-      return { ...cam, shake: settings.access.cameraShake };
+      // P7-196: the camera shakes the game asked for and started since the page loaded (Reduce motion or Camera shake off: none start).
+      return { ...cam, shake: settings.access.cameraShake, shakes: this.player ? { ...this.player.shakeStats } : null, shakeDeg: this.player ? this.player.rig.shakeDeg : 0 };
     }
     if (cmd === 'cameraImpact' && this.player) {
       // Debug (P2-105): an impact at `at` (world m; default the rat's feet), as a stomp's contact would be felt: the camera
