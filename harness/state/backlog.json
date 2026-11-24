@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-24T12:48:10.952Z",
+  "updated": "2026-11-24T14:06:49.905Z",
   "phases": [
     {
       "id": "P0",
@@ -24644,11 +24644,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-24T08:08:58.980Z",
-      "started": "2026-11-24T12:48:10.900Z"
+      "started": "2026-11-24T12:48:10.900Z",
+      "done": "2026-11-24T14:06:49.822Z",
+      "summary": "Cause (CPU profile): the results card Haru preview built in one tick (WebGL context, haori make 110 ms, skinning 266 ms, link). Now built one step per results tick with compileAsync; furWeightsAt 266 to 145 ms. tx_chapter_m30 freeze 357 ms to 0 ms (3/3 builder, 1/1 verifier); preview appears without a pop, phone and reduced motion ok.",
+      "verified": "Verifier PASS snapshot 59bf0e5e",
+      "commit": "59bf0e5e"
     },
     {
       "id": "P7-408",
@@ -24682,11 +24686,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-24T09:17:30.023Z",
-      "started": "2026-11-24T12:48:10.951Z"
+      "started": "2026-11-24T12:48:10.951Z",
+      "done": "2026-11-24T14:06:49.888Z",
+      "summary": "Cause: one fogged slab with flat glow window squares, sky past z 13. New inari streetBlock: 8 buildings with ledges, framed windows, AC units, shutters, balconies, drawn unlit and hazed like the cedars, not baked. Same with ?ktx2=0 (older bug). Verifier: fits the night palette, cat readable; M23 ok. Wear and signs at p5 (P7-415).",
+      "verified": "Verifier PASS snapshot 59bf0e5e",
+      "commit": "59bf0e5e"
     },
     {
       "id": "P7-410",
@@ -24781,6 +24789,24 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-24T11:28:26.378Z"
+    },
+    {
+      "id": "P7-415",
+      "phase": "P7",
+      "title": "Polish: inari street block wear and shop signs",
+      "desc": "From P7-409 verifier: the new street block faces are uniform flat planes with a repeating window grid and almost no wear (p7409_after_wide.png); blank sign boxes have no text. Add grime and variation, and a few Japanese shop signs or neon from the signage word list.",
+      "accept": [
+        "block reads lived-in up close by eye",
+        "signs show readable Japanese text"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-24T14:06:49.774Z"
     }
   ]
 }
