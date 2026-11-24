@@ -857,7 +857,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   small('drain_grate', 3.0, 3.0, 0.2);
   // P7-287: the parapets' edges (litter blown against them, two cable runs, the old AC in the far corner): `dressing.ts`.
   dressRoofParts(pb, colliders);
-  const batch = new PropBatch(propKit, { origin: [-1, 0], cell: 20 });
+  // P7-104: one 22 m cell over the 20 x 16 m roof (20 m cells from x -1 split every surface at x 19).
+  const batch = new PropBatch(propKit, { origin: [-1, -1], cell: 22 });
   batch.placeAll([...smalls, ...ROOF_EDGE_SMALLS]);
   await batch.prebuild(ctx.slice);
   const batched = await batch.buildSliced(ctx.slice); // P7-270: the merge spread over frames too
@@ -865,6 +866,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   colliders.push(...batched.colliders);
   disposers.push(() => batched.dispose());
 
+  // P7-104: the decals keep their cells: merging them moves each decal mesh's sort centre against the puddle set.
   const decals = new DecalBatch(20, [-1, 0]);
   const g = (id: string, x: number, z: number, yaw: number, scale: number, y = 0.003, o: { tint?: number; opacity?: number } = {}): DecalPlacement => ({ id, pos: [x, y, z], yaw, scale, orient: 'ground', ...o });
   decals.addAll([

@@ -332,8 +332,12 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   // Caps, butts, crumpled receipts, coins, chopsticks and grime: the seeded small-detail scatter (prefab library),
   // merged and instanced, textured and crumpled, never flat quads. Solid ones (cans) are left to the hand placed cans.
   const propKit = new PropKit();
-  const scattered = splitScatter(scatter({ seed: 'test_street_debris', area: { min: [-1.9, -0.6], max: [2.1, 2.0] }, theme: 'street', y: 0.0035 }));
-  const propBatch = new PropBatch(propKit).placeAll(scattered.props.filter((p) => placementColliders(p).length === 0));
+  // P7-104: the patch straddles x 0 and z 0, so the prop cells start at its min corner (cells at world 0 split every
+  // surface into 4 meshes). The decals keep their 4 cells: one decal mesh sorts by its bounding centre, and merged the
+  // grime splat in the puddle sorted behind the puddle (the transparent order changed what shows).
+  const debrisMin: [number, number] = [-1.9, -0.6];
+  const scattered = splitScatter(scatter({ seed: 'test_street_debris', area: { min: debrisMin, max: [2.1, 2.0] }, theme: 'street', y: 0.0035 }));
+  const propBatch = new PropBatch(propKit, { origin: debrisMin }).placeAll(scattered.props.filter((p) => placementColliders(p).length === 0));
   const propBuilt = propBatch.build();
   root.add(propBuilt.group);
   const decalBuilt = new DecalBatch().addAll(scattered.decals.map((d) => ({ id: d.id, pos: d.pos, yaw: d.yaw, scale: d.scale }))).build();

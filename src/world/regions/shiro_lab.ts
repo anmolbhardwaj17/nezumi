@@ -453,7 +453,7 @@ async function build(_ctx: BuildContext, variant: { time: string; weather: strin
   // The run lane stays clear (its speed check runs over it).
   avoid.push({ min: [-hx, -3.8], max: [hx, -2.4] });
   const scattered = splitScatter(scatter({ seed: 'shiro_lab', area: { min: [-hx + 0.2, -2.3], max: [hx - 0.2, hz - 0.2] }, theme: 'street', y: 0.0035, density: 0.9, avoid }));
-  const propBuilt = new PropBatch(propKit).placeAll(scattered.props.filter((p) => !p.id.startsWith('can_'))).build();
+  const propBuilt = new PropBatch(propKit, { cell: 12, origin: [-hx, -hz] }).placeAll(scattered.props.filter((p) => !p.id.startsWith('can_'))).build();
   root.add(propBuilt.group);
 
   const v = (p: readonly [number, number, number]): THREE.Vector3 => new THREE.Vector3(p[0], p[1], p[2]);

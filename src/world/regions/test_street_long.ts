@@ -183,9 +183,11 @@ async function build(ctx: BuildContext, look: RegionVariant): Promise<BuiltRegio
     props.push(...sc.props.filter((q) => placementColliders(q).length === 0));
     decals.push(...sc.decals);
   }
-  const propBuilt = new PropBatch(propKit).placeAll(props).build();
+  // P7-104: the street straddles x 0: 12 m cells from its west edge keep each surface one mesh across and 3 along.
+  const cells = { cell: 12, origin: [-6, 7.8] as [number, number] };
+  const propBuilt = new PropBatch(propKit, cells).placeAll(props).build();
   extra.add(propBuilt.group);
-  const decalBuilt = new DecalBatch().addAll(decals.map((d) => ({ id: d.id, pos: d.pos, yaw: d.yaw, scale: d.scale }))).build();
+  const decalBuilt = new DecalBatch(cells.cell, cells.origin).addAll(decals.map((d) => ({ id: d.id, pos: d.pos, yaw: d.yaw, scale: d.scale }))).build();
   extra.add(decalBuilt.group);
 
   base.root.add(extra);

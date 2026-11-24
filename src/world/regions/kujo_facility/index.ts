@@ -1066,7 +1066,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   place('rubber_band', 20.9, RACK_TOP, 2.15, 0.6);
   place('paper_scrap', 23.2, RACK_TOP, 6.9, 1.1);
   place('rubber_band', 22.4, RACK_TOP, 6.45, 2.4);
-  const decals = new DecalBatch(20, [-1, -1]);
+  const decals = new DecalBatch(26, [-1, -1]); // P7-104: one cell for the whole floor (20 m split the floor decals at x 19)
   const g = (id: string, x: number, z: number, yaw: number, scale: number, o: { tint?: number; opacity?: number } = {}): DecalPlacement => ({ id, pos: [x, 0.002, z], yaw, scale, orient: 'ground', ...o });
   const tags: DecalPlacement[] = [];
   for (const r of RACKS) {

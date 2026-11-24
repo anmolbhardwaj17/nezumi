@@ -364,7 +364,7 @@ async function build(_ctx: BuildContext, variant: { time: string; weather: strin
     { min: [-0.6, -0.2] as [number, number], max: [1.8, 1.9] as [number, number] },
   ];
   const scattered = splitScatter(scatter({ seed: 'crow_lab', area: { min: [-hx + 0.2, -hz + 0.2], max: [hx - 0.2, hz - 0.2] }, theme: 'street', y: 0.0035, density: 0.7, avoid }));
-  const propBuilt = new PropBatch(propKit).placeAll(scattered.props.filter((p) => !p.id.startsWith('can_'))).build();
+  const propBuilt = new PropBatch(propKit, { cell: 12, origin: [-hx, -hz] }).placeAll(scattered.props.filter((p) => !p.id.startsWith('can_'))).build();
   root.add(propBuilt.group);
 
   // ---- The city beyond the north parapet (the day or night skyline card).
