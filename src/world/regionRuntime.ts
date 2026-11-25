@@ -1599,7 +1599,6 @@ export class RegionRuntime {
     // The last point the screen may repaint: from the teardown to the warm up below everything runs in one go.
     await opts.onProgress?.(0.75, 'world');
     this.lastPoseSim = -1;
-    this.lastPoseFeet = null;
     this.shadowFollowing = false;
     // A region left by the last hand over and still waiting for its disposal goes first.
     this.disposeLeft();
@@ -1836,8 +1835,6 @@ export class RegionRuntime {
   }
 
   private lastPoseSim = -1;
-  /** P6-072: the feet point (sim) Haru was last posed at: how far a frame moved him sets its pose slices (`poseSlices`). */
-  private lastPoseFeet: [number, number, number] | null = null;
   private lastPoseWall = -1;
 
   private setupPhysics(built: BuiltRegion, scene: THREE.Scene, opts: LoadOptions, variant: RegionVariant, lap: (k: string) => void = () => undefined): void {
@@ -4290,13 +4287,9 @@ export class RegionRuntime {
       const animDt = Math.min(POSE_SLICE, poseDt);
       // P6-072: Haru is posed on all of the frame's sim time, in slices (`poseSlices`): a loaded frame at time scale 4 runs
       // up to 0.2 s of sim, and one call (0.1 s at most) left the drawn body behind the feet on a fast climb, out of the lens,
-      // only under load. P6-075: a fast frame is cut by his move (the gallop's foot planner), never finer than a sim step.
-      const at = p.controller.feetPosition();
-      const last = this.lastPoseFeet;
-      const moved = this.lastPoseSim >= 0 && last ? Math.hypot(at[0] - last[0], at[1] - last[1], at[2] - last[2]) : 0;
-      this.lastPoseFeet = at;
+      // only under load. P7-377: by time only; the foot planner walks a long call through on its own 60 Hz steps.
       this.lastPoseSim = simTime;
-      const feet = p.syncFrame(alpha, poseSlices(poseDt, moved, this.game.loop.stepSec));
+      const feet = p.syncFrame(alpha, poseSlices(poseDt));
       this.cordView?.update(animDt, p.cordGrip());
       this.threadView?.update(p.threadLineDraw());
       this.launcherView?.update(simTime);

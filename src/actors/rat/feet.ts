@@ -67,6 +67,16 @@ export const FOOT_GAITS: Partial<Record<RatState, FootGait>> = {
   run: { stride: 0.3, duty: [0.24, 0.3], offs: [0.06, 0, 0.56, 0.5], lift: [0.008, 0.014], reach: [-0.005, 0.0], toeOff: [0.3, 0.5], out: [0.008, 0.008] },
 };
 
+/**
+ * P7-377: the planner's own step (s). The gait is made at 60 Hz: a planner call of 3 or 4 sim steps (a slow frame at 20 or
+ * 15 fps, or a mission frame at time scale 4) jumps a third of the gallop's cycle and steps past whole stances, so the
+ * front and hind pairs mix and two of three touch downs (and their claw foley) are lost. A longer call is walked through
+ * in equal internal steps of at most this, the body and the cycle moving part way along the call on each.
+ */
+export const PLAN_STEP = 1 / 60;
+/** Most internal steps in one planner call (a long hitch is not walked through further). */
+export const PLAN_STEPS = 8;
+
 /** A trailing planted foot lifts when, at the rate its reach is shrinking, it would have less than this share left next frame. */
 const TRAIL_MARGIN = 0.01;
 /** How long a step takes when the rat steps its feet back under itself standing still (s). */
@@ -202,6 +212,15 @@ export class FootPlanner {
   private readonly prevBack = [0, 0, 0, 0];
   private readonly prevPlanted = [false, false, false, false];
   private readonly fromNow = v3();
+  /** P7-377: the body and cycle of the last call (`update` walks a long call from there), valid after a whole update. */
+  private readonly last = { cycle: 0, pos: v3(), yaw: 0, ok: false };
+  private readonly subPos = v3();
+  private readonly subGirdles: Vec3[] = [v3(), v3(), v3(), v3()];
+  /**
+   * P7-377: how far along its call the step being planned is (1 on a call's last step). The reach and swing back the last
+   * solve measured change over a whole call: an internal step part way along extrapolates them only that far.
+   */
+  private along = 1;
 
   constructor() {
     this.feet = FOOT_NAMES.map(() => ({
@@ -243,6 +262,7 @@ export class FootPlanner {
       f.support = y;
     });
     this.ready = true;
+    this.last.ok = false;
   }
 
   get initialised(): boolean {
@@ -275,10 +295,15 @@ export class FootPlanner {
       f.toYaw += dyaw;
       f.support += d.y;
     }
+    if (this.last.ok) {
+      mv(this.last.pos);
+      this.last.yaw += dyaw;
+    }
   }
 
   invalidate(): void {
     this.ready = false;
+    this.last.ok = false;
   }
 
   /**
@@ -412,7 +437,7 @@ export class FootPlanner {
     if (m === undefined) return false;
     const prev = this.prevMargin[i] as number;
     const fall = Math.max(0, prev - m);
-    return m - fall * 1.1 < TRAIL_MARGIN;
+    return m - fall * 1.1 * this.along < TRAIL_MARGIN;
   }
 
   /** How far planted foot i is behind its girdle along the heading (m, world; negative when it is ahead). */
@@ -434,7 +459,7 @@ export class FootPlanner {
     if (a === undefined || lim === undefined) return false;
     // At the rate it has been swinging back, would it pass the limit next frame?
     const prev = this.prevBack[i] as number;
-    return a + (this.prevPlanted[i] ? Math.max(0, a - prev) : 0) > lim;
+    return a + (this.prevPlanted[i] ? Math.max(0, a - prev) * this.along : 0) > lim;
   }
 
   /** Is planted foot i behind its girdle (the leg trailing)? */
@@ -476,7 +501,54 @@ export class FootPlanner {
     this.events.push({ kind: 'down', foot: i, t: this.t, cycle: inp.cycle, pos: { ...f.plant } });
   }
 
+  /**
+   * Plans the feet for one call of `inp.dt` s. P7-377: a call longer than `PLAN_STEP` (a slow frame, a mission frame at time
+   * scale 4) is walked through in equal internal steps from the last call's body and cycle to this one's, so every
+   * touch down the 60 Hz gait would make lands (with its own time) and the pairs keep their order. What the last solve
+   * measured (strain, reach margin, leg swing back) is the same on every internal step, and is taken as last call's once.
+   */
   update(inp: PlanInput): void {
+    const L = this.last;
+    const n = L.ok && this.ready && inp.dt > PLAN_STEP * 1.25 ? Math.min(PLAN_STEPS, Math.ceil(inp.dt / PLAN_STEP - 0.25)) : 1;
+    if (n > 1) {
+      // The gait cycle wraps (the animator keeps its phase under 64 cycles): walk the short way.
+      let dc = inp.cycle - L.cycle;
+      dc -= 64 * Math.round(dc / 64);
+      const dyaw = wrapAngle(inp.yaw - L.yaw);
+      const sub: PlanInput = { ...inp, dt: inp.dt / n, pos: this.subPos };
+      const gs = inp.girdles;
+      if (gs) sub.girdles = this.subGirdles;
+      for (let k = 1; k < n; k++) {
+        const u = k / n;
+        sub.cycle = L.cycle + dc * u;
+        sub.yaw = L.yaw + dyaw * u;
+        this.subPos.x = L.pos.x + (inp.pos.x - L.pos.x) * u;
+        this.subPos.y = L.pos.y + (inp.pos.y - L.pos.y) * u;
+        this.subPos.z = L.pos.z + (inp.pos.z - L.pos.z) * u;
+        if (gs) {
+          // The girdles were measured where the body is drawn at the call's end: carried back with the body.
+          for (let i = 0; i < 4; i++) {
+            const g = gs[i] as Vec3;
+            const o = this.subGirdles[i] as Vec3;
+            o.x = g.x + this.subPos.x - inp.pos.x;
+            o.y = g.y + this.subPos.y - inp.pos.y;
+            o.z = g.z + this.subPos.z - inp.pos.z;
+          }
+        }
+        this.along = u;
+        this.step(sub, false);
+      }
+      this.along = 1;
+      this.step({ ...inp, dt: inp.dt / n }, true);
+    } else this.step(inp, true);
+    L.cycle = inp.cycle;
+    copy(L.pos, inp.pos);
+    L.yaw = inp.yaw;
+    L.ok = this.ready;
+  }
+
+  /** One planner step. `last` false: an internal step of a long call (swing feet are posed only on the last). */
+  private step(inp: PlanInput, last: boolean): void {
     this.t += inp.dt;
     this.gait = FOOT_GAITS[inp.state] ?? FOOT_GAITS.walk ?? null;
     if (!this.ready) this.reset(inp);
@@ -542,9 +614,11 @@ export class FootPlanner {
         this.landing(inp, i, Math.min(0.4, tau), f, left);
         if (f.s >= 1) this.touchDown(inp, i, f);
       }
-      this.pose(inp, i, f, want);
+      // A stance foot's pose sets its toe off lift (read at its lift off); a swinging foot's arc only matters as drawn.
+      if (last || f.stance) this.pose(inp, i, f, want);
     }
     if (this.events.length > 64) this.events.splice(0, this.events.length - 64);
+    if (!last) return;
     for (let i = 0; i < 4; i++) {
       this.prevMargin[i] = inp.margin?.[i] ?? 1;
       this.prevBack[i] = inp.back?.[i] ?? 0;
