@@ -100,6 +100,7 @@ import type { KillVolume, VerbContext } from '../actors/player/verbs';
 import { loadVariant, parseVariant, WEATHER_PRESETS, type RegionLook, type RegionVariant } from '../render/look';
 import type { RenderSystem } from '../render/renderSystem';
 import { captureDrawStats, findNanPixels, pickAt, toggleDraws, toggleLights } from '../debug/drawStats';
+import { CullAudit } from '../debug/cullAudit';
 import { propCost, type PropBox } from '../debug/propCost';
 import { PropIsolation } from '../debug/propIsolate';
 import { frameTraceEvent, frameTraceTake, lastPerfSamples, recentCpuMs, setFrameTrace } from '../debug/frameProbe';
@@ -480,6 +481,7 @@ export class RegionRuntime {
     private readonly fade?: FadeApi,
     private readonly saveStore?: SaveStore,
   ) {
+    if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('cullaudit') === '1') this.cullAudit.start(2);
     this.manager = new RegionManager(REGION_LOADERS, () => ({ quality: this.render.quality, setLook: (v) => {
         this.render.setVariant(v);
         this.lastVariant = this.render.variant;
@@ -1497,6 +1499,8 @@ export class RegionRuntime {
   private retryGen = 0;
   /** Debug (P7-108): `?retryahead=0` turns the retry build ahead off (the A/B and the negative control). */
   private readonly retryAheadOff = typeof location !== 'undefined' && new URLSearchParams(location.search).get('retryahead') === '0';
+  /** P7-445: how far each actor's drawn body reaches out of its cull sphere (`region('cullAudit')`, `?cullaudit=1` from boot). */
+  private readonly cullAudit = new CullAudit(() => this.world?.scene ?? null, typeof location !== 'undefined' && new URLSearchParams(location.search).get('cullaudit') === '1');
   /** Debug (P7-108): the last retry build ahead (`region('loadProfile').retryAhead` on the load that took it). */
   lastRetryAhead: { id: string; ms: number; mode: CutAheadMode | null; ready: boolean; skipped?: string } | null = null;
 
@@ -7423,6 +7427,15 @@ export class RegionRuntime {
           ? m.fitSpots(world.scene, Array.isArray(a['ids']) ? (a['ids'] as string[]) : [])
           : m.fitCoverage(world.scene, world.camera, { ...(typeof a['cols'] === 'number' ? { cols: a['cols'] } : {}), ...(typeof a['rows'] === 'number' ? { rows: a['rows'] } : {}) }),
       );
+    }
+    // Debug (P7-445): `{on: true, every}` samples every `every`th frame, `{on: false}` stops, `{reset: true}` clears, `{sample:
+    // true}` measures now; returns the rows (mesh label, worst vertex distance over the cull sphere's radius, culled).
+    if (cmd === 'cullAudit') {
+      if (a['reset'] === true) this.cullAudit.reset();
+      if (a['on'] === true) this.cullAudit.start(typeof a['every'] === 'number' ? a['every'] : 1);
+      if (a['on'] === false) this.cullAudit.stop();
+      if (a['sample'] === true) this.cullAudit.sample();
+      return { on: this.cullAudit.on, rows: this.cullAudit.report() };
     }
     if (cmd === 'drawStats' && this.world) {
       // Debug (P2-119): draw calls and triangles of the next frame by pass (main, shadow, reflections) and by object.

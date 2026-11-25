@@ -366,6 +366,45 @@
     { "id": "r3_top", "from": "a_r3_end", "feet": [23.45, 1.2, 6.65], "yaw": 1.5708, "pitch": 0.2 },
     { "id": "tetsu_cage", "from": "tetsu_cage", "feet": [23.85, 0, 4.5], "yaw": 1.5708, "pitch": 0.15 }
    ]
+  },
+  {
+   "id": "lod_edge",
+   "_note": "P7-445: actor culling at the frame edge (rats and humans are frustum culled by their rest sphere at 2x and 2.5x, P7-417): roof C at dusk, a staged officer (blind and deaf, cones off), free cameras. Haru half off the left edge at rat height, the officer cut by the top and right edges from close and low, and a rat's-eye camera 15 cm behind Haru with only his back in the bottom of the frame. Shoot with NEZUMI_QUERY=actorlod=0 for the before (nothing culled).",
+   "region": "rooftops",
+   "sheet": "lod_p7445",
+   "variant": { "time": "dusk", "weather": "clear" },
+   "stage": [["aiCones", {"on": false}], ["aiSpawn", {"spec": {"id": "lod_man", "archetype": "officer", "at": "ladder_top", "route": [], "overrides": {"fillRate": 0, "hearing": 0}}}]],
+   "poses": [
+    { "id": "rat_left", "stage": [["aiStage", {"id": "lod_man", "at": [22.3, 0, 8.5], "yaw": 3.6}]], "feet": [21.8, 0, 5.5], "yaw": 0.3, "pitch": 0.1, "camera": { "pos": [21.45, 0.14, 4.75], "target": [20.438, -0.22, 7.551] } },
+    { "id": "human_edge", "stage": [["aiStage", {"id": "lod_man", "at": [22.3, 0, 8.5], "yaw": 3.6}]], "feet": [21.8, 0, 5.5], "yaw": 0.3, "pitch": 0.1, "camera": { "pos": [21.2, 0.5, 6.4], "target": [23.921, 0.054, 7.581] } },
+    { "id": "rats_eye", "stage": [["aiStage", {"id": "lod_man", "at": [22.3, 0, 8.5], "yaw": 3.6}]], "feet": [21.8, 0, 5.5], "yaw": 0.3, "pitch": 0.1, "camera": { "pos": [21.72, 0.07, 5.36], "target": [23.14, 0.97, 7.845] } }
+   ]
+  },
+  {
+   "id": "lod_far",
+   "_note": "P7-445: the human far level (Low and Medium only, P7-417) from one fixed camera on roof C at dusk: the staged officer 9.65 m from the camera (whole), 10.35 m (just past the switch band, the far level) and 12.5 m. Compare 9.65 with 10.35 for a pop, and each with the NEZUMI_QUERY=actorlod=0 set.",
+   "region": "rooftops",
+   "sheet": "lod_p7445",
+   "variant": { "time": "dusk", "weather": "clear" },
+   "stage": [["aiCones", {"on": false}], ["aiSpawn", {"spec": {"id": "lod_man", "archetype": "officer", "at": "ladder_top", "route": [], "overrides": {"fillRate": 0, "hearing": 0}}}]],
+   "poses": [
+    { "id": "near_9_65", "stage": [["aiStage", {"id": "lod_man", "at": [20.4, 0, 10.45], "yaw": 3.3}]], "feet": [21.3, 0, 1.6], "yaw": 0.1, "pitch": 0.1, "camera": { "pos": [20.4, 0.25, 0.8], "target": [20.4, 0.85, 12.0] } },
+    { "id": "far_10_35", "stage": [["aiStage", {"id": "lod_man", "at": [20.4, 0, 11.15], "yaw": 3.3}]], "feet": [21.3, 0, 1.6], "yaw": 0.1, "pitch": 0.1, "camera": { "pos": [20.4, 0.25, 0.8], "target": [20.4, 0.85, 12.0] } },
+    { "id": "far_12_5", "stage": [["aiStage", {"id": "lod_man", "at": [20.4, 0, 13.3], "yaw": 3.3}]], "feet": [21.3, 0, 1.6], "yaw": 0.1, "pitch": 0.1, "camera": { "pos": [20.4, 0.25, 0.8], "target": [20.4, 0.85, 12.0] } }
+   ]
+  },
+  {
+   "id": "lod_sun",
+   "_note": "P7-445: the clustered shadow casters (P7-417) under the lowest sun of the game (roof C at dusk, 14 degrees from the west): Haru by the east parapet with his shadow reaching the wall, the staged officer 1.7 m on with his long shadow on the parapet, and a rat's-eye close-up of Haru and his shadow. Compare with the NEZUMI_QUERY=actorlod=0 set (the full caster) on Medium and on High (lookquality=high).",
+   "region": "rooftops",
+   "sheet": "lod_p7445",
+   "variant": { "time": "dusk", "weather": "clear" },
+   "stage": [["aiCones", {"on": false}], ["aiSpawn", {"spec": {"id": "lod_man", "archetype": "officer", "at": "ladder_top", "route": [], "overrides": {"fillRate": 0, "hearing": 0}}}]],
+   "poses": [
+    { "id": "rat_wall", "stage": [["aiStage", {"id": "lod_man", "at": [22.95, 0, 5.3], "yaw": 0}]], "feet": [23.1, 0, 3.6], "yaw": 0, "pitch": 0.1, "camera": { "pos": [22.2, 0.15, 2.2], "target": [23.3, 0.1, 3.9] } },
+    { "id": "human_wall", "stage": [["aiStage", {"id": "lod_man", "at": [22.95, 0, 5.3], "yaw": 0}]], "feet": [23.1, 0, 3.6], "yaw": 0, "pitch": 0.1, "camera": { "pos": [22.1, 0.35, 2.9], "target": [23.2, 1.0, 5.6] } },
+    { "id": "rat_close", "stage": [["aiStage", {"id": "lod_man", "at": [22.95, 0, 5.3], "yaw": 0}]], "feet": [23.1, 0, 3.6], "yaw": 0, "pitch": 0.1, "camera": { "pos": [22.95, 0.09, 3.2], "target": [23.25, 0.03, 3.65] } }
+   ]
   }
  ],
  "perf": {

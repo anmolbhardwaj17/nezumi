@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { RatModel, RAT_SHADOW_LOD } from '../actors/rat/ratModel';
 import { HumanModel } from '../actors/human/humanModel';
-import { actorLodFar, clusterIndex, clusterLevel, setActorLodQuality, useDistanceLod, useShadowLod } from './lodIndex';
+import { CatModel } from '../actors/cat/catModel';
+import { actorLodFar, clusterIndex, clusterLevel, farLevelNow, LOD_BAND, partKeys, setActorLodQuality, useDistanceLod, useShadowLod } from './lodIndex';
 
 const tris = (g: THREE.BufferGeometry): number => (g.index ? g.index.count : g.getAttribute('position').count) / 3;
 
@@ -145,5 +146,69 @@ describe('clustered LOD index (P7-417, P7-391)', () => {
     expect(sh.count / 3).toBeLessThan(tris(g) * 0.8);
     expect(h.mesh.frustumCulled).toBe(true);
     expect(h.mesh.boundingSphere!.radius).toBeGreaterThan(1.4);
+  });
+
+  it('P7-445: the far level switches with a band, so a camera hovering at the switch distance never flips it', () => {
+    const h = LOD_BAND / 2;
+    expect(farLevelNow(10 + h * 0.5, 10, false)).toBe(false);
+    expect(farLevelNow(10 + h * 1.1, 10, false)).toBe(true);
+    expect(farLevelNow(10 - h * 0.5, 10, true)).toBe(true);
+    expect(farLevelNow(10 - h * 1.1, 10, true)).toBe(false);
+    expect(farLevelNow(50, Infinity, true)).toBe(false);
+    // Jitter of a few cm round the switch: one change, not one a frame.
+    let far = false;
+    let flips = 0;
+    for (let i = 0; i < 200; i++) {
+      const next = farLevelNow(10 + 0.05 * Math.sin(i * 0.7) + i * 0.002, 10, far);
+      if (next !== far) flips++;
+      far = next;
+    }
+    expect(flips).toBeLessThanOrEqual(1);
+  });
+
+  it('P7-445: a cat is culled by its padded rest sphere and casts a clustered coat with no eyes', () => {
+    const c = new CatModel({ look: 'shiro' });
+    const g = c.mesh.geometry;
+    expect(c.mesh.frustumCulled).toBe(true);
+    g.computeBoundingSphere();
+    expect(c.mesh.boundingSphere!.radius).toBeCloseTo(g.boundingSphere!.radius * 2, 5);
+    const fur = g.groups[0]!;
+    const sh = drawWith(c.mesh, fur, 'shadow');
+    expect(sh.index).not.toBe(g.index);
+    // Shiro's coat of locks clusters less than a rat's fur: 40k to 28k on Low and Medium, 34k on High.
+    expect(sh.count / 3).toBeLessThan(tris(g) * 0.9);
+    expect(drawWith(c.mesh, g.groups[1]!, 'shadow').count).toBe(-1);
+    // The main pass draws the whole coat.
+    expect(drawWith(c.mesh, fur, 'main').index).toBe(g.index);
+  });
+
+  it('P7-445: part keys keep a layer 3 mm over another (a cap over the hair) out of the other layer\'s clusters', () => {
+    const inner = new THREE.SphereGeometry(0.1, 48, 32);
+    const outer = new THREE.SphereGeometry(0.103, 48, 32);
+    const n = inner.getAttribute('position').count;
+    const pos = new Float32Array(n * 6);
+    pos.set(inner.getAttribute('position').array as Float32Array, 0);
+    pos.set(outer.getAttribute('position').array as Float32Array, n * 3);
+    const nor = new Float32Array(n * 6);
+    nor.set(inner.getAttribute('normal').array as Float32Array, 0);
+    nor.set(outer.getAttribute('normal').array as Float32Array, n * 3);
+    const ii = inner.index!.array;
+    const idx = new Uint32Array(ii.length * 2);
+    for (let i = 0; i < ii.length; i++) {
+      idx[i] = ii[i]!;
+      idx[ii.length + i] = ii[i]! + n;
+    }
+    // Hair brown inside, a navy cap outside.
+    const col = new Float32Array(n * 6);
+    for (let v = 0; v < n * 2; v++) col.set(v < n ? [0.35, 0.22, 0.12] : [0.05, 0.06, 0.2], v * 3);
+    const keys = partKeys(col);
+    expect(new Set(keys).size).toBe(2);
+    const mixed = (ci: Uint32Array): number => {
+      let k = 0;
+      for (let i = 0; i < ci.length; i += 3) if (new Set([ci[i]! < n, ci[i + 1]! < n, ci[i + 2]! < n]).size > 1) k++;
+      return k;
+    };
+    expect(mixed(clusterIndex(pos, idx, { cell: 0.02, normals: nor }))).toBeGreaterThan(0);
+    expect(mixed(clusterIndex(pos, idx, { cell: 0.02, normals: nor, keys }))).toBe(0);
   });
 });

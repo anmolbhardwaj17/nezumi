@@ -1,0 +1,314 @@
+{
+  "set": "p7445_off_high",
+  "commit": "48bed0df",
+  "dirty": true,
+  "madeAt": "2026-11-25T21:08:48.619Z",
+  "quality": "medium",
+  "dpr": 1,
+  "viewport": [
+    1280,
+    720
+  ],
+  "width": 960,
+  "simStart": {
+    "t": 2.9999999999999942,
+    "steps": 180,
+    "scale": 1,
+    "lockstep": true
+  },
+  "encode": {
+    "blur": 0.7,
+    "dither": 0.5
+  },
+  "totalBytes": 1844131,
+  "shots": {
+    "lod_edge_rat_left": {
+      "view": "lod_edge",
+      "pose": "rat_left",
+      "region": "rooftops",
+      "cam": [
+        21.45,
+        0.14,
+        4.75
+      ],
+      "dir": [
+        -0.337,
+        -0.12,
+        0.934
+      ],
+      "rat": [
+        21.8,
+        0,
+        5.5
+      ],
+      "clear": true,
+      "simT": 9.933,
+      "grade": "rooftops/dusk/clear",
+      "mean": 0.187,
+      "dark": 0.22,
+      "verdict": "ok",
+      "rgb": [
+        59.092,
+        43.315,
+        51.112
+      ],
+      "bytes": 213636
+    },
+    "lod_edge_human_edge": {
+      "view": "lod_edge",
+      "pose": "human_edge",
+      "region": "rooftops",
+      "cam": [
+        21.2,
+        0.5,
+        6.4
+      ],
+      "dir": [
+        0.907,
+        -0.149,
+        0.394
+      ],
+      "rat": [
+        21.8,
+        0,
+        5.5
+      ],
+      "clear": true,
+      "simT": 10.917,
+      "grade": "rooftops/dusk/clear",
+      "mean": 0.328,
+      "dark": 0.08,
+      "verdict": "ok",
+      "rgb": [
+        110.546,
+        76.818,
+        63.808
+      ],
+      "bytes": 244446
+    },
+    "lod_edge_rats_eye": {
+      "view": "lod_edge",
+      "pose": "rats_eye",
+      "region": "rooftops",
+      "cam": [
+        21.72,
+        0.07,
+        5.36
+      ],
+      "dir": [
+        0.473,
+        0.3,
+        0.828
+      ],
+      "rat": [
+        21.8,
+        0,
+        5.5
+      ],
+      "clear": true,
+      "simT": 11.9,
+      "grade": "rooftops/dusk/clear",
+      "mean": 0.287,
+      "dark": 0.06,
+      "verdict": "ok",
+      "rgb": [
+        95.677,
+        66.565,
+        68.611
+      ],
+      "bytes": 164872
+    },
+    "lod_far_near_9_65": {
+      "view": "lod_far",
+      "pose": "near_9_65",
+      "region": "rooftops",
+      "cam": [
+        20.4,
+        0.25,
+        0.8
+      ],
+      "dir": [
+        0,
+        0.053,
+        0.999
+      ],
+      "rat": [
+        21.3,
+        0,
+        1.6
+      ],
+      "clear": true,
+      "simT": 15.933,
+      "grade": "rooftops/dusk/clear",
+      "mean": 0.162,
+      "dark": 0.37,
+      "verdict": "ok",
+      "rgb": [
+        55.769,
+        35.52,
+        49.443
+      ],
+      "bytes": 184509
+    },
+    "lod_far_far_10_35": {
+      "view": "lod_far",
+      "pose": "far_10_35",
+      "region": "rooftops",
+      "cam": [
+        20.4,
+        0.25,
+        0.8
+      ],
+      "dir": [
+        0,
+        0.053,
+        0.999
+      ],
+      "rat": [
+        21.3,
+        0,
+        1.6
+      ],
+      "clear": true,
+      "simT": 16.917,
+      "grade": "rooftops/dusk/clear",
+      "mean": 0.162,
+      "dark": 0.37,
+      "verdict": "ok",
+      "rgb": [
+        55.799,
+        35.544,
+        49.472
+      ],
+      "bytes": 181778
+    },
+    "lod_far_far_12_5": {
+      "view": "lod_far",
+      "pose": "far_12_5",
+      "region": "rooftops",
+      "cam": [
+        20.4,
+        0.25,
+        0.8
+      ],
+      "dir": [
+        0,
+        0.053,
+        0.999
+      ],
+      "rat": [
+        21.3,
+        0,
+        1.6
+      ],
+      "clear": true,
+      "simT": 17.9,
+      "grade": "rooftops/dusk/clear",
+      "mean": 0.162,
+      "dark": 0.37,
+      "verdict": "ok",
+      "rgb": [
+        55.854,
+        35.58,
+        49.501
+      ],
+      "bytes": 183531
+    },
+    "lod_sun_rat_wall": {
+      "view": "lod_sun",
+      "pose": "rat_wall",
+      "region": "rooftops",
+      "cam": [
+        22.2,
+        0.15,
+        2.2
+      ],
+      "dir": [
+        0.543,
+        -0.025,
+        0.839
+      ],
+      "rat": [
+        23.1,
+        0,
+        3.6
+      ],
+      "clear": true,
+      "simT": 21.933,
+      "grade": "rooftops/dusk/clear",
+      "mean": 0.266,
+      "dark": 0.16,
+      "verdict": "ok",
+      "rgb": [
+        93.35,
+        60.575,
+        56.635
+      ],
+      "bytes": 247447
+    },
+    "lod_sun_human_wall": {
+      "view": "lod_sun",
+      "pose": "human_wall",
+      "region": "rooftops",
+      "cam": [
+        22.1,
+        0.35,
+        2.9
+      ],
+      "dir": [
+        0.368,
+        0.218,
+        0.904
+      ],
+      "rat": [
+        23.1,
+        0,
+        3.6
+      ],
+      "clear": true,
+      "simT": 22.917,
+      "grade": "rooftops/dusk/clear",
+      "mean": 0.303,
+      "dark": 0.04,
+      "verdict": "ok",
+      "rgb": [
+        102.9,
+        69.324,
+        73.225
+      ],
+      "bytes": 161718
+    },
+    "lod_sun_rat_close": {
+      "view": "lod_sun",
+      "pose": "rat_close",
+      "region": "rooftops",
+      "cam": [
+        22.95,
+        0.09,
+        3.2
+      ],
+      "dir": [
+        0.551,
+        -0.11,
+        0.827
+      ],
+      "rat": [
+        23.1,
+        0,
+        3.6
+      ],
+      "clear": true,
+      "simT": 23.9,
+      "grade": "rooftops/dusk/clear",
+      "mean": 0.288,
+      "dark": 0.13,
+      "verdict": "ok",
+      "rgb": [
+        104.051,
+        65.698,
+        53.398
+      ],
+      "bytes": 262194
+    }
+  }
+}

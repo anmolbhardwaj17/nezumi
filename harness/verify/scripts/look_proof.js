@@ -88,7 +88,9 @@ try {
         if (typeof p.arm === 'number') args.arm = p.arm;
         if (!D.region('cameraPlace', args)) return fail(`${name}: cameraPlace failed`);
         await S.waitSim(settle);
-        if (typeof p.camera === 'string') {
+        // P7-445: `camera` may also be a free pose `{pos, target}` (the actor framed at a frame edge); the follow camera's clear
+        // line (cameraInfo) does not apply to it.
+        if (typeof p.camera === 'string' || (p.camera && Array.isArray(p.camera.pos) && Array.isArray(p.camera.target))) {
           D.setCamera(p.camera);
           await S.waitSim(0.3);
         }
@@ -97,7 +99,7 @@ try {
       await S.frames(2);
       const ci = D.region('cameraInfo') || {};
       const pos = D.state().player ? D.state().player.pos : null;
-      const rec = { name, view: v.id, pose: p.id, region: v.region, cam: ci.pos ? r3(ci.pos) : null, dir: ci.dir ? r3(ci.dir) : null, rat: pos ? r3(pos) : null, clear: ci.clear !== false, t: Math.round(D.clock().t * 1000) / 1000 };
+      const rec = { name, view: v.id, pose: p.id, region: v.region, cam: ci.pos ? r3(ci.pos) : null, dir: ci.dir ? r3(ci.dir) : null, rat: pos ? r3(pos) : null, clear: ci.clear !== false || (p.camera !== null && typeof p.camera === 'object'), t: Math.round(D.clock().t * 1000) / 1000 };
       // P2B-010: the colour grade on screen (key and blend; null on Low or with ?grade=off: no LUT).
       const gr = D.region('grade');
       rec.grade = gr && gr.built && gr.on ? gr.key : null;

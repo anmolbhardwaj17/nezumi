@@ -24,6 +24,35 @@ export interface ClusterOpts {
   count?: number;
   /** Vertex normals (3 per vertex): a normal bucket splits clusters across thin sheets. Without, position only. */
   normals?: ArrayLike<number>;
+  /**
+   * P7-445: a small integer per vertex (`partKeys`): vertices of different keys never share a cluster, so a layer over
+   * another (a cap over the hair, a collar over the neck) keeps its own vertices. Without, one key.
+   */
+  keys?: ArrayLike<number>;
+}
+
+/**
+ * P7-445: one key per vertex from its colour (each channel in `levels` steps) and an optional second attribute's first
+ * component (`extra`, `stride` numbers a vertex, rounded): the human far level's layers. A cap 3 mm over the hair has the
+ * same normal bucket and grid cell as the hair under it, so without keys a cluster's one vertex was the hair's or the cap's
+ * by chance and the far officer's cap showed holes of skin and hair (lod_far look proof, Medium).
+ */
+export function partKeys(colors: ArrayLike<number>, levels = 8, extra?: ArrayLike<number>, stride = 1): Uint16Array {
+  const n = Math.floor(colors.length / 3);
+  const out = new Uint16Array(n);
+  const ids = new Map<number, number>();
+  const q = (x: number): number => Math.max(0, Math.min(levels - 1, Math.floor(x * levels)));
+  for (let v = 0; v < n; v++) {
+    const e = extra ? Math.round(extra[v * stride] as number) + 1 : 0;
+    const raw = ((e * levels + q(colors[v * 3] as number)) * levels + q(colors[v * 3 + 1] as number)) * levels + q(colors[v * 3 + 2] as number);
+    let id = ids.get(raw);
+    if (id === undefined) {
+      id = ids.size;
+      ids.set(raw, id);
+    }
+    out[v] = id;
+  }
+  return out;
 }
 
 function bucketOf(normals: ArrayLike<number> | undefined, v: number): number {
@@ -41,7 +70,9 @@ function bucketOf(normals: ArrayLike<number> | undefined, v: number): number {
 
 /** The clustered triangle list (vertex numbers of the source buffer), in source order. */
 export function clusterIndex(position: ArrayLike<number>, index: ArrayLike<number>, opts: ClusterOpts): Uint32Array {
-  const { cell, normals } = opts;
+  const { cell, normals, keys } = opts;
+  let nk = 1;
+  if (keys) for (let i = 0; i < keys.length; i++) nk = Math.max(nk, (keys[i] as number) + 1);
   const start = opts.start ?? 0;
   const end = Math.min(index.length, start + (opts.count ?? index.length));
   const inv = 1 / cell;
@@ -70,7 +101,7 @@ export function clusterIndex(position: ArrayLike<number>, index: ArrayLike<numbe
     const x = position[v * 3] as number;
     const y = position[v * 3 + 1] as number;
     const z = position[v * 3 + 2] as number;
-    const key = (((Math.floor(x * inv) - lx) * ny + (Math.floor(y * inv) - ly)) * nz + (Math.floor(z * inv) - lz)) * 6 + bucketOf(normals, v);
+    const key = ((((Math.floor(x * inv) - lx) * ny + (Math.floor(y * inv) - ly)) * nz + (Math.floor(z * inv) - lz)) * 6 + bucketOf(normals, v)) * nk + (keys ? (keys[v] as number) : 0);
     let c = clusterOfKey.get(key);
     if (c === undefined) {
       c = clusterOfKey.size;
@@ -182,7 +213,7 @@ export interface LodLevel {
  * Clusters each geometry group on its own (`cell` in geometry units), so a group's material keeps its own triangles;
  * groups listed in `keep` (an eye group) are copied whole. Without groups, the whole index is one range.
  */
-export function clusterLevel(geo: THREE.BufferGeometry, cell: number, keep: readonly number[] = []): LodLevel | null {
+export function clusterLevel(geo: THREE.BufferGeometry, cell: number, keep: readonly number[] = [], keys?: ArrayLike<number>): LodLevel | null {
   const pos = geo.getAttribute('position');
   const src = geo.getIndex()?.array;
   if (!pos || !src) return null;
@@ -192,7 +223,7 @@ export function clusterLevel(geo: THREE.BufferGeometry, cell: number, keep: read
   const groups: LodLevel['groups'] = [];
   let at = 0;
   ranges.forEach((r, i) => {
-    const part = keep.includes(i) ? Uint32Array.from(Array.prototype.slice.call(src, r.start, r.start + r.count) as number[]) : clusterIndex(pos.array, src, { cell, start: r.start, count: r.count, normals });
+    const part = keep.includes(i) ? Uint32Array.from(Array.prototype.slice.call(src, r.start, r.start + r.count) as number[]) : clusterIndex(pos.array, src, { cell, start: r.start, count: r.count, normals, ...(keys ? { keys } : {}) });
     parts.push(part);
     groups.push({ start: at, count: part.length });
     at += part.length;
@@ -209,8 +240,22 @@ export function clusterLevel(geo: THREE.BufferGeometry, cell: number, keep: read
 const lodTmp = new THREE.Vector3();
 
 /**
+ * P7-445: the far level's switch band (m). A mesh goes far past `far + LOD_BAND / 2` and comes back whole under
+ * `far - LOD_BAND / 2`, so a camera hovering at the switch distance (the rat idling or turning 10 m from a guard) never
+ * flips the level frame to frame.
+ */
+export const LOD_BAND = 0.6;
+
+/** P7-445: the far or whole choice with its band (pure, tested): `was` the level drawn last. */
+export function farLevelNow(dist: number, far: number, was: boolean): boolean {
+  if (!Number.isFinite(far)) return false;
+  return was ? dist > far - LOD_BAND / 2 : dist > far + LOD_BAND / 2;
+}
+
+/**
  * Draws `level` in place of the full geometry in any pass whose camera is more than `far` m from the mesh (`far` read
- * each draw, so a quality preset can change it; Infinity keeps the full mesh). Shadow passes keep their own hooks.
+ * each draw, so a quality preset can change it; Infinity keeps the full mesh), with a switch band (`LOD_BAND`). Shadow
+ * passes keep their own hooks.
  */
 export function useDistanceLod(mesh: THREE.Mesh, level: LodLevel, far: () => number): void {
   if (ACTOR_LOD_OFF) return;
@@ -218,13 +263,13 @@ export function useDistanceLod(mesh: THREE.Mesh, level: LodLevel, far: () => num
   let gStart = 0;
   let gCount = 0;
   let swapped = false;
+  let wasFar = false;
   type Range = { start: number; count: number };
   mesh.onBeforeRender = (_r, _s, camera, geo, _m, g): void => {
     swapped = false;
-    const d = far();
-    if (!Number.isFinite(d)) return;
     mesh.getWorldPosition(lodTmp);
-    if (lodTmp.distanceToSquared(camera.getWorldPosition(LOD_CAM)) <= d * d) return;
+    wasFar = farLevelNow(lodTmp.distanceTo(camera.getWorldPosition(LOD_CAM)), far(), wasFar);
+    if (!wasFar) return;
     const group = g as unknown as Range | null;
     own = geo.index;
     geo.index = level.index;

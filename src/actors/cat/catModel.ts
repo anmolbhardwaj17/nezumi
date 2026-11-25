@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { dirAngles, facingOf, registerIdleProbe, type IdleProbeEntry } from '../../debug/idleProbe';
+import { actorCulling, actorShadowCell, shadowLodIndexFor, useShadowLod } from '../../render/lodIndex';
 import { makeWettable } from '../../render/materials';
 import { CAT_BONE_NAMES, rigBone } from './catRig';
 import { catLook, type CatLook, type CatLookDef } from './catLook';
@@ -199,6 +200,14 @@ const stripe = new THREE.Color(CAT_COLORS.stripe);
 export const WET_LOOK = { tint: [0.93, 0.95, 0.98] as const, crease: 0.42, gloss: 0.3, spec: 2.4, lift: 0.1 } as const;
 const WET_MATERIAL = { wetRoughness: 0.46, darken: 0.97, envBoost: 1.4 } as const;
 
+/**
+ * P7-445: the cat's shadow pass draws its coat through a clustered index (`render/lodIndex.ts`, m in the world: `cell` on
+ * High, `cellLow` on Low and Medium), as the rat's (P7-417). The key light's shadow texel is 5 mm on High and 1 to 2 cm on
+ * Medium and Low, its normal bias 12 mm, so the clustered caster casts the same shadow.
+ */
+export const CAT_SHADOW_LOD = { cell: 0.004, cellLow: 0.006 } as const;
+const ZERO3 = new THREE.Vector3();
+
 export class CatModel {
   readonly object = new THREE.Group();
   readonly mesh: THREE.SkinnedMesh;
@@ -207,6 +216,11 @@ export class CatModel {
   private readonly bones = new Map<string, THREE.Bone>();
   private readonly ordered: THREE.Bone[];
   private readonly restPos = new Map<string, THREE.Vector3>();
+  /** P7-445: the rest pose's cull sphere centre (object space) and the root bone's rest place, so the sphere follows the root. */
+  private cullRest = new THREE.Vector3();
+  private get rootRest(): THREE.Vector3 {
+    return this.restPos.get('root') ?? ZERO3;
+  }
   private readonly furU = {
     catBreath: { value: 0 },
     catStripe: { value: new THREE.Vector3(stripe.r, stripe.g, stripe.b) },
@@ -483,8 +497,18 @@ export class CatModel {
     // Its own shadow map edge ran jagged along the haunch and the curled flank (self shadowing at rat scale texels): the
     // cat casts shadows but does not receive them; the fur shader's floor bounce keeps its underside from going flat.
     this.mesh.receiveShadow = false;
-    // The rest pose's bounds do not hold a leaping or curled cat.
-    this.mesh.frustumCulled = false;
+    // P7-445: culled by the rest pose's sphere at twice its radius (as rats and humans, P7-417): a leaping, stretched or curled
+    // cat stays inside it (actor_cull_audit). Given up front, so three never skins every vertex on the CPU for it.
+    const rest = (g.boundingSphere ?? new THREE.Sphere()).clone();
+    rest.radius *= 2;
+    this.cullRest = rest.center.clone();
+    this.mesh.boundingSphere = rest;
+    this.mesh.frustumCulled = actorCulling();
+    // P7-445: the shadow pass draws a clustered index of the coat and skips the eyes (CAT_SHADOW_LOD, one per look).
+    if (this.mesh.castShadow) {
+      const idx = shadowLodIndexFor(S, g, actorShadowCell(CAT_SHADOW_LOD.cell, CAT_SHADOW_LOD.cellLow) / L.scale);
+      if (idx) useShadowLod(this.mesh, idx);
+    }
     this.object.add(this.mesh);
     this.mesh.bind(new THREE.Skeleton(this.ordered));
 
@@ -545,6 +569,13 @@ export class CatModel {
     const root = this.bone('root');
     root.position.set(p.rootPos[0], p.rootPos[1], p.rootPos[2]);
     root.rotation.set(p.rootRot[1], p.rootRot[0], p.rootRot[2], 'YXZ');
+    // P7-445: the cull sphere rides the root: a boss clip moves the whole body on it (Shiro's slip hang dropped the body over
+    // the edge to 1.29 of the rest sphere's radius, actor_cull_audit with ?cullaudit=1); the limbs stay inside the 2x radius.
+    const sphere = this.mesh.boundingSphere;
+    if (sphere) {
+      root.updateMatrix();
+      sphere.center.copy(this.cullRest).sub(this.rootRest).applyMatrix4(root.matrix);
+    }
     // Shut eyes squash to a lid line; the glow fades with the opening.
     const open = Math.min(1, Math.max(0, p.eyeOpen));
     // P4-054: the look's calm opening is the whole eye under its drawn lid; wider lifts the lid, less squashes the eye

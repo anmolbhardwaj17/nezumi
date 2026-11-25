@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { assets } from '../../assets/registry';
 import { makeWettable } from '../../render/materials';
-import { actorCulling, actorLodFar, actorShadowCell, clusterLevel, shadowLodIndexFor, useDistanceLod, useShadowLod, type LodLevel } from '../../render/lodIndex';
+import { actorCulling, actorLodFar, actorShadowCell, clusterLevel, partKeys, shadowLodIndexFor, useDistanceLod, useShadowLod, type LodLevel } from '../../render/lodIndex';
 import { PROBE_FRAG_DECL, probeFragBody, probeProgramKey, probeUniforms, registerProbeActor, type ProbeUniforms } from '../../render/probes';
 import type { HumanPose } from './gait';
 import { GlbHuman } from './glbRig';
@@ -59,6 +59,12 @@ export const HUMAN_SHADOW_LOD = { cell: 0.012, cellLow: 0.02 } as const;
  * the triangles: at 10 m a 2 cm step is a pixel or two, in the haze. A priest at 14 m behind the torii cost 24k a frame.
  */
 export const HUMAN_FAR_LOD = { far: 10, cell: 0.02 } as const;
+/**
+ * P7-445: the cull sphere is the rest pose's at this many times its radius. At 2 (P7-417) the lamp pose with a held item
+ * (arms up at a lamp overhead, the held item raised with them) reached 0.96 of it in actor_cull_audit: 2.5 keeps a fifth
+ * of the radius spare.
+ */
+export const HUMAN_CULL_PAD = 2.5;
 const farLevels = new WeakMap<object, LodLevel | null>();
 
 const warned = new Set<string>();
@@ -321,11 +327,11 @@ export class HumanModel {
     this.mesh.name = `human:${id}:body`;
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
-    // P7-417: culled by the rest pose's sphere at twice its radius (a man lying flat, an arm thrown up stays inside): a priest
-    // behind the camera drew 24k triangles a frame. Given up front, so three never skins every vertex on the CPU for it.
+    // P7-417: culled by the rest pose's sphere grown by HUMAN_CULL_PAD (a man lying flat, an arm thrown up stays inside): a
+    // priest behind the camera drew 24k triangles a frame. Given up front, so three never skins every vertex on the CPU for it.
     bodyGeo.computeBoundingSphere();
     const restSphere = (bodyGeo.boundingSphere ?? new THREE.Sphere()).clone();
-    restSphere.radius *= 2;
+    restSphere.radius *= HUMAN_CULL_PAD;
     this.mesh.boundingSphere = restSphere;
     this.mesh.frustumCulled = actorCulling();
     // P7-417: the shadow pass draws a clustered index of the body (HUMAN_SHADOW_LOD.cell m in the world).
@@ -333,7 +339,10 @@ export class HumanModel {
     if (shadowIdx) useShadowLod(this.mesh, shadowIdx);
     let far = farLevels.get(arrays);
     if (far === undefined) {
-      far = clusterLevel(bodyGeo, HUMAN_FAR_LOD.cell / scale);
+      // P7-445: one cluster set per colour part and face mark (`partKeys`), so a cap never mixes with the hair under it.
+      const col = bodyGeo.getAttribute('color');
+      const det = bodyGeo.getAttribute('detail');
+      far = clusterLevel(bodyGeo, HUMAN_FAR_LOD.cell / scale, [], col ? partKeys(col.array, 8, det?.array, 2) : undefined);
       farLevels.set(arrays, far);
     }
     if (far) useDistanceLod(this.mesh, far, () => actorLodFar(HUMAN_FAR_LOD.far));

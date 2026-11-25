@@ -12,10 +12,10 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 describe('look proof poses.json', () => {
   const poses = loadPoses();
 
-  it('the committed poses are valid: 21 views of 3 poses (P2B-019 added den_east, P3-025 pachinko, P3-027 gadoshita and gadoshita_rain, P4-020 rooftops and rooftops_dusk, P4-021 rooftops_fog and rooftops_rain, P4-023 inari_shrine, P4-025 sento, P5-008 storm_drains and storm_drains_reach, P5-020 koban and koban_wing, P5-030 storm_drains_storm_boss, _ring and _fort, the storm_drains_storm perf view, P6-038 the shotengai_day perf view, P6-016 kujo_facility, _b, _storm and _storm_b, the kujo_facility perf view; P7-193 the four connectors, gonzo_arena and shotengai_full), 25 perf views', () => {
+  it('the committed poses are valid: 21 views of 3 poses (P2B-019 added den_east, P3-025 pachinko, P3-027 gadoshita and gadoshita_rain, P4-020 rooftops and rooftops_dusk, P4-021 rooftops_fog and rooftops_rain, P4-023 inari_shrine, P4-025 sento, P5-008 storm_drains and storm_drains_reach, P5-020 koban and koban_wing, P5-030 storm_drains_storm_boss, _ring and _fort, the storm_drains_storm perf view, P6-038 the shotengai_day perf view, P6-016 kujo_facility, _b, _storm and _storm_b, the kujo_facility perf view; P7-193 the four connectors, gonzo_arena and shotengai_full; P7-445 lod_edge, lod_far and lod_sun), 25 perf views', () => {
     expect(validatePoses(poses)).toEqual([]);
-    expect(poses.views.length).toBe(30);
-    expect(poses.views.flatMap((v) => v.poses).length).toBe(90);
+    expect(poses.views.length).toBe(33);
+    expect(poses.views.flatMap((v) => v.poses).length).toBe(99);
     expect(poses.perf.views.map((v) => v.id)).toEqual(['den', 'den_hub', 'ramen_kitchen', 'shotengai_west', 'back_alley', 'pachinko', 'gadoshita', 'rooftops', 'shotengai_day', 'rooftops_rain', 'inari_shrine', 'sento', 'storm_drains', 'koban', 'storm_drains_storm', 'kujo_facility', 'harbor', 'harbor_dock', 'kurosawa_hq', 'conn_den_kitchen', 'conn_sento_drains', 'conn_koban_alley', 'conn_facility_harbor', 'gonzo_arena', 'shotengai_full']);
   });
 
