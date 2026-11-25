@@ -1337,6 +1337,14 @@ export interface UnderGapSpec {
 
 /** The real detail under a fridge or cabinet: levelling feet, condenser coils, a cord, dust bunnies, a lost coin, AO. */
 export function underGap(b: PartBuilder, s: UnderGapSpec): void {
+  for (const it = underGapSteps(b, s); !it.next().done; );
+}
+
+/**
+ * `underGap` in stages (P7-442): a staged prefab (`PrefabDef.steps`, the vending machine) gives the frame back between
+ * them in a background build (it was the machine's longest stage). The same parts in the same order.
+ */
+export function* underGapSteps(b: PartBuilder, s: UnderGapSpec): Generator<void, void, void> {
   const seed = s.seed;
   const from = b.parts.length;
   const clear = (x: number, r: number): boolean => !(s.keepClear ?? []).some(([a, c]) => x + r > a && x - r < c);
@@ -1351,6 +1359,7 @@ export function underGap(b: PartBuilder, s: UnderGapSpec): void {
       }
     }
   }
+  yield;
   if (s.coils) {
     // A condenser grid at the back: a black tube snaking across with wire fins.
     const pts: V3[] = [];
@@ -1374,9 +1383,11 @@ export function underGap(b: PartBuilder, s: UnderGapSpec): void {
     b.cyl('metal', 0xd9a93a, 0.0115, 0.0115, 0.0016, { at: [cx, 0.0009, s.front - 0.05] }, 16);
     b.cyl('metal', 0xc0c4cc, 0.01, 0.01, 0.0015, { at: [s.w * 0.28, 0.0009, s.back + 0.12] }, 14);
   }
+  yield;
   // Dust: a grey film everywhere it is never mopped, thicker toward the back; bunnies in the corners and along the back.
   dustPatch(b, 0, (s.back + s.front) / 2 - 0.01, s.w * 0.5, (s.front - s.back) * 0.5, seed, 0x6e6a62);
   dustPatch(b, -s.w * 0.22, s.back + 0.06, s.w * 0.25, 0.05, seed + 1, 0x8a857c);
+  yield;
   const nb = s.bunnies ?? 5;
   for (let k = 0; k < nb; k++) {
     const x = (rnd(k, seed) - 0.5) * (s.w - 0.08);
@@ -1384,7 +1395,9 @@ export function underGap(b: PartBuilder, s: UnderGapSpec): void {
     const r = Math.min(s.h * 0.35, 0.012 + 0.012 * rnd(k + 40, seed));
     if (!clear(x, r * 1.5) && zz > s.front - 0.25) continue;
     dustBunny(b, x, zz, r, seed + k * 7);
+    yield;
   }
+  yield;
   // A bottle cap and a crumpled wrapper that rolled under.
   if (clear(s.w * 0.3, 0.02)) b.cyl('metal', 0xc23a2c, 0.0135, 0.0135, 0.006, { at: [s.w * 0.3, 0.003, s.front - 0.09] }, 12);
   b.add('paper', 0xe6dcc6, flat(new THREE.IcosahedronGeometry(0.009, 0)), { at: [-s.w * 0.3, 0.005, s.back + 0.09], scale: [1.3, 0.6, 1] });

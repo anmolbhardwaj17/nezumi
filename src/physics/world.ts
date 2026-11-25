@@ -7,6 +7,7 @@ import { bulkyBlockGroups, cameraQueryGroups, GROUP_BITS, interactionGroups, len
 const GROUP_BULKY_QUERY = GROUP_BITS.player;
 const GROUP_BULKY_BIT = GROUP_BITS.bulkyBlock;
 import { RatController } from './ratController';
+import { noPredicateClosures, RawQueries, skipStepRemap } from './rawQuery';
 import type { Surface } from '../systems/noise';
 
 /** `surfaceBelow`'s side rays when the centre ray finds nothing: within the rat capsule's 3 cm radius. */
@@ -78,11 +79,16 @@ export class PhysicsWorld {
   private readonly staticTags = new Map<string, RAPIERNS.Collider[]>();
   private readonly staticInfo = new Map<number, { surface: Surface; tag?: string; size: number; wet?: boolean }>();
   private readonly controllers: RatController[] = [];
+  /** P7-442: the hot rays and sphere casts without per call garbage. */
+  private readonly q: RawQueries;
 
   constructor(R: Rapier = rapier()) {
     this.R = R;
     this.world = new R.World({ x: 0, y: -9.81, z: 0 });
     this.world.timestep = FIXED_DT;
+    noPredicateClosures(this.world);
+    skipStepRemap(this.world);
+    this.q = new RawQueries(R, this.world);
     PhysicsWorld.live++;
   }
 
@@ -265,30 +271,28 @@ export class PhysicsWorld {
    * hit; the normal's y is in `downNormal`.
    */
   rayDown(x: number, y: number, z: number, maxDist: number, solid: boolean): number {
-    const ray = (this.downRay ??= new this.R.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }));
-    ray.origin.x = x;
-    ray.origin.y = y;
-    ray.origin.z = z;
-    const hit = this.world.castRayAndGetNormal(ray, maxDist, solid, this.R.QueryFilterFlags.EXCLUDE_SENSORS, cameraQueryGroups());
-    if (!hit) return -1;
-    this.downNormal.x = hit.normal.x;
-    this.downNormal.y = hit.normal.y;
-    this.downNormal.z = hit.normal.z;
-    return hit.timeOfImpact;
+    // P7-442: on the raw query (no raw vectors, filter closure or hit record made per call).
+    const toi = this.q.ray(x, y, z, 0, -1, 0, maxDist, solid, cameraQueryGroups());
+    if (toi < 0) return -1;
+    const n = this.q.normal;
+    this.downNormal.x = n[0] ?? 0;
+    this.downNormal.y = n[1] ?? 1;
+    this.downNormal.z = n[2] ?? 0;
+    return toi;
   }
-  private downRay: RAPIERNS.Ray | null = null;
   /** The surface normal of the last `rayDown` hit. */
   readonly downNormal = { x: 0, y: 1, z: 0 };
 
   raycastWorld(origin: Vec3, dir: Vec3, maxDist: number, solid = true): RayHit | null {
-    const ray = new this.R.Ray(origin, dir);
-    const hit = this.world.castRayAndGetNormal(ray, maxDist, solid, this.R.QueryFilterFlags.EXCLUDE_SENSORS, cameraQueryGroups());
-    if (!hit) return null;
-    const info = this.staticInfo.get(hit.collider.handle);
+    // P7-442: the raw query (only the returned record is made).
+    const toi = this.q.ray(origin.x, origin.y, origin.z, dir.x, dir.y, dir.z, maxDist, solid, cameraQueryGroups());
+    if (toi < 0) return null;
+    const info = this.staticInfo.get(this.q.handle);
+    const n = this.q.normal;
     return {
-      toi: hit.timeOfImpact,
-      point: { x: origin.x + dir.x * hit.timeOfImpact, y: origin.y + dir.y * hit.timeOfImpact, z: origin.z + dir.z * hit.timeOfImpact },
-      normal: { x: hit.normal.x, y: hit.normal.y, z: hit.normal.z },
+      toi,
+      point: { x: origin.x + dir.x * toi, y: origin.y + dir.y * toi, z: origin.z + dir.z * toi },
+      normal: { x: n[0] ?? 0, y: n[1] ?? 0, z: n[2] ?? 0 },
       surface: info?.surface ?? 'concrete',
       ...(info?.tag ? { tag: info.tag } : {}),
       ...(info?.wet ? { wet: true } : {}),
@@ -370,10 +374,9 @@ export class PhysicsWorld {
    * moving out of it is not reported (the rat can stand a few mm from a wall, closer than the camera sphere is wide).
    */
   castSphere(origin: Vec3, dir: Vec3, maxDist: number, radius: number): number | null {
-    const { R } = this;
-    const shape = new R.Ball(radius);
-    const hit = this.world.castShape(origin, { x: 0, y: 0, z: 0, w: 1 }, dir, shape, 0, maxDist, false, R.QueryFilterFlags.EXCLUDE_SENSORS, cameraQueryGroups());
-    return hit ? hit.time_of_impact : null;
+    // P7-442: the raw shape cast (the ball, origin, rotation and direction kept; no hit record).
+    const toi = this.q.sphere(origin.x, origin.y, origin.z, dir.x, dir.y, dir.z, maxDist, radius, cameraQueryGroups());
+    return toi < 0 ? null : toi;
   }
 
   /**
@@ -435,6 +438,7 @@ export class PhysicsWorld {
     this.freed = true;
     PhysicsWorld.live--;
     for (const c of [...this.controllers]) this.removeRat(c);
+    this.q.free();
     this.world.free();
   }
 }

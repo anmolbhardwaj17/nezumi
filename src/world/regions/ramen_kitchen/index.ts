@@ -678,6 +678,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   if (hasDom) {
     await ensureSignageFonts();
     for (const s of KITCHEN_SIGNS) {
+      await ctx.slice?.(); // P7-442: a sign a frame (each paints a canvas)
       const b = buildSign(s.spec, kit);
       b.group.position.set(...s.pos);
       b.group.rotation.y = s.yaw;
@@ -698,6 +699,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   }
 
   // P2B-020: merge the static hand built meshes by material (walls, floor, ceiling, frames, the alcove, the alley step).
+  await ctx.slice?.(); // P7-442: the merge on a frame of its own (the build's tail was 49 ms on a phone at 4x)
   {
     const merged = mergeStaticMeshes(root, statics, 'kitchen_static');
     geos.push(...merged.geos);

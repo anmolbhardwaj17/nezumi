@@ -179,9 +179,11 @@ const VEIL: Record<EndTime, number> = { night: 0x26324a, dawn: 0x8a9ab0, day: 0x
 // ------------------------------------------------------------------------------------------------------------------------
 // The far city behind either end (both: blocks with window grids and roof clutter, veiled by depth).
 
-function farCity(P: Painter, pal: Palette, seed: number, rows: Array<{ d0: number; d1: number; hMin: number; hMax: number; sMin: number; sMax: number }>): void {
+function* farCity(P: Painter, pal: Palette, seed: number, rows: Array<{ d0: number; d1: number; hMin: number; hMax: number; sMin: number; sMax: number }>): Generator<void, void, void> {
   let n = 0;
   for (const row of rows) {
+    // P7-442: a row at a time in a sliced build (the three rows were 50 to 90 ms in one stretch on a phone).
+    if (row !== rows[0]) yield;
     let s = row.sMin;
     while (s < row.sMax) {
       n++;
@@ -325,6 +327,7 @@ function* buildEast(time: EndTime): Generator<void, EndBuild, void> {
     // The pier cheeks inside the recess (below the spring).
     B.quad([V.face, 0, s0], [V.back, 0, s0], [V.back, V.spring, s0], [V.face, V.spring, s0], scale(brick, 0.85), [0, 0, 1], { cell: 0.5 });
     B.quad([V.back, 0, s1], [V.face, 0, s1], [V.face, V.spring, s1], [V.back, V.spring, s1], scale(brick, 0.85), [0, 0, -1], { cell: 0.5 });
+    yield; // P7-442: an arch at a time (the brick was one 20 to 30 ms stretch in Node, 90 ms on a phone)
   }
   // The parapet wall over the cornice (brick, behind the steel deck edge).
   B.quad([V.face + 0.1, V.top + 0.2, -V.half], [V.face + 0.1, V.top + 0.2, V.half], [V.face + 0.1, V.deck + 0.55, V.half], [V.face + 0.1, V.deck + 0.55, -V.half], scale(brick, 0.8), [-1, 0, 0], { cell: 1.2, grime: 0.5 });
@@ -493,7 +496,7 @@ function* buildEast(time: EndTime): Generator<void, EndBuild, void> {
 
   yield;
   // ---- The city past the viaduct (over its deck), in three rows.
-  farCity(P, pal, 61, [
+  yield* farCity(P, pal, 61, [
     { d0: 22, d1: 30, hMin: 8, hMax: 14, sMin: -70, sMax: 70 },
     { d0: 40, d1: 52, hMin: 11, hMax: 22, sMin: -90, sMax: 90 },
     { d0: 66, d1: 80, hMin: 16, hMax: 30, sMin: -120, sMax: 120 },
@@ -750,7 +753,7 @@ function* buildWest(time: EndTime): Generator<void, EndBuild, void> {
 
   yield;
   // The taller city behind.
-  farCity(P, pal, 29, [
+  yield* farCity(P, pal, 29, [
     { d0: 22, d1: 30, hMin: 12, hMax: 20, sMin: -60, sMax: 60 },
     { d0: 40, d1: 52, hMin: 15, hMax: 27, sMin: -90, sMax: 90 },
     { d0: 66, d1: 80, hMin: 20, hMax: 34, sMin: -120, sMax: 120 },

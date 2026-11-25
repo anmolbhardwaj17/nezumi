@@ -13,7 +13,10 @@ import {
   resolveAxis2,
   resolveButton,
   touchBinding,
+  type AxisBinding,
+  type Binding,
   type BindingMap,
+  type ButtonBinding,
   type SourceFrame,
 } from './bindings';
 import type { InputDevice } from './device';
@@ -71,6 +74,31 @@ export class InputManager {
   private muted = false;
   private scripted = new Map<ActionId, number | Vec2>();
   private heldAtUnmute = new Set<ActionId>();
+
+  /** P7-442: one source frame map, cleared each poll (a new Map a frame was garbage). */
+  private readonly frameMap: SourceFrame = new Map();
+  /** P7-442: each action's bindings with its injected and touch ones appended, rebuilt only when its bindings change. */
+  private readonly allBindings = new Map<ActionId, Binding[]>();
+
+  /** The action's bindings, then its injected and touch bindings (fixed sources); reused while the bindings are the same. */
+  private bindingsWithFixed(a: ActionId): Binding[] {
+    const own = this.bindings[a] as readonly Binding[];
+    const all = this.allBindings.get(a);
+    if (all && all.length === own.length + 2) {
+      let same = true;
+      for (let i = 0; i < own.length; i++) {
+        if (all[i] !== own[i]) {
+          same = false;
+          break;
+        }
+      }
+      if (same) return all;
+    }
+    const made: Binding[] =
+      ACTION_DEFS[a].kind === 'button' ? [...own, injectedBinding(a as ButtonActionId), touchBinding(a as ButtonActionId)] : [...own, injectedBinding(a as AxisActionId), touchBinding(a as AxisActionId)];
+    this.allBindings.set(a, made);
+    return made;
+  }
 
   constructor(bindings: BindingMap = defaultBindings()) {
     this.bindings = bindings;
@@ -213,7 +241,8 @@ export class InputManager {
 
   poll(dtSec: number): void {
     this.serial++;
-    const frame: SourceFrame = new Map();
+    const frame = this.frameMap;
+    frame.clear();
     for (const d of this.devices) d.poll(frame, dtSec);
     const capturing = this.captureCb !== null;
     const before = this.promptDevice;
@@ -226,7 +255,7 @@ export class InputManager {
     }
 
     for (const a of BUTTON_ACTIONS) {
-      let r = resolveButton([...this.bindings[a], injectedBinding(a), touchBinding(a)], frame);
+      let r = resolveButton(this.bindingsWithFixed(a) as ButtonBinding[], frame);
       if (isGameplayAction(a)) {
         if (this.muted) {
           const v = this.scripted.get(a);
@@ -251,7 +280,7 @@ export class InputManager {
 
     for (const a of AXIS_ACTIONS) {
       const mode = ACTION_DEFS[a].mode;
-      let v = resolveAxis2([...this.bindings[a], injectedBinding(a), touchBinding(a)], frame, dtSec, mode === 'level');
+      let v = resolveAxis2(this.bindingsWithFixed(a) as AxisBinding[], frame, dtSec, mode === 'level');
       if (this.muted) {
         const sv = this.scripted.get(a);
         v = sv !== undefined && typeof sv !== 'number' ? { x: sv.x, y: sv.y } : { x: 0, y: 0 };

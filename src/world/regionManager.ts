@@ -240,6 +240,9 @@ export class RegionManager {
     const slice = sliced ? this.timedSlice(id, budgetMs) : null;
     // P7-313: a background build starts on a frame of its own (the import's or the workers' task may end a frame late).
     if (slice) await slice();
+    // P7-442: under a loading screen, the procedural prop texture pixels are made now (once a page), not in a later trip's
+    // background build.
+    if (slice && !background && typeof document !== 'undefined') await (await import('./prefabs/overlayTex')).warmPropPixels(slice);
     const built = await mod.build(slice ? { ...ctx, slice } : ctx, v);
     // P7-313: the stretch after a build's last slice (its tail: signs, the static merge, the returned record) ends there,
     // so the prewarm's first stage that follows starts on a new frame.

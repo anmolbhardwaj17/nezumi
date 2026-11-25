@@ -194,6 +194,7 @@ export class PropBatch {
       stats.triangles += list.length * built.triangles;
       if (list.length >= this.instanceMin) {
         for (const [mat, geo] of built.geos) {
+          yield; // P7-442: one instanced surface at a time (a can's prints, a first material)
           // P7-257: a can's print carries each instance's design (`PropKit.instanced`), same draw count.
           const draw = this.kit.instanced(first.id, mat, geo, list.map((p) => p.pos));
           if (draw.owned) geos.push(draw.geo);
@@ -244,6 +245,8 @@ export class PropBatch {
       if (!g) throw new Error(`prop merge failed for ${mk}`);
       if (slot.geos.length > 1) slot.geos.forEach((x) => x.dispose());
       geos.push(g);
+      // P7-442: a surface's first material (a procedural texture, a label atlas) after the merge, not in the same stretch.
+      yield;
       const mesh = new THREE.Mesh(g, this.kit.material(slot.mat));
       mesh.castShadow = slot.cast && castsShadow(slot.mat);
       if (shadowIdx) useShadowIndex(mesh, shadowIdx);

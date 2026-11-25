@@ -191,19 +191,19 @@ export class DrawnOccluders {
     const tDX = Math.abs(ux) < 1e-12 ? Infinity : S / Math.abs(ux);
     const tDY = Math.abs(uy) < 1e-12 ? Infinity : S / Math.abs(uy);
     const tDZ = Math.abs(uz) < 1e-12 ? Infinity : S / Math.abs(uz);
-    let best: number | null = null;
+    let best = Infinity;
     for (let guard = 0; guard < 4096; guard++) {
       const c = cx + nx * (cy + ny * cz);
       for (let i = this.cellStart[c]!; i < this.cellStart[c + 1]!; i++) {
         const k = this.cellTris[i]!;
         if (this.stamp[k] === this.query) continue;
         this.stamp[k] = this.query;
-        const h = this.hitTri(k, a.x, a.y, a.z, ux, uy, uz, len);
-        if (h !== null && (best === null || h < best)) best = h;
+        // P7-442: the hit distance comes back in `hitT` (a returned double, or a number or null, made garbage per hit).
+        if (this.hitTri(k, a.x, a.y, a.z, ux, uy, uz, len) && this.hitT < best) best = this.hitT;
       }
       // A hit inside the cells walked so far is final.
       const tExit = Math.min(tMaxX, tMaxY, tMaxZ);
-      if (best !== null && best <= tExit) return best;
+      if (best <= tExit) return best;
       if (tExit > t1) break;
       if (tMaxX <= tMaxY && tMaxX <= tMaxZ) {
         cx += stepX;
@@ -219,7 +219,7 @@ export class DrawnOccluders {
         if (cz < 0 || cz >= nz) break;
       }
     }
-    return best;
+    return best === Infinity ? null : best;
   }
 
   /**
@@ -237,17 +237,18 @@ export class DrawnOccluders {
       this.stamp.fill(0);
       this.query = 1;
     }
-    const [nx, ny, nz] = this.dims;
+    // P7-442: no closures or destructured arrays per call (the camera asks this every frame).
+    const nx = this.dims[0]!;
+    const ny = this.dims[1]!;
+    const nz = this.dims[2]!;
     const S = this.size;
     const o = this.origin;
-    const lo = (v: number, a: number): number => Math.floor((v - r - o[a]!) / S);
-    const hi = (v: number, a: number): number => Math.floor((v + r - o[a]!) / S);
-    const x0 = Math.max(0, lo(p.x, 0));
-    const x1 = Math.min(nx - 1, hi(p.x, 0));
-    const y0 = Math.max(0, lo(p.y, 1));
-    const y1 = Math.min(ny - 1, hi(p.y, 1));
-    const z0 = Math.max(0, lo(p.z, 2));
-    const z1 = Math.min(nz - 1, hi(p.z, 2));
+    const x0 = Math.max(0, Math.floor((p.x - r - o[0]!) / S));
+    const x1 = Math.min(nx - 1, Math.floor((p.x + r - o[0]!) / S));
+    const y0 = Math.max(0, Math.floor((p.y - r - o[1]!) / S));
+    const y1 = Math.min(ny - 1, Math.floor((p.y + r - o[1]!) / S));
+    const z0 = Math.max(0, Math.floor((p.z - r - o[2]!) / S));
+    const z1 = Math.min(nz - 1, Math.floor((p.z + r - o[2]!) / S));
     const r2 = r * r;
     for (let cz = z0; cz <= z1; cz++) {
       for (let cy = y0; cy <= y1; cy++) {
@@ -257,7 +258,7 @@ export class DrawnOccluders {
             const k = this.cellTris[i]!;
             if (this.stamp[k] === this.query) continue;
             this.stamp[k] = this.query;
-            if (this.triDist2(k, p.x, p.y, p.z) <= r2) return this.names[this.owner[k]!] ?? '?';
+            if (this.triNear(k, p.x, p.y, p.z, r2)) return this.names[this.owner[k]!] ?? '?';
           }
         }
       }
@@ -265,8 +266,8 @@ export class DrawnOccluders {
     return null;
   }
 
-  /** Squared distance from (px, py, pz) to triangle `k` (Ericson, closest point on a triangle). */
-  private triDist2(k: number, px: number, py: number, pz: number): number {
+  /** True when triangle `k` comes within sqrt(`r2`) of (px, py, pz) (Ericson, closest point on a triangle; P7-442: a boolean, no double returned per triangle). */
+  private triNear(k: number, px: number, py: number, pz: number, r2: number): boolean {
     const T = this.tris;
     const o = k * 9;
     const ax = T[o]!, ay = T[o + 1]!, az = T[o + 2]!;
@@ -275,41 +276,44 @@ export class DrawnOccluders {
     const abx = bx - ax, aby = by - ay, abz = bz - az;
     const acx = cx - ax, acy = cy - ay, acz = cz - az;
     const apx = px - ax, apy = py - ay, apz = pz - az;
-    const d2 = (qx: number, qy: number, qz: number): number => (px - qx) ** 2 + (py - qy) ** 2 + (pz - qz) ** 2;
     const d1 = abx * apx + aby * apy + abz * apz;
     const d2a = acx * apx + acy * apy + acz * apz;
-    if (d1 <= 0 && d2a <= 0) return d2(ax, ay, az);
+    if (d1 <= 0 && d2a <= 0) return dist2(px, py, pz, ax, ay, az) <= r2;
     const bpx = px - bx, bpy = py - by, bpz = pz - bz;
     const d3 = abx * bpx + aby * bpy + abz * bpz;
     const d4 = acx * bpx + acy * bpy + acz * bpz;
-    if (d3 >= 0 && d4 <= d3) return d2(bx, by, bz);
+    if (d3 >= 0 && d4 <= d3) return dist2(px, py, pz, bx, by, bz) <= r2;
     const vc = d1 * d4 - d3 * d2a;
     if (vc <= 0 && d1 >= 0 && d3 <= 0) {
       const v = d1 / (d1 - d3);
-      return d2(ax + abx * v, ay + aby * v, az + abz * v);
+      return dist2(px, py, pz, ax + abx * v, ay + aby * v, az + abz * v) <= r2;
     }
     const cpx = px - cx, cpy = py - cy, cpz = pz - cz;
     const d5 = abx * cpx + aby * cpy + abz * cpz;
     const d6 = acx * cpx + acy * cpy + acz * cpz;
-    if (d6 >= 0 && d5 <= d6) return d2(cx, cy, cz);
+    if (d6 >= 0 && d5 <= d6) return dist2(px, py, pz, cx, cy, cz) <= r2;
     const vb = d5 * d2a - d1 * d6;
     if (vb <= 0 && d2a >= 0 && d6 <= 0) {
       const w = d2a / (d2a - d6);
-      return d2(ax + acx * w, ay + acy * w, az + acz * w);
+      return dist2(px, py, pz, ax + acx * w, ay + acy * w, az + acz * w) <= r2;
     }
     const va = d3 * d6 - d5 * d4;
     if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
       const w = (d4 - d3) / (d4 - d3 + (d5 - d6));
-      return d2(bx + (cx - bx) * w, by + (cy - by) * w, bz + (cz - bz) * w);
+      return dist2(px, py, pz, bx + (cx - bx) * w, by + (cy - by) * w, bz + (cz - bz) * w) <= r2;
     }
     const den = 1 / (va + vb + vc);
     const v = vb * den;
     const w = vc * den;
-    return d2(ax + abx * v + acx * w, ay + aby * v + acy * w, az + abz * v + acz * w);
+    return dist2(px, py, pz, ax + abx * v + acx * w, ay + aby * v + acy * w, az + abz * v + acz * w) <= r2;
   }
 
   /** Möller-Trumbore, both faces: distance along the unit ray to triangle `k`, or null (not within [0, maxT]). */
-  private hitTri(k: number, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, maxT: number): number | null {
+  /** The distance of the last `hitTri` hit. */
+  private hitT = 0;
+
+  /** P7-442: true when the segment crosses triangle `k` within `maxT` (the distance in `hitT`). */
+  private hitTri(k: number, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, maxT: number): boolean {
     const T = this.tris;
     const o = k * 9;
     const ax = T[o]!;
@@ -325,24 +329,34 @@ export class DrawnOccluders {
     const py = dz * e2x - dx * e2z;
     const pz = dx * e2y - dy * e2x;
     const det = e1x * px + e1y * py + e1z * pz;
-    if (Math.abs(det) < 1e-12) return null;
+    if (Math.abs(det) < 1e-12) return false;
     const inv = 1 / det;
     const sx = ox - ax;
     const sy = oy - ay;
     const sz = oz - az;
     const u = (sx * px + sy * py + sz * pz) * inv;
-    if (u < 0 || u > 1) return null;
+    if (u < 0 || u > 1) return false;
     const qx = sy * e1z - sz * e1y;
     const qy = sz * e1x - sx * e1z;
     const qz = sx * e1y - sy * e1x;
     const w = (dx * qx + dy * qy + dz * qz) * inv;
-    if (w < 0 || u + w > 1) return null;
+    if (w < 0 || u + w > 1) return false;
     const t = (e2x * qx + e2y * qy + e2z * qz) * inv;
-    return t >= 0 && t <= maxT ? t : null;
+    if (t < 0 || t > maxT) return false;
+    this.hitT = t;
+    return true;
   }
 }
 
 /** The segment's clipped span [t0, t1] (a typed array: a module `let` holding a double allocates on every write). */
+/** Squared distance between two points (P7-442: a module function, not a closure made per triangle test). */
+function dist2(px: number, py: number, pz: number, qx: number, qy: number, qz: number): number {
+  const dx = px - qx;
+  const dy = py - qy;
+  const dz = pz - qz;
+  return dx * dx + dy * dy + dz * dz;
+}
+
 const clipT = new Float64Array(2);
 /** One axis of the segment against the grid box [0, ext] (p relative to the grid origin): narrows clipT; false when it misses. */
 function clipAxis(p: number, d: number, ext: number): boolean {

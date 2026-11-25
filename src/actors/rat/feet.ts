@@ -33,6 +33,24 @@ export interface GroundHit {
 /** A short ray down at (x, z) from a little above `yRef`: the ground there, or null when there is none in reach. */
 export type GroundFn = (x: number, z: number, yRef: number) => GroundHit | null;
 
+/** P7-442: only the ground height of a `GroundFn` (NaN when there is none in reach): no hit record made per call. */
+export type GroundYFn = (x: number, z: number, yRef: number) => number;
+const yOnly = new WeakMap<object, GroundYFn>();
+/** The height only form of a ground function: its own `groundY` when it has one (`makeRatGround`), else a wrapper. */
+export function groundYOf(g: (x: number, z: number, yRef: number) => { y: number } | null): GroundYFn {
+  const own = (g as { groundY?: GroundYFn }).groundY;
+  if (own) return own;
+  let f = yOnly.get(g);
+  if (!f) {
+    f = (x, z, yRef) => {
+      const h = g(x, z, yRef);
+      return h ? h.y : Number.NaN;
+    };
+    yOnly.set(g, f);
+  }
+  return f;
+}
+
 export const FOOT_NAMES = ['FL', 'FR', 'HL', 'HR'] as const;
 export type FootName = (typeof FOOT_NAMES)[number];
 export const isFront = (i: number): boolean => i < 2;

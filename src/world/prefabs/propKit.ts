@@ -211,8 +211,15 @@ export class PropKit {
         }
       }
     } else def.build(b);
+    if (performance.now() - t > overMs) {
+      await slice();
+      t = performance.now();
+    }
+    const out = this.built.get(id) ?? this.finish(id, def, b);
+    // P7-442: the merge ends its own stretch too (a vending machine's merge ran on into the next prefab's parts: 172 ms
+    // on a phone at 4x).
     if (performance.now() - t > overMs) await slice();
-    return this.built.get(id) ?? this.finish(id, def, b);
+    return out;
   }
 
   private finish(id: string, def: PrefabDef, b: PartBuilder): BuiltPrefab {

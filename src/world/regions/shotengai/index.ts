@@ -278,6 +278,22 @@ function oneUV(geo: THREE.BufferGeometry): THREE.BufferGeometry {
 /** Shutter paint tints (the delivered painted shutter is blue: these push some toward grey, green and rust). */
 const SHUTTER_TINTS = [0xffffff, 0xc8c4bc, 0xb8d0c4, 0xd8b8a8, 0xe0e4e8, 0xa8b0c0];
 
+/**
+ * P7-442: the ramen front's glow pictures, their atlas and the linear averages its reflection cards take, made once a page
+ * (pure: no variant reads them). They were about 40 ms of pixel loops in each build (160 ms on a phone at 4x, in one stretch
+ * of a background build). The arrays are only read (each build wraps the atlas in its own texture).
+ */
+let ramenGlowMemo: { pics: ReturnType<typeof ramenGlowPictures>; atlas: Uint8Array } | null = null;
+const linearAverageMemo = new WeakMap<Uint8Array, [number, number, number]>();
+const linearAverageOnce = (px: Uint8Array): [number, number, number] => {
+  let v = linearAverageMemo.get(px);
+  if (!v) {
+    v = linearAverage(px);
+    linearAverageMemo.set(px, v);
+  }
+  return v;
+};
+
 async function build(ctx: BuildContext, variant: { time: string; weather: string; era: string }): Promise<BuiltRegion> {
   const day = variant.time === 'day';
   const root = new THREE.Group();
@@ -321,6 +337,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     return m;
   })();
   const shutterMats = [shutterMat];
+  await ctx.slice?.(); // P7-442: the first stretch of a background build was 104 to 185 ms on a phone at 4x
   /** Paints a shutter mesh's tint into its vertex colours. */
   const tintShutter = (m: THREE.Mesh, tint: number): THREE.Mesh => {
     const g = m.geometry;
@@ -361,6 +378,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     softenMap(matCloth, { mean: 0.5, strength: MAT_COIR.strength, min: 0.5, max: 1.5, mono: true });
     textures.push(fibre);
   }
+  await ctx.slice?.(); // P7-442
   const housing = kit.surface({ color: 0x4a5058, roughness: 0.55, metalness: 0.4 });
   const rail = kit.surface({ color: 0x6a7078, roughness: 0.45, metalness: 0.5 });
   const steelDark = kit.surface({ color: 0x3a3e44, roughness: 0.5, metalness: 0.5, wet: false });
@@ -379,11 +397,17 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     return t;
   };
   const glowMat = (tex: THREE.Texture, k: number): THREE.MeshStandardMaterial => kit.track(new THREE.MeshStandardMaterial({ color: 0x140e08, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: k, roughness: 1 }));
+  // P7-442: the first stretch of a background build (the materials, the glow pictures, the floor) was 185 ms on a phone.
+  await ctx.slice?.();
   // P7-247: the two shoji pictures and the dining room share one atlas and one material (three planes, one draw).
-  const ramenPics = ramenGlowPictures();
-  const ramenGlow = glowMat(glowTex(ramenGlowAtlas(ramenPics), RAMEN_GLOW_ATLAS.w, RAMEN_GLOW_ATLAS.h), RAMEN_GLOW_ATLAS.level);
+  if (!ramenGlowMemo) {
+    const pics = ramenGlowPictures();
+    ramenGlowMemo = { pics, atlas: ramenGlowAtlas(pics) };
+  }
+  const ramenPics = ramenGlowMemo.pics;
+  const ramenGlow = glowMat(glowTex(ramenGlowMemo.atlas, RAMEN_GLOW_ATLAS.w, RAMEN_GLOW_ATLAS.h), RAMEN_GLOW_ATLAS.level);
   /** The reflection card colour each plane had with its own picture (emissive white x its picture's linear average), sRGB. */
-  const cardHex = (px: Uint8Array): number => new THREE.Color().setRGB(...linearAverage(px), THREE.LinearSRGBColorSpace).getHex();
+  const cardHex = (px: Uint8Array): number => new THREE.Color().setRGB(...linearAverageOnce(px), THREE.LinearSRGBColorSpace).getHex();
   /** A plane of `w` x `h` m showing atlas rect `r` (half a texel in from its edges, so a neighbour never bleeds in). */
   const glowPlane = (w: number, h: number, r: { x: number; y: number; w: number; h: number }): THREE.PlaneGeometry => {
     const g = new THREE.PlaneGeometry(w, h);
@@ -407,6 +431,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     { material: kobanGlow, emissiveBase: kobanK, minOn: 0.9 },
     { material: redLamp, emissiveBase: 0.85, minOn: 0.3 },
   );
+  await ctx.slice?.(); // P7-442
 
   // P2-119 practice: every hand built mesh that never moves is merged by material at the end of the build, per half.
   const statics: Record<HalfId, THREE.Mesh[]> = { west: [], east: [] };
@@ -447,6 +472,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       mesh(holedSlab(floorSlab(r.x0, r.x1, r.z0, r.z1, -0.3, 0, holes, tileOf('tex_tile_arcade_wet'))), tile, [0, 0, 0], { half: id });
     }
     colliders.push(boxFromBounds([h.x0, -0.3, -F], [h.x1, 0, F], { tag: `floor_${id}`, surface: 'tile' }));
+    await ctx.slice?.(); // P7-442: one half's floor a frame
   }
   const navFloor = new THREE.Mesh(tiledBox(SG.x1 - 0.6, 0.3, 2 * SG.front - 0.1, 1), tile);
   geos.push(navFloor.geometry);

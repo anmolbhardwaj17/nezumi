@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { def, type ColliderSpec, type PrefabDef } from '../../prefabs/library/types';
 import type { PartBuilder, V3 } from '../../prefabs/parts';
-import { dustPatch, underGap, wallFilm } from '../../prefabs/openings/kit';
+import { dustPatch, underGapSteps, wallFilm } from '../../prefabs/openings/kit';
 import { beerCrate } from '../../prefabs/library/containers';
 import { buildLowCan } from '../../prefabs/library/cans';
 import { LABEL_ATLAS, labelDisc, labelQuad, type LabelRect } from '../../prefabs/labelAtlas';
@@ -216,7 +216,8 @@ function* vendingSteps(b: PartBuilder, tint: number): Generator<void, void, void
   dustPatch(b, 0.18, fz + 0.06, 0.08, 0.035, 9, 0x7a746a);
   yield;
   // Under the machine: levelling feet, the compressor's coil and cord, dust bunnies and the lost coins every kid looks for.
-  underGap(b, { w: w - 0.04, back: -d / 2 + 0.02, front: fz - plate - 0.005, h: bb - 0.004, coils: true, cable: true, coin: true, bunnies: 5, keepClear: [[-sl - 0.02, sl + 0.02]], seed: 191 });
+  yield* underGapSteps(b, { w: w - 0.04, back: -d / 2 + 0.02, front: fz - plate - 0.005, h: bb - 0.004, coils: true, cable: true, coin: true, bunnies: 5, keepClear: [[-sl - 0.02, sl + 0.02]], seed: 191 });
+  yield;
   // A warm compressor glow pooled at the back of the pocket (additive, under the bloom threshold).
   const g = new THREE.PlaneGeometry(w - 0.2, 0.2, 6, 3);
   g.rotateX(-HALF_PI);

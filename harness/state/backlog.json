@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-25T22:00:24.052Z",
+  "updated": "2026-11-25T23:19:11.646Z",
   "phases": [
     {
       "id": "P0",
@@ -25349,7 +25349,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Also re-measure the 8 conn_* rows (P7-418) at load under 4: den_kitchen and koban High read 15.6 to 15.8 ms gpu cost at load 12 to 33 vs 5.7 to 5.8 ms in the P7-193 lookproof table."
+        "Also re-measure the 8 conn_* rows (P7-418) at load under 4: den_kitchen and koban High read 15.6 to 15.8 ms gpu cost at load 12 to 33 vs 5.7 to 5.8 ms in the P7-193 lookproof table.",
+        "From P7-442 (load 6 to 11, could not prove at this load): re-measure on an idle machine with hitchtrace --profile phone_low --throttle 4 --seconds 600, A/B against a pre P7-442 dist. Open: major GC pauses (MARK_COMPACTOR 63 to 102 ms in play at load 6, same as before; they follow the 65 to 90 MB live heap and the old region freed after a trip) and the den to kitchen pipe walk on phone 4x (5 to 6 frames of 66.7 ms, was 6 to 8 of 66 to 83). Proven at load: garbage 19.3 to 15.2 MB/s, shotengai build stretch 125 to 150 to 78 to 88 ms, desktop conn_den_kitchen walk worst 16.8 ms."
       ],
       "created": "2026-11-25T09:46:14.987Z"
     },
@@ -25369,10 +25370,11 @@
       "agent": "builder",
       "priority": 4,
       "kind": "perf",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-25T12:10:03.832Z"
+      "created": "2026-11-25T12:10:03.832Z",
+      "started": "2026-11-25T22:00:35.394Z"
     },
     {
       "id": "P7-443",

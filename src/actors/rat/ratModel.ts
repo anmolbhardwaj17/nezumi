@@ -11,6 +11,7 @@ import { type RatParams, resolveRatParams, type RatVariantId } from './params';
 import { cloneArrays, ratShapeFor, TORSO_SOCKETS, type RatLandmarks, type ShapeArrays } from './ratShape';
 import { boneKind, boneLength, buildRatSkeleton, EAR, RAT_BODY_LENGTH, RAT_LIFT, TAIL_BONES, tailRadius, type BoneKind, type RatSkeletonDef } from './skeleton';
 import { VerletChain, type TailStepOpts } from './tail';
+import { groundYOf, type GroundYFn } from './feet';
 import type { FaceFrame } from './face/faceRig';
 import { PROBE_FRAG_DECL, probeFragBody, probeProgramKey, probeUniforms, registerProbeActor, type ProbeUniforms } from '../../render/probes';
 import { eyeUniforms, furFaceUniforms, FUR_FACE_FRAGMENT, FUR_FACE_FRAGMENT_DECL, FUR_FACE_VERTEX, FUR_FACE_VERTEX_DECL, patchEyeShader, type EyeUniforms, type FurFaceUniforms } from './face/faceShader';
@@ -1001,13 +1002,15 @@ export class RatModel {
     const above = 0.06 * this.params.scale;
     // P2-109: standing on something (a floor within 1 cm under the feet), no floor within the ray's reach under a tail point
     // is a drop (an edge) and the tail may hang over it; in the air the feet's plane stays the floor (TAIL_AIR's line).
-    const stood = g ? g(this.tmpV.x, this.tmpV.z, feetY + above) : null;
-    const edges = stood !== null && Math.abs(stood.y - feetY) < 0.01 * this.params.scale;
+    // P7-442: the height only ground (no hit record per ray; the tail asks about a hundred a step).
+    const gy = g ? groundYOf(g) : null;
+    const stood = gy ? gy(this.tmpV.x, this.tmpV.z, feetY + above) : Number.NaN;
+    const edges = stood === stood && Math.abs(stood - feetY) < 0.01 * this.params.scale;
     const noFloor = edges ? feetY - 1 : groundY;
-    const floorAt = g
+    const floorAt = gy
       ? (x: number, z: number, y: number): number => {
-          const hit = g(x, z, Math.max(feetY, y) + above);
-          return hit ? hit.y : noFloor;
+          const hy = gy(x, z, Math.max(feetY, y) + above);
+          return hy === hy ? hy : noFloor;
         }
       : null;
     let over = -1;
@@ -1015,20 +1018,20 @@ export class RatModel {
       const t = this.tailTargets[i] as THREE.Vector3;
       t.copy(this.tailRest[i] as THREE.Vector3);
       hips.localToWorld(t);
-      let gy = groundY;
-      if (g) {
+      let floorY = groundY;
+      if (gy) {
         const p = this.tailReady ? this.tail.point(i) : t;
-        const hit = g(p.x, p.z, Math.max(feetY, p.y, t.y) + above);
-        gy = hit ? hit.y : groundY;
+        const hy = gy(p.x, p.z, Math.max(feetY, p.y, t.y) + above);
+        floorY = hy === hy ? hy : groundY;
         // P2-109: no floor within the ground ray's reach, or one well under the feet: this point is over a drop.
-        if (edges && i > 0 && over < 0 && (!hit || hit.y < feetY - TAIL_DRAPE.below * this.params.scale)) over = i;
+        if (edges && i > 0 && over < 0 && (hy !== hy || hy < feetY - TAIL_DRAPE.below * this.params.scale)) over = i;
       }
       // A tail cannot rest below the floor, so the rest shape lies on it.
-      if (i > 0 && t.y < gy + lift) t.y = gy + lift;
+      if (i > 0 && t.y < floorY + lift) t.y = floorY + lift;
     }
     // P2-109: past an edge (a rat standing at the top of a ledge it just pulled up onto) the rest shape drapes down over it
     // instead of standing out level over the drop.
-    if (over > 0 && g) this.drapeTail(over, g, above, lift);
+    if (over > 0 && gy) this.drapeTail(over, gy, above, lift);
     // P2-081: on a surface transition the rest shape follows the way the body came (round the corner, over the edge).
     const tf = this.tailFollow;
     if (tf && tf.weight > 1e-4) for (let i = 1; i <= TAIL_SEGS; i++) (this.tailTargets[i] as THREE.Vector3).lerp(tf.targets[i] as THREE.Vector3, tf.weight);
@@ -1067,7 +1070,7 @@ export class RatModel {
    * each segment `TAIL_DRAPE.turn` rad steeper than the last up to `TAIL_DRAPE.max`, along the rest shape's heading
    * there; still never under the floor below them.
    */
-  private drapeTail(over: number, g: NonNullable<RatModel['tailGround']>, above: number, lift: number): void {
+  private drapeTail(over: number, gy: GroundYFn, above: number, lift: number): void {
     const T = this.tailTargets;
     const e = T[over - 1] as THREE.Vector3;
     const a = T[over] as THREE.Vector3;
@@ -1088,8 +1091,8 @@ export class RatModel {
       x += hx * len * Math.cos(pitch);
       z += hz * len * Math.cos(pitch);
       y -= len * Math.sin(pitch);
-      const hit = g(x, z, Math.max(prev.y, y) + above);
-      t.set(x, hit ? Math.max(y, hit.y + lift) : y, z);
+      const hy = gy(x, z, Math.max(prev.y, y) + above);
+      t.set(x, hy === hy ? Math.max(y, hy + lift) : y, z);
     }
   }
 

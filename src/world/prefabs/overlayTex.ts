@@ -73,7 +73,7 @@ function periodicNoise(period: number, seed: number): (x: number, y: number) => 
  * orange peel, and a few tiny chips; low contrast (about +-6 %), so the part's vertex colour carries it. Returns the
  * colour map and a matching faint normal map (the orange peel), both seamless. Procedural: no asset needed for paint.
  */
-export function paintedMetalTextures(size = 256): { map: THREE.DataTexture; normal: THREE.DataTexture } {
+function makePaintedMetalTextures(size: number): { map: THREE.DataTexture; normal: THREE.DataTexture } {
   const mottle = periodicNoise(4, 11);
   const mottle2 = periodicNoise(9, 23);
   const peel = periodicNoise(64, 37);
@@ -132,7 +132,7 @@ export function paintedMetalTextures(size = 256): { map: THREE.DataTexture; norm
  * pale lime grains and small pits; low contrast so the part's vertex colour (the brick's red) carries it. Returns the
  * colour map and a matching normal map (pits and grain), both seamless. Procedural like the painted metal.
  */
-export function clayBrickTextures(size = 256): { map: THREE.DataTexture; normal: THREE.DataTexture } {
+function makeClayBrickTextures(size: number): { map: THREE.DataTexture; normal: THREE.DataTexture } {
   const mottle = periodicNoise(3, 61);
   const mottle2 = periodicNoise(8, 67);
   const grain = periodicNoise(96, 71);
@@ -197,7 +197,7 @@ export function clayBrickTextures(size = 256): { map: THREE.DataTexture; normal:
  * cream on average (the part's vertex colour tints it warm), with a normal map from the pile height so every strip edge
  * catches the candle light. Procedural like the painted metal: no asset needed for a pile of strips.
  */
-export function shreddedPaperTextures(size = 256): { map: THREE.DataTexture; normal: THREE.DataTexture } {
+function makeShreddedPaperTextures(size: number): { map: THREE.DataTexture; normal: THREE.DataTexture } {
   let seed = 977;
   const rnd = (): number => {
     seed = (seed * 16807) % 2147483647;
@@ -292,4 +292,66 @@ export function shreddedPaperTextures(size = 256): { map: THREE.DataTexture; nor
     return t;
   };
   return { map: mk(col, 'shredded_paper', true), normal: mk(nrm, 'shredded_paper_n', false) };
+}
+
+/**
+ * P7-442: the procedural prop textures are made once a page. Each was 25 to 45 ms of pixel loops (100 to 170 ms on a phone
+ * at 4x, in one stretch of a region's background build, and 50 MB of garbage over a trip loop); every region's kit made
+ * its own. The pixels are kept (about 0.5 MB a kind) and each kit gets its own textures over them (the kit disposes its
+ * textures; the arrays stay).
+ */
+const pixelMemo = new Map<string, { map: THREE.DataTexture; normal: THREE.DataTexture }>();
+function retexture(src: THREE.DataTexture): THREE.DataTexture {
+  const img = src.image as { data: Uint8Array; width: number; height: number };
+  const t = new THREE.DataTexture(img.data, img.width, img.height, THREE.RGBAFormat);
+  t.name = src.name;
+  t.wrapS = src.wrapS;
+  t.wrapT = src.wrapT;
+  t.magFilter = src.magFilter;
+  t.minFilter = src.minFilter;
+  t.generateMipmaps = src.generateMipmaps;
+  t.anisotropy = texAnisotropy();
+  t.colorSpace = src.colorSpace;
+  t.needsUpdate = true;
+  return t;
+}
+function memoTextures(key: string, size: number, make: (size: number) => { map: THREE.DataTexture; normal: THREE.DataTexture }): { map: THREE.DataTexture; normal: THREE.DataTexture } {
+  const k = `${key}:${size}`;
+  let made = pixelMemo.get(k);
+  if (!made) {
+    made = make(size);
+    pixelMemo.set(k, made);
+  }
+  return { map: retexture(made.map), normal: retexture(made.normal) };
+}
+
+/** Painted sheet metal (`makePaintedMetalTextures`), its pixels made once a page (P7-442). */
+export function paintedMetalTextures(size = 256): { map: THREE.DataTexture; normal: THREE.DataTexture } {
+  return memoTextures('painted_metal', size, makePaintedMetalTextures);
+}
+/** Fired clay (`makeClayBrickTextures`), its pixels made once a page (P7-442). */
+export function clayBrickTextures(size = 256): { map: THREE.DataTexture; normal: THREE.DataTexture } {
+  return memoTextures('clay_brick', size, makeClayBrickTextures);
+}
+/** Shredded receipt paper (`makeShreddedPaperTextures`), its pixels made once a page (P7-442). */
+export function shreddedPaperTextures(size = 256): { map: THREE.DataTexture; normal: THREE.DataTexture } {
+  return memoTextures('shredded_paper', size, makeShreddedPaperTextures);
+}
+
+/**
+ * P7-442: makes the procedural prop texture pixels not made yet, `slice` between kinds: run under a loading screen, so the
+ * first background build that needs one (a trip's next region) does not make it in one 60 to 170 ms stretch on a phone.
+ */
+export async function warmPropPixels(slice: () => Promise<void>, size = 256): Promise<void> {
+  const kinds: Array<[string, (size: number) => { map: THREE.DataTexture; normal: THREE.DataTexture }]> = [
+    ['painted_metal', makePaintedMetalTextures],
+    ['clay_brick', makeClayBrickTextures],
+    ['shredded_paper', makeShreddedPaperTextures],
+  ];
+  for (const [key, make] of kinds) {
+    const k = `${key}:${size}`;
+    if (pixelMemo.has(k)) continue;
+    pixelMemo.set(k, make(size));
+    await slice();
+  }
 }

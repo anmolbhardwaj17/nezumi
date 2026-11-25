@@ -654,7 +654,26 @@ export function openDistance(o: OpenSpace, p: V3): number {
  * any obstacle in a tunnel where the spot is free (P2-071), so there must be no free space round a pipe or behind a
  * cavity wall for it to find. The region's own walls (drawn, thin) cover the margin. Returns the number of boxes.
  */
+/**
+ * P7-442: `solidGround`'s boxes per input, kept for the page (the same connector built again on the next trip skips the
+ * grid: 35 to 47 ms of a background build's stretch on a phone at 4x). Shallow copies go into the kit.
+ */
+const groundMemo = new Map<string, ReturnType<typeof box>[]>();
+
 export function solidGround(k: ConnectorKit, o: { min: V3; max: V3; cell: number; open: readonly OpenSpace[]; margin: number; tag?: string }): number {
+  const key = JSON.stringify(o);
+  const hit = groundMemo.get(key);
+  if (hit) {
+    for (const d of hit) k.colliders.push({ ...d });
+    return hit.length;
+  }
+  const first = k.colliders.length;
+  const n = solidGroundGrid(k, o);
+  groundMemo.set(key, k.colliders.slice(first).map((d) => ({ ...d })) as ReturnType<typeof box>[]);
+  return n;
+}
+
+function solidGroundGrid(k: ConnectorKit, o: { min: V3; max: V3; cell: number; open: readonly OpenSpace[]; margin: number; tag?: string }): number {
   const c = o.cell;
   const nx = Math.ceil((o.max[0] - o.min[0]) / c);
   const ny = Math.ceil((o.max[1] - o.min[1]) / c);

@@ -96,6 +96,7 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
   // The broken end poking into the cavity.
   pipeEnd(k, { at: [CAVITY.x0 + 0.02, PIPE_C.z], yaw: HALF_PI, r: PIPE.r, cy: PIPE.cy, seed: 9 });
 
+  await ctx.slice?.(); // P7-442: the first stretch of a background build was 54 ms on a phone at 4x
   // ---- The fallen slab past the bend: broken concrete wedged in the pipe, a 9 cm gap under it, rebar and rubble.
   {
     const cx = (SLAB.x0 + SLAB.x1) / 2;
@@ -119,6 +120,7 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     }
   }
 
+  await ctx.slice?.(); // P7-442: the first stretch of a background build was 54 ms on a phone at 4x
   // ---- The cavity between the floors: brick walls, the footing, the trough, the step, the sooty slab overhead.
   const { x0, x1, z0, z1, ceiling } = CAVITY;
   const wallT = 0.12;
@@ -175,6 +177,7 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     k.solid([gx0 - 0.05, ceiling + GRATE.depth - 0.012, gz0 - 0.05], [gx1 + 0.05, ceiling + GRATE.depth + 0.2, gz1 + 0.05], 'soot', 0, { draw: false, tag: 'grate_lid' });
   }
 
+  await ctx.slice?.(); // P7-442: the first stretch of a background build was 54 ms on a phone at 4x
   // ---- The conduit over the trough (balance line), its brackets, and the leaking pipe overhead.
   conduit(k, { id: 'conduit', a: [LINE.x0, LINE_Y, LINE.z], b: [LINE.x1, LINE_Y, LINE.z], r: LINE.r, seed: 5 });
   {
@@ -399,6 +402,7 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
   await ctx.slice?.();
   // ---- Merge the drawn parts by surface.
   const geos = pb.build();
+  await ctx.slice?.(); // P7-442: the merge on a frame of its own, the materials after it
   for (const [mat, geo] of geos) {
     const m = new THREE.Mesh(geo, propKit.material(mat));
     m.castShadow = castsShadow(mat) && mat !== 'haze';

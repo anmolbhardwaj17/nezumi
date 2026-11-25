@@ -56,7 +56,7 @@ Notes: `harness/state/knowledge/physics-and-squeeze.md`
 - TECH: "RegionModule", "Traversal", "Level design rules that follow".
 - GAME: "Player verbs".
 - VERIFY: "Debug API contract (`window.__nezumi`)".
-- Source: `src/physics/ratController.ts`, `world.ts`, `groups.ts`, `colliders.ts`, `rapier.ts`, `src/actors/player/ratGround.ts`, `tailCollide.ts`, `src/systems/squeeze.ts`, `climb.ts`, `src/world/regions/test_room.ts`, `test_course.ts`; tests `src/physics/ratController.test.ts`, `src/actors/player/player.movement.test.ts`; scripts `test_course.js`, `bulky_squeeze.js`.
+- Source: `src/physics/ratController.ts`, `world.ts`, `rawQuery.ts` (P7-442 raw queries), `groups.ts`, `colliders.ts`, `rapier.ts`, `src/actors/player/ratGround.ts`, `tailCollide.ts`, `src/systems/squeeze.ts`, `climb.ts`, `src/world/regions/test_room.ts`, `test_course.ts`; tests `src/physics/ratController.test.ts`, `src/actors/player/player.movement.test.ts`; scripts `test_course.js`, `bulky_squeeze.js`.
 
 ## AI and stealth
 Notes: `harness/state/knowledge/ai-and-stealth.md`
