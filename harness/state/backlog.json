@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-25T04:25:20.533Z",
+  "updated": "2026-11-25T05:03:33.735Z",
   "phases": [
     {
       "id": "P0",
@@ -24517,11 +24517,15 @@
       "agent": "content-writer",
       "priority": 4,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-21T15:03:15.404Z",
-      "started": "2026-11-25T04:25:20.533Z"
+      "started": "2026-11-25T04:25:20.533Z",
+      "done": "2026-11-25T05:03:33.666Z",
+      "summary": "s4 card 'Bring it home' to 'What you carry, you bring home' (screen only). M01_200 to 'Baka.' and M01_intro s3 drops 'So did I.', both as takes trimmed inside silence (vo_M01_041, vo_M01_intro_031, registered and ingested; ffprobe: no word clipped). Rain drip over Haru's nest with splash ring and sfx_drip_pipe for s8 'begins with a drip'. 0 em dashes. Verifier: ch1_intro, mission_intro, M01, M02 ok.",
+      "verified": "Verifier PASS snapshot 1448c866",
+      "commit": "1448c866"
     },
     {
       "id": "P7-399",
@@ -25255,6 +25259,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-25T04:25:10.758Z"
+    },
+    {
+      "id": "P7-440",
+      "phase": "P7",
+      "title": "Polish: s8 nest drip ring small and faint at 1x (bigger ring or cut on a drip beat); M01_b05 idle snore bark subtitle names Miso before M02 (unseen label or move it); noren busy behind the s4 card end mid tilt",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-25T05:03:33.735Z"
     }
   ]
 }
