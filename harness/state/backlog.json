@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-25T15:44:37.310Z",
+  "updated": "2026-11-25T17:12:52.611Z",
   "phases": [
     {
       "id": "P0",
@@ -9608,14 +9608,19 @@
       "agent": "builder",
       "priority": 5,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
-        "Moved to P7 (2026-10-21): not seen in 26 runs after P3-040, and region_travel now names any re-upload holder. Sweeps and gates run region_travel; if it fails there with 'uploads after dispose', bring this back as priority 1. Avoids a 20-run load test now (Anmol asked about too many shells)."
+        "Moved to P7 (2026-10-21): not seen in 26 runs after P3-040, and region_travel now names any re-upload holder. Sweeps and gates run region_travel; if it fails there with 'uploads after dispose', bring this back as priority 1. Avoids a 20-run load test now (Anmol asked about too many shells).",
+        "Flakes noted (low usage rule): look_proof den_hub slot timing failed once in the builder's quick (load 12), loading_fast failed once in the verifier's quick (load 4.5 to 10); each passed alone on rerun. If either fails again at the phase gate, file a p1 bug."
       ],
       "created": "2026-10-20T19:39:06.331Z",
       "order": 40,
-      "started": "2026-11-25T15:44:37.309Z"
+      "started": "2026-11-25T15:44:37.309Z",
+      "done": "2026-11-25T17:12:52.540Z",
+      "summary": "Holder found: leaving the den, deepDispose freed the shared prop label atlas while the kitchen kit still drew it. Textures with their own owner (label, prize, detail atlases, PMREM envs) are now marked shared and skipped by deepDispose. Registry retire() disposes, closes the bitmap and pins version 0, so a released texture is never uploaded again; late decodes after release are dropped; precompile skips released textures. textureRelease.test.ts (4) fails without the fix. region_travel 10/10 at --load 3 (load 6 to 12, NOISY); verifier region_travel and region_leak scenarios at baseline, no leak; den shrine and kitchen labels intact; M02, M04 ok. Exact tex_red_lacquer holder not pinned, guarded instead.",
+      "verified": "Verifier PASS snapshot 4e0442af",
+      "commit": "4e0442af"
     },
     {
       "id": "P3-045",
