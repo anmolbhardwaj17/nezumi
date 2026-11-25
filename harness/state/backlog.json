@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-25T18:47:59.628Z",
+  "updated": "2026-11-25T18:59:22.342Z",
   "phases": [
     {
       "id": "P0",
@@ -24953,7 +24953,9 @@
       "kind": "perf",
       "status": "done",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Verifier PASS snapshot b07901a1 (independent Sonnet verifier, 2026-11-26): all 8 conn_* rows ok (39 to 72 calls, 77k to 117k tris, load 29.3 to 3.6), quickset 33/33, Medium rows mapped only to their own connector files, script walks and measures the right connector, shots show each connector, no src/ change. Supersedes the self-check report cited at done."
+      ],
       "created": "2026-11-24T15:27:50.960Z",
       "started": "2026-11-25T18:13:09.475Z",
       "done": "2026-11-25T18:47:59.606Z",
@@ -25433,6 +25435,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-25T18:12:58.402Z"
+    },
+    {
+      "id": "P7-447",
+      "phase": "P7",
+      "title": "Polish: tighten conn_* count gates to about 2x current (39 to 72 calls, 77k to 117k tris) so a smaller regression fails",
+      "desc": "From P7-418 verifier.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-25T18:59:22.341Z"
     }
   ]
 }
