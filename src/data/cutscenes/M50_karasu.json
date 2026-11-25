@@ -1,7 +1,7 @@
 {
   "id": "M50_karasu",
   "mission": "M50",
-  "note": "P7-191: the M50 Karasu talk (objective m50_nest, a talk with `cutscene`), staged at his dish in place of the high play camera two-shot. The same spot as M22_outro, so its cameras are reused: a low two-shot with both at the same distance from the lens (s1), Haru close with the gift (s2), Karasu close as he tilts at the bottle cap and leans out to thank him (s3), the closing shot over Haru's shoulder toward the morning roofs (s4, silent). Karasu is the region's crow, directed by `stage` `karasu`. Lines M50_080, M50_090, M50_100 (the M50_karasu dialogue); a skip ends the talk like the old dialogue's end.",
+  "note": "P7-191: the M50 Karasu talk (objective m50_nest, a talk with `cutscene`), staged at his dish in place of the high play camera two-shot. The same spot as M22_outro, so its cameras are reused: a low two-shot with both at the same distance from the lens (s1), Haru close with the gift (s2), Karasu close as he tilts at the bottle cap and leans out to thank him (s3), the closing shot over Haru's shoulder toward the morning roofs (s4, silent). Karasu is the region's crow, directed by `stage` `karasu`. Lines M50_080, M50_090, M50_100 (the M50_karasu dialogue); a skip ends the talk like the old dialogue's end. P7-427: s1's lens moved in from the north west wide to the west, 0.8 m from Haru, so Haru reads big in the two-shot (Karasu on the rim at the right).",
   "region": "rooftops",
   "variant": {
     "time": "day",
@@ -22,7 +22,7 @@
           "weather": "clear"
         }
       },
-      "framing": "Low from the north west, at a rat's eye: Haru small at the dish's foot with the note, Karasu big on the rim above him, his eye on Haru as he greets him.",
+      "framing": "Low from the west, near Haru: Haru big at the left by the dish's foot with the note, Karasu on the rim above at the right, his eye on Haru as he greets him. P7-427: nearer Haru (0.8 m, was 1.8 m), so he reads in the two-shot.",
       "duration": 3,
       "exposure": 1.1,
       "actors": [
@@ -73,33 +73,33 @@
       "camera": {
         "from": {
           "at": [
-            13.15,
-            1.0,
-            12.2
+            13.62,
+            0.98,
+            10.8
           ],
           "look": {
             "at": [
-              14.26,
-              1.28,
-              11.51
+              14.41,
+              1.21,
+              10.81
             ]
           },
-          "fov": 60
+          "fov": 70
         },
         "to": {
           "at": [
-            13.24,
-            1.0,
-            12.15
+            13.64,
+            0.98,
+            10.82
           ],
           "look": {
             "at": [
-              14.26,
-              1.28,
-              11.51
+              14.41,
+              1.21,
+              10.81
             ]
           },
-          "fov": 58
+          "fov": 69
         },
         "ease": "inOut"
       },

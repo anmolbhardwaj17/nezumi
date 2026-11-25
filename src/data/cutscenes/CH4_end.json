@@ -23,7 +23,7 @@
           "weather": "storm"
         }
       },
-      "framing": "Low across the ring from the water, the walkway's face behind. Storm rain hammers the black water. Gonzo lies beaten along the foot of the wall, his back to it, chain of pull tabs slack, chest shaking with a wet laugh; a lightning flash catches the gold tooth. Haru stands on the rim over him, small, soaked, panting. P7-191: from above the rim's height, over the water, nearer than before: Gonzo's bulk along the wall's foot below and Haru on the rim over him, both big enough to read.",
+      "framing": "Low across the ring from the water, the walkway's face behind. Storm rain hammers the black water. Gonzo lies beaten along the foot of the wall, his back to it, chain of pull tabs slack, chest shaking with a wet laugh; a lightning flash catches the gold tooth. Haru stands on the rim over him, small, soaked, panting. P7-191: from above the rim's height, over the water, nearer than before: Gonzo's bulk along the wall's foot below and Haru on the rim over him, both big enough to read. P7-427: nearer and higher over the water (Haru about 1 m from the lens, was 1.4 m), looking down so the rim and the wall's foot sit close in the frame: Haru reads bigger over Gonzo.",
       "duration": 5.5,
       "actors": [
         {
@@ -75,33 +75,33 @@
       "camera": {
         "from": {
           "at": [
-            -8.3,
-            0.86,
+            -7.7,
+            1.2,
             -20.0
           ],
           "look": {
             "at": [
-              -7.12,
-              0.32,
-              -19.43
+              -7.21,
+              0.6,
+              -19.6
             ]
           },
-          "fov": 40
+          "fov": 50
         },
         "to": {
           "at": [
-            -8.24,
-            0.84,
+            -7.68,
+            1.19,
             -19.97
           ],
           "look": {
             "at": [
-              -7.12,
-              0.32,
-              -19.43
+              -7.21,
+              0.6,
+              -19.6
             ]
           },
-          "fov": 38
+          "fov": 49
         },
         "ease": "inOut"
       },

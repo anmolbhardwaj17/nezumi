@@ -1,7 +1,7 @@
 {
   "id": "M43_outro",
   "mission": "M43",
-  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Tetsu in his cage on the table (M43_found, M43_end). The cage is the region's own; Tetsu is placed at the cast spot (m43 TETSU_AT 24.34, 0.606, 4.5). Ginko by radio sends Haru to the security office. Last shot: Haru's back, off toward the office, Tetsu left behind bars. P7-180: s2 pulled back so Tetsu's tail through the bars stays in frame; s3's lens nearer and its look lower (the far lens was pulled and cut Haru's tail). P7-210: trimmed to 20 s or less (the cut lines are in decisions.md).",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Tetsu in his cage on the table (M43_found, M43_end). The cage is the region's own; Tetsu is placed at the cast spot (m43 TETSU_AT 24.34, 0.606, 4.5). Ginko by radio sends Haru to the security office. Last shot: Haru's back, off toward the office, Tetsu left behind bars. P7-180: s2 pulled back so Tetsu's tail through the bars stays in frame; s3's lens nearer and its look lower (the far lens was pulled and cut Haru's tail). P7-210: trimmed to 20 s or less (the cut lines are in decisions.md). P7-427: Tetsu lies along the cage as in the mission (TETSU_AT, yaw -pi/2, head west), so his tail stays inside the wire (at yaw 0 it ran out through the back bars); Haru stands at tetsu_bars_outro on the strip north of the cage, along the bars facing west, his head by Tetsu's, so his tail stays on the table top (at tetsu_bars it hung over the table's edge).",
   "region": "kujo_facility",
   "variant": {
     "time": "night",
@@ -16,7 +16,7 @@
       "id": "M43_outro_s1",
       "place": {
         "region": "kujo_facility",
-        "anchor": "tetsu_bars",
+        "anchor": "tetsu_bars_outro",
         "variant": {
           "time": "night",
           "weather": "clear"
@@ -29,26 +29,26 @@
         {
           "who": "haru",
           "do": "place",
-          "anchor": "tetsu_bars"
+          "anchor": "tetsu_bars_outro"
         },
         {
           "who": "tetsu",
           "do": "place",
           "at": [
-            24.26,
-            0.6,
+            24.34,
+            0.606,
             4.5
           ],
-          "yaw": 0.0
+          "yaw": -1.5708
         },
         {
           "who": "haru",
           "do": "lookAt",
           "target": {
             "at": [
-              24.26,
-              0.67,
-              4.66
+              24.17,
+              0.66,
+              4.62
             ]
           }
         },
@@ -57,9 +57,9 @@
           "do": "lookAt",
           "target": {
             "at": [
-              24.26,
-              0.67,
-              4.82
+              24.15,
+              0.66,
+              4.66
             ]
           }
         }
@@ -76,12 +76,12 @@
           ],
           "look": {
             "at": [
-              24.26,
+              24.3,
               0.68,
               4.66
             ]
           },
-          "fov": 50
+          "fov": 42
         },
         "to": {
           "at": [
@@ -91,12 +91,12 @@
           ],
           "look": {
             "at": [
-              24.26,
+              24.3,
               0.68,
               4.66
             ]
           },
-          "fov": 49
+          "fov": 41
         },
         "ease": "inOut"
       },
@@ -113,13 +113,13 @@
       "id": "M43_outro_s2",
       "place": {
         "region": "kujo_facility",
-        "anchor": "tetsu_bars",
+        "anchor": "tetsu_bars_outro",
         "variant": {
           "time": "night",
           "weather": "clear"
         }
       },
-      "framing": "Close on Haru, a nod. Ginko's voice sends him on.",
+      "framing": "Close on Haru from the north west, above the table's corner: a nod, Tetsu in the cage beside him. Ginko's voice sends him on.",
       "duration": 3,
       "exposure": 1.1,
       "actors": [
@@ -139,33 +139,33 @@
       "camera": {
         "from": {
           "at": [
-            23.32,
-            0.87,
-            4.28
+            23.95,
+            0.85,
+            5.25
           ],
           "look": {
             "at": [
-              24.26,
-              0.66,
-              4.66
+              24.36,
+              0.7,
+              4.84
             ]
           },
-          "fov": 50
+          "fov": 48
         },
         "to": {
           "at": [
-            23.209,
-            0.87,
-            4.235
+            23.98,
+            0.845,
+            5.21
           ],
           "look": {
             "at": [
-              24.26,
-              0.66,
-              4.66
+              24.36,
+              0.7,
+              4.84
             ]
           },
-          "fov": 49
+          "fov": 46
         },
         "ease": "inOut"
       },
@@ -182,7 +182,7 @@
       "id": "M43_outro_s3",
       "place": {
         "region": "kujo_facility",
-        "anchor": "tetsu_bars",
+        "anchor": "tetsu_bars_outro",
         "variant": {
           "time": "night",
           "weather": "clear"
@@ -227,11 +227,11 @@
       },
       "key": {
         "at": [
-          24.26,
-          0.68,
-          4.5
+          24.37,
+          0.85,
+          4.79
         ],
-        "scale": 1
+        "scale": 0.65
       }
     }
   ]

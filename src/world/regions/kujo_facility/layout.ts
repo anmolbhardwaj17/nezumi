@@ -420,6 +420,11 @@ export const KUJO_ANCHORS: Record<string, Anchor> = {
   b_hose_foot: A(24.03, 0, 3.15, 0, 0.15),
   /** On the table top north of Tetsu's cage, at its bars (M43: Haru's spot for Tetsu's talk), facing the cage. */
   tetsu_bars: A(24.26, TETSU_TABLE.top, 4.82, Math.PI, 0.15),
+  /**
+   * P7-427: M43_outro's spot for Haru: on the same strip north of the cage, lying along the bars facing west, his head by
+   * Tetsu's (Tetsu lies along the cage, head west), so his tail stays on the table top (at tetsu_bars it hung over the edge).
+   */
+  tetsu_bars_outro: A(24.37, TETSU_TABLE.top, 4.79, -HALF_PI, 0.15),
   /** The trunk's top at the branch (M43: both routes pass it; a restart on the duct). */
   a_branch: A(BRANCH_X, TRUNK.top, TRUNK_Z, HALF_PI, 0.2),
   // M43's staff lanes (P6-017). The lab pair: north along the cabinets (z 9.6: too far north to see the chamber mouths through the

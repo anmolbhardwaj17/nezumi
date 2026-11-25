@@ -1,7 +1,7 @@
 {
   "id": "M44_empty",
   "mission": "M44",
-  "note": "P6-022. M44's last objective, straight after the warehouse floor. Tetsu's empty Kujo cage on its trolley, Haru before it, every prisoner left round him (M44 script `spawnScene`, SCENE_RATS). Every actor stays in the lens in every shot. The grunt who speaks is a rat of the real line, staged by the script (the `stage` row says so for the speaker audit). P7-181: restaged as three shots: the empty cage alone on the trolley, close and level with its open door, under Ginko's line (s1); Haru close as he turns from it (s2); the low wide from behind the rats, Haru turned to them, the cage behind (s3, the closing image). m44_framing.js judges who must be in each shot (`SCENE_WANT`).",
+  "note": "P6-022. M44's last objective, straight after the warehouse floor. Tetsu's empty Kujo cage on its trolley, Haru before it, every prisoner left round him (M44 script `spawnScene`, SCENE_RATS). Every actor stays in the lens in every shot. The grunt who speaks is a rat of the real line, staged by the script (the `stage` row says so for the speaker audit). P7-181: restaged as three shots: the empty cage alone on the trolley, close and level with its open door, under Ginko's line (s1); Haru close as he turns from it (s2); the low wide from behind the rats, Haru turned to them, the cage behind (s3, the closing image). m44_framing.js judges who must be in each shot (`SCENE_WANT`). P7-427: s3 moved from the north to a three quarter view from the south south west: the rats are nearer (1.6 to 2.4 m, were 2.3 to 3 m) and the trolley's step crate sits behind the cart, not in front of it.",
   "region": "harbor",
   "variant": {
     "time": "night",
@@ -163,7 +163,7 @@
         "region": "harbor",
         "anchor": "warehouse_floor"
       },
-      "framing": "Low and wide from the north, side on: the freed rats on the left behind Haru, Haru in the middle facing the trolley, the empty cage on it at the right. The closing image.",
+      "framing": "Low and wide from the south south west, a three quarter view: the freed rats on the right, Haru in the middle turned to them, the empty cage on its trolley at the left (its step crate behind the cart). The closing image. P7-427: from the north the rats read small and the step crate stood in front of the trolley.",
       "duration": 4,
       "exposure": 1.0,
       "lineDelay": 0.3,
@@ -187,33 +187,33 @@
       "camera": {
         "from": {
           "at": [
-            12.55,
-            0.34,
-            11.85
+            11.7,
+            0.75,
+            7.8
           ],
           "look": {
             "at": [
-              12.55,
-              0.18,
-              9.5
+              12.13,
+              0.32,
+              9.17
             ]
           },
-          "fov": 56
+          "fov": 58
         },
         "to": {
           "at": [
-            12.55,
-            0.34,
-            11.78
+            11.73,
+            0.75,
+            7.85
           ],
           "look": {
             "at": [
-              12.55,
-              0.18,
-              9.5
+              12.13,
+              0.32,
+              9.17
             ]
           },
-          "fov": 55
+          "fov": 57
         },
         "ease": "inOut"
       },
