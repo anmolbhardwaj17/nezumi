@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-25T18:59:22.342Z",
+  "updated": "2026-11-25T18:59:47.437Z",
   "phases": [
     {
       "id": "P0",
@@ -24958,10 +24958,10 @@
       ],
       "created": "2026-11-24T15:27:50.960Z",
       "started": "2026-11-25T18:13:09.475Z",
-      "done": "2026-11-25T18:47:59.606Z",
-      "summary": "8 connector perf rows conn_{den_kitchen,sento_drains,koban_alley,facility_harbor}_{medium,high}_dpr2 (connector_perf.js): real first-trip walk, then the connector alone at the lookproof view; gate at 250 calls / 600k tris (Medium) and 500 / 1.0M (High) plus the normal perf gate; walk frames logged, not judged. Medium rows quickMapped to their own connector files only. All 8 ran once ok: 39 to 72 calls, 77k to 117k tris (frame times NOISY, load 12 to 46). Self-check per Anmol's goal rule (no game code changed): typecheck ok, quickset tests 33/33, quick OK with the 4 Medium rows, dry run maps kobanAlley.ts correctly.",
-      "verified": "harness/reports/selfcheck/P7-418.md",
-      "commit": "cb891df9"
+      "done": "2026-11-25T18:59:47.412Z",
+      "summary": "8 connector perf rows conn_{den_kitchen,sento_drains,koban_alley,facility_harbor}_{medium,high}_dpr2 (connector_perf.js): real first-trip walk through the connector, then the connector alone at the spawn view; gate at 250 calls / 600k tris (Medium) and 500 / 1.0M (High) plus the normal perf gate; walk frames logged, not judged. Medium rows quickMapped to their own connector files only. Verifier: all 8 ok (39 to 72 calls, 77k to 117k tris, load 29.3 to 3.6, NOISY), quickset 33/33, quick fresh OK, shots show each connector, no src/ change.",
+      "verified": "Verifier PASS snapshot b07901a1",
+      "commit": "21ddb74c"
     },
     {
       "id": "P7-419",
