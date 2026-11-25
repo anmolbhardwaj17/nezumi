@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-25T09:46:14.988Z",
+  "updated": "2026-11-25T12:10:03.833Z",
   "phases": [
     {
       "id": "P0",
@@ -23789,13 +23789,17 @@
       "agent": "builder",
       "priority": 4,
       "kind": "perf",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Also from the P7-346/356 verifier (2026-11-19): (1) P7-346's 'over 50 ms count clearly down on phone Low and desktop Medium' was not shown (phone 0 to 5 before vs 9 now, desktop 1 vs 6; p99 16.8 both, vsync floor); prove it here. (2) Den to kitchen connector walk on phone Low 4x is not covered: 50 to 133 ms frames for about 5 s (40.3 to 44.9 s in phone_low_t4_final_quiet), 85 ms in pose at 43.1 s. (3) Desktop 4 frame cluster 50 to 67 ms at 294.7 to 295.1 s, cause outside; repeat once quiet. (4) Store post-arrival fields in a fixed baseline so comparisons can be repeated."
       ],
       "created": "2026-11-19T11:45:50.831Z",
-      "started": "2026-11-25T09:46:14.882Z"
+      "started": "2026-11-25T09:46:14.882Z",
+      "done": "2026-11-25T12:10:03.771Z",
+      "summary": "Rooftops and storm_drains builds sliced: in-trip stall rooftops 520-638 to 194-266 ms, storm_drains 215 to 96-137 ms (builder, under the trip cover). Quiet phone_low 4x 600 s trace after: 0.3 slow frames per min (limit 0.3), worst uncovered 83 ms (load 4.4, NOISY), 0 over-50 frames in the post-arrival warm stage (was 1). Desktop_medium 0 vs 0. The quiet before build was already 0.1/min, so a drop in the 600 s total is not proven; leftovers are major GC and out-of-game frame loss. Fixed baseline harness/verify/hitch_baseline/phone_low_t4.json. Idle re-measure in P7-441.",
+      "verified": "Verifier PASS snapshot 31276120 (written acceptance met)",
+      "commit": "31276120"
     },
     {
       "id": "P7-362",
@@ -24684,13 +24688,17 @@
       "agent": "builder",
       "priority": 4,
       "kind": "perf",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P7-114 verifier: the M01 end dip to den (no loading screen, same-look den reload) still has one 316 ms task (list 316,120,86,55,52): den build() is not sliced inside. First load a new player sees; cover it here."
       ],
       "created": "2026-11-24T04:51:23.391Z",
-      "started": "2026-11-25T09:46:14.933Z"
+      "started": "2026-11-25T09:46:14.933Z",
+      "done": "2026-11-25T12:10:03.705Z",
+      "summary": "Cold den load: the first load compiled every shader in one task; it now takes the loading screen's sliced path. Cold den loadRegion median 1.54 s to 1.18 s (verifier ABBA pair at load 14 to 16, builder 1.55-1.62 to 1.15-1.19 s at load 3.9 to 7.4, NOISY but pairs agree); longest task 0.87-0.90 s to 0.17-0.20 s. M01 end dip: Ginko cast now built ahead under the cover (castAhead), longest task 339 to 71 ms. No visual change (A/B sheet). Verifier: quick 44/44, M01, M02, M22, M31 ok, Ginko correct in M02. New tool denload.mjs.",
+      "verified": "Verifier PASS snapshot 31276120",
+      "commit": "31276120"
     },
     {
       "id": "P7-407",
@@ -25299,6 +25307,27 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-25T09:46:14.987Z"
+    },
+    {
+      "id": "P7-442",
+      "phase": "P7",
+      "title": "Phone leftover slow frames: major GC pauses in play (50 to 300 ms, about 19 MB/s allocation on phone_low), shotengai prefabSliced 110 to 176 ms stretch, den to kitchen pipe walk 50 to 83 ms frames",
+      "desc": "From P7-361/P7-406 (goal 4). Cut per-frame garbage and old-region objects, split the heaviest shotengai prefab build, find the pipe walk cost. Measure on phone_low 4x with A/B pairs, load quoted.",
+      "accept": [
+        "allocation rate on phone_low clearly down (A/B pair)",
+        "no major GC over 50 ms in a 600 s quiet trace",
+        "shotengai build stretch under 100 ms",
+        "pipe walk frames under 50 ms",
+        "quick green"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "perf",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-25T12:10:03.832Z"
     }
   ]
 }
