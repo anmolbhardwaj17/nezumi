@@ -80,7 +80,13 @@ const SILVER_TIPS = new THREE.Vector3(1.3, 1.34, 1.42);
  * P7-147: a soaked coat (`RatParams.wet`, Gonzo): the lock tips stay the coat's own dark brown (wet hair does not catch the
  * light as dry agouti tips do), the dry roughness drops toward `rough` and the fur gets a little wet gloss.
  */
-const WET_COAT = { tips: new THREE.Vector3(1.06, 1.0, 0.94), rough: 0.5 } as const;
+const WET_COAT = { tips: new THREE.Vector3(1.06, 1.0, 0.94), rough: 0.5, specTint: 1.2 } as const;
+/**
+ * P7-393: the lantern rim (`setRim`) is an outline for a far camera (the boss camera at 3 to 6 m). Seen close (a cutscene
+ * face shot under 1 m) the same grazing band covered half the body and turned the dark coat tan. From `far` m in it keeps
+ * its full strength and its 2.6 falloff; toward `near` m it drops to `nearK` and tightens to a thin edge (`nearPow`).
+ */
+export const RIM_VIEW = { near: 0.9, far: 3.5, nearK: 0.3, nearPow: 6.0, farPow: 2.6 } as const;
 /** Distance of the tail socket from the tail base at tailLength 1 (m, model space): where the bandage sits. */
 const TAIL_SOCKET_AT = 0.083;
 
@@ -167,6 +173,10 @@ export class RatModel {
   readonly sockets = {} as Record<SocketName, THREE.Object3D>;
   /** Each socket's rest position in the body mesh's frame (P4-016: where skinned cloth is moved from its socket frame). */
   private readonly socketRest = {} as Record<SocketName, V>;
+  /** P7-393: the neck socket's rest offset from the last spine bone (`followNeck`). */
+  private neckSocketRest: THREE.Vector3 | null = null;
+  /** P7-393: the share of neck0's turn the neck socket follows (`RatParams.neckFollow`; 0 keeps it on the last spine bone). */
+  neckFollow = 0;
   readonly tail: VerletChain;
   /** The generated anatomy rig this rat was built from. */
   readonly skeletonDef: RatSkeletonDef;
@@ -208,7 +218,7 @@ export class RatModel {
   /** P5-030: the lantern rim's colour times its strength (`setRim`; black is off). */
   readonly rimU = { ratRim: { value: new THREE.Color(0, 0, 0) } };
   /** P7-216: the fur locks' tip tint: the warm agouti gold, or cool for a `silver` coat (`RatParams.silver`). */
-  readonly tipU = { ratTipTint: { value: new THREE.Vector3(1.4, 1.28, 1.1) }, ratWet: { value: 0 } };
+  readonly tipU = { ratTipTint: { value: new THREE.Vector3(1.4, 1.28, 1.1) }, ratWet: { value: 0 }, ratSpecTint: { value: 0 } };
   /** P2B-007: the light probe term of the fur shader (written each frame by `ProbeSystem`). */
   readonly probeU: ProbeUniforms = probeUniforms();
   /** P7-254: the flanks' breath (m at scale 1 along the skin's normal over the ribs; `setBreath`). */
@@ -317,7 +327,8 @@ export class RatModel {
         varying float vRatLimb;
         uniform vec3 ratRim;
         uniform vec3 ratTipTint;
-        uniform float ratWet;${FUR_FACE_FRAGMENT_DECL}
+        uniform float ratWet;
+        uniform float ratSpecTint;${FUR_FACE_FRAGMENT_DECL}
         float ratHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float ratNoise(vec3 x) {
           vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -390,7 +401,13 @@ export class RatModel {
         // P7-147: a wet coat (ratWet) scatters less at the outline (its hair is clumped and glossy, not a dry halo).
         float ratSheen = vRatTail < 0.0 ? pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.2) * (1.0 - 0.7 * vRatLimb) * (1.0 - 0.6 * ratWet) : 0.0;
         reflectedLight.directDiffuse *= 1.0 + 1.1 * ratSheen;
-        reflectedLight.indirectDiffuse *= 1.0 + 0.45 * ratSheen;`,
+        reflectedLight.indirectDiffuse *= 1.0 + 0.45 * ratSheen;
+        // P7-393: a wet coat's gloss takes the hair's own colour (light that goes into a hair and back out is tinted by it).
+        // A dark brown coat's albedo is under its 4% specular, so an untinted gloss showed only the cold drain lights: the
+        // coat read blue grey close up. The coat's hue at its own luminance, by ratSpecTint (wet times WET_COAT.specTint).
+        vec3 ratGlossTint = mix(vec3(1.0), min(diffuseColor.rgb / max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 1e-5), vec3(3.0)), ratSpecTint);
+        reflectedLight.directSpecular *= ratGlossTint;
+        reflectedLight.indirectSpecular *= ratGlossTint;`,
         )
         .replace(
           '#include <emissivemap_fragment>',
@@ -399,11 +416,13 @@ export class RatModel {
         totalEmissiveRadiance += diffuseColor.rgb * 0.05 * clamp(0.4 - 0.9 * ratWorldN.y, 0.0, 1.0);
         // P5-030: a lantern rim (setRim): a warm light along the outline, strongest where the coat turns away from the
         // camera, faint on the belly and the tail. Black (0) for every rat but the boss.
-        float ratRimK = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.6) * (vRatTail < 0.0 ? 1.0 : 0.35) * clamp(0.55 + 0.6 * ratWorldN.y, 0.2, 1.0);
+        // P7-393: full from RIM_VIEW.far m, a thin dim edge close up (a far camera's outline, not a cutscene light).
+        float ratRimFar = smoothstep(${RIM_VIEW.near.toFixed(2)}, ${RIM_VIEW.far.toFixed(2)}, length(vViewPosition));
+        float ratRimK = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), mix(${RIM_VIEW.nearPow.toFixed(2)}, ${RIM_VIEW.farPow.toFixed(2)}, ratRimFar)) * mix(${RIM_VIEW.nearK.toFixed(2)}, 1.0, ratRimFar) * (vRatTail < 0.0 ? 1.0 : 0.35) * clamp(0.55 + 0.6 * ratWorldN.y, 0.2, 1.0);
         totalEmissiveRadiance += ratRim * ratRimK;`,
         );
     };
-    furMat.customProgramCacheKey = (): string => `rat_fur_v13_${probeProgramKey()}`;
+    furMat.customProgramCacheKey = (): string => `rat_fur_v14_${probeProgramKey()}`;
     // P2B-007: the light probe grid's ambient cube at the rat (`render/probes.ts`); 0 keeps the flat ambient (Low, no grid).
     this.disposables.push({ dispose: registerProbeActor(this.object, this.probeU, 0.05, [furMat]) });
     const eyeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.15 });
@@ -431,6 +450,7 @@ export class RatModel {
     if (wet > 0) {
       this.tipU.ratTipTint.value.lerp(WET_COAT.tips, wet);
       this.tipU.ratWet.value = wet;
+      this.tipU.ratSpecTint.value = Math.min(1, wet * WET_COAT.specTint);
     }
     if (params.bracelet !== undefined) this.buildBracelet(params.bracelet, merged);
 
@@ -788,6 +808,8 @@ export class RatModel {
     const lm = this.landmarks;
     at('eyes', 'skull', [0, lm.eye[1], lm.eye[2]]);
     at('neck', lastSpine, [TORSO_SOCKETS.neck[0], TORSO_SOCKETS.neck[1] + L, TORSO_SOCKETS.neck[2]]);
+    this.neckSocketRest = this.sockets.neck.position.clone();
+    this.neckFollow = Math.min(1, Math.max(0, this.params.neckFollow ?? 0));
     at('mouth', 'skull', [...lm.mouth] as V);
     at('head', 'skull', [...lm.headTop] as V);
     at('body', 'hips', [TORSO_SOCKETS.body[0], TORSO_SOCKETS.body[1] + L, TORSO_SOCKETS.body[2]]);
@@ -850,12 +872,29 @@ export class RatModel {
     quatFromEuler(bp.root[0], bp.root[1], bp.root[2], q, 0);
     hips.quaternion.premultiply(this.tmpQ.set(q[0] as number, q[1] as number, q[2] as number, q[3] as number));
     this.writeWhiskers(Math.min(1.3, Math.max(-0.7, bp.whisker)));
+    this.followNeck();
     this.tailLift = bp.tail.lift;
     this.tailYaw = bp.tail.yaw;
     this.tailCurlPitch = bp.tail.curlPitch;
     this.tailCurlYaw = bp.tail.curlYaw;
     this.tailStiff = Math.max(0.2, bp.tail.stiffness);
     this.tailFloor = bp.tail.floor;
+  }
+
+  /**
+   * P7-393: the neck socket (Gonzo's chain, a collar) sits on the last spine bone, just ahead of the neck0 joint, where the
+   * skin is shared with neck0. A lowered head swung that skin down and left Gonzo's chain standing off the neck. The socket
+   * turns `neckFollow` (`RatParams.neckFollow`) of neck0's rotation about the neck0 joint (a constraint, no new bone); 0 (every
+   * rat but Gonzo) leaves it as it was.
+   */
+  private followNeck(): void {
+    const s = this.sockets.neck as THREE.Object3D | undefined;
+    const rest = this.neckSocketRest;
+    const pivot = this.restLocal['neck0'];
+    if (!s || !rest || !pivot || this.neckFollow <= 0) return;
+    const q = this.tmpQ.identity().slerp(this.bone('neck0').quaternion, this.neckFollow);
+    s.position.copy(rest).sub(pivot).applyQuaternion(q).add(pivot);
+    s.quaternion.copy(q);
   }
 
   /**

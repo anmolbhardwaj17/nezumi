@@ -68,6 +68,11 @@ export interface RatParams {
    * the warm agouti tips go dull and the fur turns glossy (lower roughness, a wet sheen) in any weather.
    */
   wet?: number;
+  /**
+   * P7-393: the share of the neck0 joint's turn the neck socket follows (0, the default: it stays on the last spine bone).
+   * Gonzo's heavy chain sits on his thick neck, so it turns with a lowered head instead of standing off the throat.
+   */
+  neckFollow?: number;
   /** P7-216: a string bracelet round the left wrist, this colour (Ginko's red string, STORY.md cast). Built by `RatModel`. */
   bracelet?: number;
   /** Seed for per-face fur variation. */
@@ -128,7 +133,7 @@ export const RAT_VARIANTS = {
    */
   ginko_oyabun: { ...BASE, id: 'ginko_oyabun', fur: 0x6f7988, belly: 0xa9b0ba, skin: 0xe0a0a0, tail: 0xcfa3a4, build: 0.86, earSize: 0.88, snout: 1.1, iris: 0x24160e, eyeSize: 0.95, browSize: 0.8, browColor: 0xd6d8dc, silver: 1, bracelet: 0xb3232c, seed: 37 },
   /** Gonzo, the Dobu-kai boss: huge (P7-147: twice Haru's length), wet matted dark brown, gold tooth, a bull neck and heavy haunches. */
-  gonzo: { ...BASE, id: 'gonzo', fur: 0x26180c, belly: 0x3f2b1b, skin: 0xa8766f, tail: 0x856560, earSize: 0.95, earDamage: 0.2, earDamageSide: 'right', goldTooth: true, scale: 2.0, wet: 0.85, scar: true, snout: 0.94, neck: 1.3, haunch: 1.0, build: 1.2, iris: 0x24160e, browSize: 1.7, browColor: 0x2e2218, seed: 41 },
+  gonzo: { ...BASE, id: 'gonzo', fur: 0x26180c, belly: 0x3f2b1b, skin: 0xa8766f, tail: 0x856560, earSize: 0.95, earDamage: 0.2, earDamageSide: 'right', goldTooth: true, scale: 2.0, wet: 0.85, neckFollow: 0.6, scar: true, snout: 0.94, neck: 1.3, haunch: 1.0, build: 1.2, iris: 0x24160e, browSize: 1.7, browColor: 0x2e2218, seed: 41 },
   /** Kobu: chubby pup, oversized ears, a short blunt snout. */
   kobu: { ...BASE, id: 'kobu', fur: 0x8a7766, belly: 0xa8978a, skin: 0xe0a3a3, tail: 0xd4a5a0, build: 1.22, earSize: 1.25, scale: 0.62, tailLength: 0.92, snout: 0.78, iris: 0x24160e, eyeSize: 1.32, browSize: 0.9, seed: 53 },
   /**

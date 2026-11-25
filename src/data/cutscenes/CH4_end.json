@@ -245,7 +245,7 @@
         },
         "ease": "inOut"
       },
-      "exposure": 1.15
+      "exposure": 1.0
     },
     {
       "id": "CH4_end_s4",
@@ -307,7 +307,7 @@
         },
         "ease": "inOut"
       },
-      "exposure": 1.15
+      "exposure": 1.0
     },
     {
       "id": "CH4_end_s5",

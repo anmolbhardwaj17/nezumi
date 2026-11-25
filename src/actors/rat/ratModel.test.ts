@@ -93,6 +93,34 @@ describe('RatModel', () => {
     small.dispose();
   });
 
+  it('P7-393: a lowered head turns Gonzo\'s neck socket (his chain) with the neck; every other rat keeps it on the chest', () => {
+    const neckDrop = (id: 'gonzo' | 'haru'): { tilt: number; neck0: number; follow: number } => {
+      const m = new RatModel(id);
+      const pose = neutralPose();
+      solveGait('idle', 0, 0, pose);
+      m.applyPose(pose);
+      m.object.updateMatrixWorld(true);
+      const up = m.sockets.neck.getWorldQuaternion(new THREE.Quaternion());
+      pose.headPitch = 0.6; // nose down 34 degrees
+      m.applyPose(pose);
+      m.object.updateMatrixWorld(true);
+      const down = m.sockets.neck.getWorldQuaternion(new THREE.Quaternion());
+      const n0 = m.object.getObjectByName('neck0') as THREE.Bone;
+      const r = { tilt: up.angleTo(down), neck0: n0.quaternion.angleTo(new THREE.Quaternion()), follow: m.neckFollow };
+      m.dispose();
+      return r;
+    };
+    const g = neckDrop('gonzo');
+    const h = neckDrop('haru');
+    expect(g.follow).toBe(0.6);
+    expect(h.follow).toBe(0);
+    expect(h.tilt).toBeCloseTo(0, 6);
+    // Gonzo's chain turns with the lowered neck by its share of neck0's turn.
+    expect(g.neck0).toBeGreaterThan(0.05);
+    expect(g.tilt).toBeGreaterThan(g.neck0 * 0.5);
+    expect(g.tilt).toBeLessThan(g.neck0 * 0.7);
+  });
+
   it('attaches cosmetics to sockets that follow their bones', () => {
     const m = new RatModel('haru');
     m.setCosmetic('eyes', makeSunglasses());
