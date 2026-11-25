@@ -78,8 +78,10 @@ const leak = async (label, k, base, m, baseTex) => {
   const diff = texDiff(baseTex, texNow());
   const later = await (async () => (await frames(30), D.region('memory')))();
   const stale = (D.region('staleTextures') || []).filter((x) => !/PMREM/.test(x));
-  const re = (D.region('reuploads') || []).map((r) => `${r.name} [${r.ctx}] ${r.stack}`);
-  return fail(`${label}: ${k} ${base[k]} -> ${m[k]} (leak; 30 frames later ${later[k]}; textures ${diff.join('; ') || 'same names'}; drawn disposed ${stale.slice(0, 6).join(', ') || 'none'}; uploads after dispose ${re.slice(0, 4).join(' || ') || 'none'}; all ${KEYS.map((x) => `${x}=${m[x]}`).join(' ')})`);
+  // P3-044: every name that was uploaded after its dispose first (the first stacks may all be one texture).
+  const ups = D.region('reuploads') || [];
+  const re = [`names ${[...new Set(ups.map((r) => r.name))].join(', ') || 'none'}`, ...ups.map((r) => `${r.name} [${r.ctx}] ${r.stack}`)];
+  return fail(`${label}: ${k} ${base[k]} -> ${m[k]} (leak; 30 frames later ${later[k]}; textures ${diff.join('; ') || 'same names'}; drawn disposed ${stale.slice(0, 6).join(', ') || 'none'}; uploads after dispose ${ups.length ? re.slice(0, 4).join(' || ') : 'none'}; all ${KEYS.map((x) => `${x}=${m[x]}`).join(' ')})`);
 };
 D.region('textureWatch', {});
 

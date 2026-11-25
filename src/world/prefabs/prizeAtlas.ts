@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { PartBuilder, Xf } from './parts';
 import type { LabelRect } from './labelAtlas';
 import { texAnisotropy } from '../../render/textureQuality';
+import { markSharedTexture } from '../../render/sharedTextures';
 
 /**
  * P7-289: the label atlas's prize page. The pachinko prize counter's goods (boxed toys, snack boxes, cigarette cartons,
@@ -180,7 +181,8 @@ export function acquirePrizeAtlas(): THREE.Texture {
     shared.users++;
     return shared.tex;
   }
-  shared = { tex: makePrizeAtlas(), users: 1 };
+  // P3-044: owned here, not by the regions whose materials draw it (`deepDispose` skips it).
+  shared = { tex: markSharedTexture(makePrizeAtlas()), users: 1 };
   return shared.tex;
 }
 

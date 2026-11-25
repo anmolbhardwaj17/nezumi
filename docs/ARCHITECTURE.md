@@ -3747,3 +3747,10 @@ M50's last objective `m50_ending` plays CH5_end (the den at morning, seven shots
 | `src/world/regions/shotengai/pixels.ts` | `ramenGlowAtlas`, `RAMEN_GLOW_ATLAS`, `linearAverage`: the ramen front's two shoji pictures and the dining room in one atlas (one draw; explicit reflection cards keep each plane's colour). Test `pixels.test.ts`. |
 | `src/world/regions/shotengai/props.ts` | `sg_cables_west` is one rubber mesh (about 3.1k triangles) built outside the batch and hidden with the west half's `FAR_DETAIL`; `sg_junction_box` is its own prefab. |
 | `src/debug/textureMemory.ts`, `src/world/regionRuntime.ts` | `region('memory', {top: n})` (`gpuTop`, `gpuRenderbuffers`), `region('textureUsers')` (meshes per texture); `propCost` meshes carry draws and material colours. |
+
+### P3-044 released and shared textures
+| Module | Role |
+|---|---|
+| `src/render/sharedTextures.ts` | `markSharedTexture(tex)`, `isSharedTexture(tex)`: textures with an owner outside the regions that draw them (label and prize atlases, cached PMREM envs, detail grains). `deepDispose` skips them. |
+| `src/assets/registry.ts` | `isReleasedTexture(tex)`: a texture's last `releaseTexture` (and `disposeAll`) retires it: disposed, bitmap closed, `version` pinned at 0 (three never uploads it again), late decodes closed. `RenderSystem.precompile` skips released textures in its upload list. |
+

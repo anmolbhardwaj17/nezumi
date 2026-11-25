@@ -390,10 +390,8 @@ export class AssetRegistry {
     if (!e) return;
     e.refs--;
     if (e.refs <= 0) {
-      e.texture.dispose();
-      e.normal?.dispose();
-      closeBitmap(e.texture);
-      if (e.normal) closeBitmap(e.normal);
+      retire(e.texture);
+      if (e.normal) retire(e.normal);
       this.textures.delete(id);
     }
   }
@@ -435,7 +433,10 @@ export class AssetRegistry {
   }
 
   disposeAll(): void {
-    for (const e of this.textures.values()) e.texture.dispose();
+    for (const e of this.textures.values()) {
+      retire(e.texture);
+      if (e.normal) retire(e.normal);
+    }
     this.textures.clear();
     for (const id of [...this.models.keys()]) this.unloadModel(id, true);
   }
@@ -522,6 +523,7 @@ export class AssetRegistry {
     this.track(
       ktx2.load(this.resolve(url)).then(
         (src) => {
+          if (released.has(tex)) return; // P3-044: released while the worker transcoded it
           const mips = mipsFrom(src.mipmaps as THREE.CompressedTextureMipmap[], maxWidth);
           const top = mips[0];
           if (!top) throw new Error('no mip levels');
@@ -533,6 +535,7 @@ export class AssetRegistry {
           tex.needsUpdate = true;
         },
       ).catch(() => {
+        if (released.has(tex)) return undefined;
         // Expected only for a broken or missing twin: the delivered webp on the same texture object.
         this.ktx2Failed++;
         (tex as { isCompressedTexture: boolean }).isCompressedTexture = false;
@@ -621,6 +624,11 @@ export class AssetRegistry {
  */
 function loadPixels(tex: THREE.Texture, url: string, onError: () => void, resizeWidth?: number): Promise<void> {
   const done = (image: ImageBitmap | HTMLImageElement, flipY: boolean): void => {
+    // P3-044: the texture was released while its file decoded: nobody draws it, and the bitmap is not garbage until closed.
+    if (released.has(tex)) {
+      if (typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap) image.close();
+      return;
+    }
     tex.image = image;
     tex.flipY = flipY;
     tex.needsUpdate = true;
@@ -651,6 +659,28 @@ function loadPixels(tex: THREE.Texture, url: string, onError: () => void, resize
 function closeBitmap(tex: THREE.Texture): void {
   const img = tex.image as unknown;
   if (typeof ImageBitmap !== 'undefined' && img instanceof ImageBitmap) img.close();
+}
+
+/** P3-044: textures the registry released (their last holder let go). */
+const released = new WeakSet<THREE.Texture>();
+
+/**
+ * P3-044: frees a texture at its last release and makes it inert. A stale reference (a material something kept, a list of
+ * uploads made before the release) drew it again before: three uploaded the closed bitmap (0 x 0) as a new GPU texture that
+ * nothing ever freed (region_travel '+1 DISPOSED tex_red_lacquer 0x0'). three uploads a texture only while its `version`
+ * is above 0, so the released one keeps version 0 for good (a later `needsUpdate` is a no-op) and draws as three's empty
+ * texture instead. `getTexture` of the id makes a new texture.
+ */
+function retire(tex: THREE.Texture): void {
+  tex.dispose();
+  closeBitmap(tex);
+  released.add(tex);
+  Object.defineProperty(tex, 'version', { get: () => 0, set: () => undefined, configurable: true, enumerable: true });
+}
+
+/** P3-044: true once the registry released the texture (it never goes to the GPU again). */
+export function isReleasedTexture(tex: THREE.Texture): boolean {
+  return released.has(tex);
 }
 
 /** Shared registry instance used by the game. Tests may construct their own `AssetRegistry`. */

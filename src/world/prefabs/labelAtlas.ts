@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { PartBuilder, Xf } from './parts';
 import { texAnisotropy } from '../../render/textureQuality';
+import { markSharedTexture } from '../../render/sharedTextures';
 
 /**
  * P7-241: the shared label atlas for packaging (cans, kitchen jars, the cigarette pack, the arcade's recycling box
@@ -294,7 +295,8 @@ export function acquireLabelAtlas(): THREE.Texture {
     shared.users++;
     return shared.tex;
   }
-  shared = { tex: makeLabelAtlas(), users: 1 };
+  // P3-044: owned here, not by the regions whose materials draw it (`deepDispose` skips it).
+  shared = { tex: markSharedTexture(makeLabelAtlas()), users: 1 };
   return shared.tex;
 }
 

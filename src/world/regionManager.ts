@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { assets } from '../assets/registry';
+import { isSharedTexture } from '../render/sharedTextures';
 import { REGION_DEFS, type RegionDef } from '../data/regions';
 import type { RegionVariant } from '../render/look';
 import type { BuildContext, BuiltRegion, RegionLink, RegionModule } from './region';
@@ -62,7 +63,8 @@ export function anchorPose(a: BuiltRegion['anchors'][string]): RegionPose {
  * Releases everything a built region owns on the GPU: its own `dispose()` first (textures acquired from the registry
  * are released there, ref-counted), then a sweep over the scene graph so a geometry, material, render target, shadow
  * map or canvas texture a region forgot cannot leak. Registry owned textures are skipped (the registry disposes them
- * when the last region releases them). Safe to call twice.
+ * when the last region releases them), and so are shared ones (`markSharedTexture`: the PMREM environments, the label and
+ * prize atlases). Safe to call twice.
  */
 export function disposeRegion(built: BuiltRegion): void {
   try {
@@ -100,7 +102,9 @@ export function deepDispose(root: THREE.Object3D): void {
     if (bakeTex?.isTexture) textures.add(bakeTex);
     mat.dispose();
   }
-  for (const t of textures) if (!assets.owns(t)) t.dispose();
+  // P3-044: registry textures (ref counted) and shared ones (the PMREM environments, the label and prize atlases: their
+  // owner frees them) are never disposed here; another region may still draw them.
+  for (const t of textures) if (!assets.owns(t) && !isSharedTexture(t)) t.dispose();
 }
 
 /** P7-008: the longest a plain load waits for its bodies' workers (a body meshed on the main thread is 0.2 to 0.5 s). */

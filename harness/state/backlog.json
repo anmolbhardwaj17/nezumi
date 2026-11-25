@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-25T15:43:56.389Z",
+  "updated": "2026-11-25T15:44:37.310Z",
   "phases": [
     {
       "id": "P0",
@@ -9608,13 +9608,14 @@
       "agent": "builder",
       "priority": 5,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Moved to P7 (2026-10-21): not seen in 26 runs after P3-040, and region_travel now names any re-upload holder. Sweeps and gates run region_travel; if it fails there with 'uploads after dispose', bring this back as priority 1. Avoids a 20-run load test now (Anmol asked about too many shells)."
       ],
       "created": "2026-10-20T19:39:06.331Z",
-      "order": 40
+      "order": 40,
+      "started": "2026-11-25T15:44:37.309Z"
     },
     {
       "id": "P3-045",

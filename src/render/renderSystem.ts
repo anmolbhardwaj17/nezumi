@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildEnvironment, type EnvKind } from './environment';
+import { markSharedTexture } from './sharedTextures';
 import { LightingRig, type ShadowBounds } from './lightingRig';
 import { applyPracticals, setWetness, type Practical } from './materials';
 import { PostStack } from './post';
@@ -14,7 +15,7 @@ import { materialPrograms } from './materialPrograms';
 import { keepUnlitPrograms, type ProgramState } from './unlitPrograms';
 import { captureShadowDepth, compileShadowDepth, type CaptureRenderer, type DepthUse } from './shadowPrograms';
 import { setTextureQuality } from './textureQuality';
-import { assets } from '../assets/registry';
+import { assets, isReleasedTexture } from '../assets/registry';
 import { setActorLodQuality } from './lodIndex';
 import { QUALITY_PRESETS, aoModeFor, effectivePixelRatio, readAoOverride, renderScaleFor, type AoMode, type QualityLevel, type QualityPreset } from './quality';
 import { applyRegionLook, CUT_KEY_MAX, DEFAULT_VARIANT, indoorLook, resolveLook, scaleAmbient, type RegionLook, type RegionVariant, type ResolvedLook } from './look';
@@ -513,7 +514,8 @@ export class RenderSystem {
     const envKind: EnvKind = setup.env ?? (look.flashback || variant.time === 'day' ? 'overcast' : 'neon');
     let env = this.envs.get(envKind);
     if (!env) {
-      env = buildEnvironment(this.renderer, envKind);
+      // P3-044: kept for the page (a region's wet materials hold it as envMap): `deepDispose` must never free it.
+      env = markSharedTexture(buildEnvironment(this.renderer, envKind));
       this.envs.set(envKind, env);
     }
     return env;
@@ -1022,6 +1024,8 @@ export class RenderSystem {
     for (const t of uploads ? textures : []) {
       if (!stillOurs()) break;
       if ((t as THREE.Texture & { isRenderTargetTexture?: boolean }).isRenderTargetTexture || !t.image) continue;
+      // P3-044: this list was made frames ago: a texture the registry released since (a region swept meanwhile) is skipped.
+      if (isReleasedTexture(t)) continue;
       if ((r.properties.get(t) as { __version?: number }).__version === t.version) continue;
       // An image not decoded yet is decoded off the main thread first: a big one decoded inside the upload took 140 ms.
       const img = t.image as { decode?: () => Promise<void> } | null;

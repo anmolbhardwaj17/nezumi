@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { markSharedTexture } from './sharedTextures';
 
 /**
  * P7-253 near detail for grainy surfaces (concrete, asphalt, gravel, silt). A 1024 px texture over 1 to 1.5 m gives 700
@@ -135,7 +136,7 @@ function r8Texture(px: Uint8Array, size: number, name: string): THREE.DataTextur
   t.colorSpace = THREE.NoColorSpace;
   t.name = name;
   t.needsUpdate = true;
-  return t;
+  return markSharedTexture(t);
 }
 
 /** P7-264: the shared wood grain (R8, 256 px, mipmapped, repeat): built once, kept for the session (85 KB with mips). */
@@ -155,7 +156,7 @@ export function grainTexture(): THREE.DataTexture {
   t.colorSpace = THREE.NoColorSpace;
   t.name = 'p7253_grain';
   t.needsUpdate = true;
-  grain = t;
+  grain = markSharedTexture(t);
   return t;
 }
 
