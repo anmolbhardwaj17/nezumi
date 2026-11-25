@@ -975,13 +975,72 @@ describe('P7-171: skip a part after three fails in a row at one checkpoint', () 
       await f.reload('retry');
     }
     expect(f.seen.slice(-4).some((s) => s.skip === true)).toBe(false);
-    // At cp2 the part left goes on into another region at once: nothing to skip there.
-    host.skipEnabled = () => true;
+  });
+
+  it('P7-429: a last part that starts with a region change is offered too; the skip lands in that region on the reach', async () => {
+    const { host, mr } = rig();
+    const f = flow(host);
     await mr.start('TEST', { checkpoint: 2 });
-    for (let i = 0; i < 3; i++) {
+    for (let i = 1; i <= 3; i++) {
       mr.fail('debug');
-      await f.reload('retry');
+      expect(f.seen.at(-1)?.skip === true).toBe(i === 3);
+      if (i < 3) await f.reload('retry');
     }
-    expect(f.seen.slice(-3).some((s) => s.skip === true)).toBe(false);
+    const toast = await f.reload('skip');
+    expect(toast).toEqual({ text: 'Part skipped', back: 'On to the end' });
+    // The landing is a change of place: the loading screen covers it, not a quiet reload under the black.
+    expect(host.loads.at(-1)).toBe('test_course@a_hop');
+    expect(host.quiet.at(-1)).toBe(false);
+    expect(mr.status).toBe('complete');
+    expect(mr.results?.skipped).toBe(1);
+    expect(mr.results?.grade).toBe('B');
+  });
+
+  it('P7-429: a talk a later step waits on is forced without playing; the region change lands; the closing cutscene plays', async () => {
+    const def: MissionDef = {
+      ...TEST_MISSION,
+      id: 'LASTTALK',
+      objectives: [
+        { id: 'reach_lane', type: 'reach', text: 'Reach the lane', anchor: 'lane_step', region: 'test_room' },
+        // An auto talk binds (plays) the moment it starts: a skip must never start it and then cut it.
+        { id: 'chat', type: 'talk', text: 'Hear Ginko', dialogue: 'TEST_chat', auto: true, region: 'test_room', after: ['reach_lane'] },
+        { id: 'go', type: 'reach', text: 'Reach the hop', anchor: 'a_hop', region: 'test_course', after: ['chat'] },
+        { id: 'fin', type: 'cutscene', text: 'Watch', cutscene: 'TEST_fin', region: 'test_course', after: ['go'] },
+      ],
+      checkpoints: [{ id: 'cp1', region: 'test_room', anchor: 'lane_step', done: ['reach_lane'] }],
+      cast: [],
+    };
+    const { host, dlg, mr, save } = rig(def);
+    const f = flow(host);
+    const cuts: string[] = [];
+    let end: ((v: { skipped: boolean }) => void) | null = null;
+    host.playCutscene = (id: string) => {
+      cuts.push(id);
+      return new Promise((res) => (end = res));
+    };
+    await mr.start('LASTTALK', { checkpoint: 1 });
+    expect(dlg.played).toEqual(['TEST_chat']);
+    dlg.stop();
+    for (let i = 1; i <= 3; i++) {
+      mr.fail('debug');
+      if (i < 3) await f.reload('retry');
+    }
+    expect(f.seen.at(-1)?.skip).toBe(true);
+    dlg.played = [];
+    await f.reload('skip');
+    await flush();
+    expect(dlg.played).toEqual([]); // the forced talk never started (no cut voice line)
+    expect(host.loads.at(-1)).toBe('test_course@a_hop');
+    const st = mr.facts();
+    expect(st.status).toBe('running');
+    expect(st.done).toEqual(expect.arrayContaining(['reach_lane', 'chat', 'go']));
+    expect(st.objective?.id).toBe('fin');
+    expect(cuts).toEqual(['TEST_fin']);
+    // Only the finale left: the win is saved with the skip already counted (grade at most B).
+    expect(save.get().missions['LASTTALK']?.bestGrade).toBe('B');
+    end!({ skipped: false });
+    await flush();
+    expect(mr.status).toBe('complete');
+    expect(mr.results?.skipped).toBe(1);
   });
 });

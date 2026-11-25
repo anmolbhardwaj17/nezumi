@@ -572,9 +572,16 @@ export class ObjectiveGraph {
     return { status: this.state_, nodes };
   }
 
-  /** Puts the graph back exactly as a snapshot had it (checkpoint restart). Emits `objective_start` for active nodes so the runtime rebinds them. */
-  restore(snap: GraphSnapshot): void {
-    return this.batch(() => this.restore_(snap));
+  /**
+   * Puts the graph back exactly as a snapshot had it (checkpoint restart). Emits `objective_start` for active nodes so the runtime
+   * rebinds them. P7-429: `force` (a last part skip) completes those ids in order in the same batch, so the runtime hears the
+   * starts and the completions together and never binds (plays) a step that is already done when the events reach it.
+   */
+  restore(snap: GraphSnapshot, force: readonly string[] = []): void {
+    return this.batch(() => {
+      this.restore_(snap);
+      for (const id of force) this.forceComplete_(id);
+    });
   }
 
   private restore_(snap: GraphSnapshot): void {

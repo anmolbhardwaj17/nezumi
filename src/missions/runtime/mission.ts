@@ -35,7 +35,7 @@ import { leftSpot, MissionCastStage, type CastBody } from './cast';
 import { TalkShot, type TalkShotHost } from './talkShot';
 import { judgeSpeaker, settleSpeaker, SPEAKER_RANGE, type SpeakerCheck, type SpeakerHit } from '../../narrative/speakers';
 import { ALLY_HURT, CAPSULE_SEEN, countsAsCaught, FELL, KNOCKOUT, retryInfo, type Captor, type RetryChoice, type RetryInfo, type RetryToast } from './retry';
-import { nextStreak, offerSkip, skipTarget, type FailStreak, type SkipTarget } from './skipOffer';
+import { nextStreak, offerSkip, skipTarget, type FailStreak, type SkipLanding, type SkipTarget } from './skipOffer';
 import { buildResults, goalLabel, optionalRowState, type MissionResults, type OptionalRowState } from './results';
 import { GLINT, newGlint, stepGlint, type GlintState } from './cheeseGlint';
 import { CHEESE_PICKUP_RADIUS, cheeseInReach, LINK_ENTER, LinkTrigger, withinAnchor, type LinkSpot } from './triggers';
@@ -578,8 +578,12 @@ export class MissionRuntime {
     this.updateNeeded(run);
   }
 
-  /** Restarts from the latest checkpoint, or from the beginning when none was reached. Works after a fail or a complete too. */
-  async restart(opts: { quiet?: boolean } = {}): Promise<void> {
+  /**
+   * Restarts from the latest checkpoint, or from the beginning when none was reached. Works after a fail or a complete too.
+   * P7-429 (a last part skip): `force` completes those steps as the checkpoint's graph comes back, and `land` loads that
+   * region and anchor in place of the checkpoint's (the forced steps crossed into it), behind the loading screen.
+   */
+  async restart(opts: { quiet?: boolean; force?: readonly string[]; land?: SkipLanding } = {}): Promise<void> {
     const old = this.run;
     if (!old) throw new Error('no mission to restart');
     const saved = old.tracker.latest();
@@ -597,8 +601,10 @@ export class MissionRuntime {
     this.run = run;
     this.status = 'starting';
     this.results = null;
-    const where = saved ? { region: saved.def.region, anchor: saved.def.anchor } : def.start;
-    await this.loadAt(run, where.region, where.anchor, opts.quiet === true, saved?.def.face);
+    const where = opts.land ?? (saved ? { region: saved.def.region, anchor: saved.def.anchor } : def.start);
+    // A landing in another region is a change of place: the loading screen covers it (as a story cut does), never a quiet reload.
+    const moved = !!opts.land && opts.land.region !== (saved ? saved.def.region : def.start.region);
+    await this.loadAt(run, where.region, where.anchor, opts.quiet === true && !moved, opts.land ? undefined : saved?.def.face, moved);
     if (this.run !== run) return;
     this.status = 'running';
     this.bindRegion(run);
@@ -609,13 +615,15 @@ export class MissionRuntime {
       for (const c of saved.state.cheese) run.cheeseFound.add(c);
       this.bindRegion(run); // cheese already found must not respawn
       this.startScript(run, false);
-      run.graph.restore(saved.state.graph);
+      for (const id of opts.force ?? []) if (run.graph.node(id)?.type === 'talk') run.played.add(id);
+      run.graph.restore(saved.state.graph, opts.force);
       // P4-032: a timer restarted near its end gets its `retryLeft` back (no restart loop into the same fail).
       run.graph.ensureRetryLeft();
     } else {
       this.startScript(run, true);
       run.paceOpening = true;
       run.graph.start();
+      for (const id of opts.force ?? []) run.graph.forceComplete(id);
     }
     this.emit('restart', { checkpoint: saved?.def.id ?? null });
     this.updateNeeded(run);
@@ -663,7 +671,7 @@ export class MissionRuntime {
     run.lastFail = { reason, text: info.text };
     this.deps.dialogue.stop();
     this.emit('retry', { reason, text: info.text, caught: run.caught, retries: run.retries, checkpoint: latest?.def.id ?? null, back: info.back, step: info.step, streak: run.failStreak.count, skipOffered: skip, ...(captor ? { captor } : {}) });
-    if (skip && target) this.emit('skip_offer', { checkpoint: latest?.def.id ?? null, streak: run.failStreak.count, to: target.kind === 'checkpoint' ? target.def.id : 'end', ...(target.kind === 'end' ? { steps: target.steps } : {}) });
+    if (skip && target) this.emit('skip_offer', { checkpoint: latest?.def.id ?? null, streak: run.failStreak.count, to: target.kind === 'checkpoint' ? target.def.id : 'end', ...(target.kind === 'end' ? { steps: target.steps, ...(target.land ? { region: target.land.region } : {}) } : {}) });
     const reload = async (choice?: RetryChoice): Promise<RetryToast | void> => {
       if (this.run !== run) return; // abandoned or replaced meanwhile
       if (choice !== 'skip' || !skip || !target) return void (await this.restart({ quiet: true }));
@@ -701,14 +709,15 @@ export class MissionRuntime {
     const optDone = !opt || (opt.kind === 'custom' && old.customDone.has(opt.id));
     const from = old.tracker.latest();
     if (target.kind === 'end') {
-      await this.restart({ quiet: true });
-      const run = this.run;
-      if (!run || this.status !== 'running') return;
-      run.skipped++;
-      if (!optDone) run.optionalLocked = true;
-      run.failStreak = null;
-      this.emit('skipped', { from: from?.def.id ?? null, to: 'end', steps: target.steps, skipped: run.skipped });
-      for (const id of target.steps) run.graph.forceComplete(id);
+      // P7-429: the skip's facts go on the old run first (the restart carries them over): forcing the steps may win the
+      // mission inside the restart (only the finale left: `commitWin`), and that save must already see the skip.
+      old.skipped++;
+      if (!optDone) old.optionalLocked = true;
+      old.failStreak = null;
+      this.emit('skipped', { from: from?.def.id ?? null, to: 'end', steps: target.steps, skipped: old.skipped, ...(target.land ? { region: target.land.region, anchor: target.land.anchor } : {}) });
+      await this.restart({ quiet: true, force: target.steps, ...(target.land ? { land: target.land } : {}) });
+      // The skipped last part would have put its delivery ingredients in the pantry (M02's cheese rind for M03): they still go.
+      for (const ing of old.def.ingredients ?? []) if (ing.on === 'deliver') this.deliverIngredient(ing.item ?? ing.id);
       return;
     }
     const def = old.def;
@@ -1361,7 +1370,8 @@ export class MissionRuntime {
         this.flushPace(run);
         this.emit('objective_start', { id: e.id });
         // While the region is still loading, bindRegion places the node afterwards.
-        if (this.status === 'running' && !run.loading) {
+        // P7-429: a step forced done in the same batch (a last part skip) is not bound: its talk or cutscene never starts.
+        if (this.status === 'running' && !run.loading && run.graph.nodeStatus(e.id) === 'active') {
           const n = run.graph.node(e.id);
           if (n) this.bindNode(run, n, this.deps.host.regionId());
           this.updateNeeded(run);

@@ -10,6 +10,11 @@
 //         offer it; the skip goes to cp_alley in the back alley, the alley chase running.
 //   M49   (the boss): three knock outs in phase 2 offer it; the skip starts phase 3 at cp_phase3 with the fight on. Three more
 //         in phase 3 (the last part) offer it again; that skip forces phase 3 done, the finale plays and the mission completes.
+//   M02end (P7-429): from cp_hid (the last part: the last scrap, then the drop to the den) three fails offer the skip to the
+//         end; it forces the last scrap and the drop, lands Haru in the den by the pantry behind the loading screen, Miso's
+//         outro plays and the mission completes (Skipped 1 part, grade capped, the cheese rind in the pantry).
+//   M23end (P7-429): from cp_eaves (the last part starts with the cable to the rooftops, another region) the skip lands Haru
+//         on the rooftops at the antenna, the outro plays and the mission completes.
 // The autopilot never takes the skip: on an automated page the card retries at once unless `ui('retryOffer', {wait: true})`.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -171,6 +176,47 @@ try {
     if (!saved || saved.completed !== true || saved.bestGrade !== r.grade) return fail(`the save does not hold the capped grade (${JSON.stringify(saved)})`);
     await new Promise((res2) => setTimeout(res2, 2500)); // the reveal
     await clearShot('skip_offer_results');
+    return { ok: true, log };
+  }
+  if (CASE === 'M02end' || CASE === 'M23end') {
+    const m = CASE === 'M02end'
+      ? { id: 'M02', cp: 3, cpId: 'cp_hid', from: 'ramen_kitchen', to: 'den', steps: ['m02_last', 'm02_drop'], end: 'm02_end' }
+      : { id: 'M23', cp: 4, cpId: 'cp_eaves', from: 'inari_shrine', to: 'rooftops', steps: ['m23_cable'], end: 'm23_end' };
+    D.mission('resetSave');
+    await D.startMission(m.id, { checkpoint: m.cp });
+    await until(`${m.id} running at ${m.cpId}`, () => M().status === 'running' && M().checkpoint === m.cpId && D.state().player && D.state().player.grounded && !ui().loading.visible, 30, 90000);
+    await S.waitSim(0.8);
+    const card = await toOffer('fell_off', 2);
+    const ev = events('skip_offer', 0).at(-1);
+    if (ev.to !== 'end' || ev.region !== m.to || JSON.stringify(ev.steps) !== JSON.stringify(m.steps)) return fail(`the last part offer is wrong (${JSON.stringify(ev)})`);
+    const bad = cardLayout(card);
+    if (bad) return fail(bad);
+    await cardShot(`skip_offer_end_card_${m.id}_${window.innerWidth}x${window.innerHeight}`);
+    const logBefore = (ui().loadingLog || []).length;
+    await pickSkip();
+    const loads = (ui().loadingLog || []).slice(logBefore);
+    note(`loads after the skip: ${JSON.stringify(loads.map((l) => ({ region: l.region, kind: l.kind, shown: l.shown, quiet: l.quiet })))}`);
+    if (D.state().region !== m.to) return fail(`the skip did not land in ${m.to} (${D.state().region})`);
+    const into = loads.find((l) => l.region === m.to);
+    if (!into || !into.shown) return fail(`the change of place to ${m.to} had no loading screen (${JSON.stringify(loads)})`);
+    const st = M();
+    note(`after the skip: region ${D.state().region}, objective ${st.objective && st.objective.id}, done ${JSON.stringify(st.done)}, skipped ${st.skipped}, toast ${JSON.stringify([ui().hud.toast, ui().hud.toastSub])}`);
+    if (!m.steps.every((id) => st.done.includes(id))) return fail(`the forced steps are not done (${JSON.stringify(st.done)})`);
+    if (st.status === 'running' && (!st.objective || st.objective.id !== m.end)) return fail(`the closing story is not next (${st.objective && st.objective.id})`);
+    await until('the outro playing', () => D.state().cutscene || M().status === 'complete', 30, 90000);
+    note(`outro: ${JSON.stringify(ui().cutscene && ui().cutscene.id)}`);
+    if (D.state().cutscene) {
+      await S.waitSim(1.5);
+      await clearShot(`skip_offer_end_land_${m.id}`);
+    }
+    await until('the mission complete', () => M().status === 'complete', 120, 240000);
+    await until('the results', () => ui().results && ui().results.visible !== false && document.querySelector('.results-row[data-row="skipped"]'), 30, 90000);
+    const r = M().results;
+    const saved = D.mission('save');
+    note(`results: grade ${r.grade}, skipped ${r.skipped}, optional ${JSON.stringify(r.optional)}, ingredients ${JSON.stringify(saved.ingredients || saved.pantry || null)}`);
+    if (r.skipped !== 1 || r.grade === 'S' || r.grade === 'A') return fail(`results not capped (${JSON.stringify({ grade: r.grade, skipped: r.skipped })})`);
+    if (!saved.missions[m.id] || saved.missions[m.id].completed !== true) return fail(`the save does not hold ${m.id} completed`);
+    if (m.id === 'M02' && !JSON.stringify(saved).includes('cheese_rind')) return fail('the skip lost the cheese rind (not in the save)');
     return { ok: true, log };
   }
   if (CASE === 'M20') {
