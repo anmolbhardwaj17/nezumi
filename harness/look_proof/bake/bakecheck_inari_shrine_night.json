@@ -1,6 +1,6 @@
 {
-  "measuredAt": "2026-11-11T11:19:35.272Z",
-  "commit": "b60d2262",
+  "measuredAt": "2026-11-25T02:08:46.713Z",
+  "commit": "c55d1f97",
   "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
   "region": "inari_shrine",
   "time": "night",
@@ -15,475 +15,481 @@
     "region": "inari_shrine",
     "weather": "fog"
   },
-  "loadAtStart": 2.176,
-  "otherRuns": [],
+  "loadAtStart": 6.503,
+  "otherRuns": [
+    "10507 /bin/zsh -c source /Users/apple/.claude/shell-snapshots/snapshot-zsh-1795468154052-vmqazo.sh 2>/dev/null || true && \\builtin setopt NO_EXTENDED_GLOB NO_BARE_GLOB_QUAL NO_BRACE_CCL NO_MAGIC_EQUAL_SUBST NO_EQUALS 2>/dev/null || true && { \\builtin unalias -- 'which'; \\builtin unset -f -- 'which'; } >/dev/null 2>&1 || true && { \\builtin unalias -- 'unsetenv'; \\builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && eval 'cd /Users/apple/Desktop/code/kalesh/.worktrees/cars && HARNESS_GODOT_ARGS=\"--rendering-driver vulkan\" node harness/bin/verify.mjs --only platform_exhaust_cost --no-build --no-checks > /private/tmp/claude-501/-Users-apple-Desktop-code-kalesh/815fe891-986c-4bc2-ac41-79fad256049f/scratchpad/v6.log 2>&1; tail -8 /private/tmp/claude-501/-Users-apple-Desktop-code-kalesh/815fe891-986c-4bc2-ac41-79fad256049f/scratchpad/v6.log | cut -c1-700' < /dev/null && pwd -P >| /tmp/claude-7874-cwd",
+    "10508 node harness/bin/verify.mjs --only platform_exhaust_cost --no-build --no-checks"
+  ],
   "presets": {
     "medium": {
       "rows": [
         {
           "label": "on",
-          "gpuCost": 3.118,
-          "load": 2.135,
-          "drawCalls": 130,
-          "triangles": 526537,
-          "programs": 108,
-          "textureMB": 214.2,
-          "light": 0.358,
+          "gpuCost": 8.569,
+          "load": 4.163,
+          "drawCalls": 146,
+          "triangles": 563545,
+          "programs": 128,
+          "textureMB": 104.6,
+          "light": 0.354,
           "parts": [
-            3.12,
-            3.116,
-            3.118
+            4.321,
+            17.555,
+            3.832
           ],
           "rep": 0
         },
         {
           "label": "off",
-          "gpuCost": 3.022,
-          "load": 1.954,
-          "drawCalls": 130,
-          "triangles": 502161,
-          "programs": 108,
-          "textureMB": 214.2,
-          "light": 0.358,
+          "gpuCost": 3.763,
+          "load": 3.566,
+          "drawCalls": 146,
+          "triangles": 555437,
+          "programs": 128,
+          "textureMB": 104.6,
+          "light": 0.354,
           "parts": [
-            3.023,
-            3.021,
-            3.021
+            3.75,
+            3.768,
+            3.77
           ],
           "rep": 0
         },
         {
           "label": "off",
-          "gpuCost": 3.021,
-          "load": 1.594,
+          "gpuCost": 3.872,
+          "load": 2.844,
           "parts": [
-            3.018,
-            3.021,
-            3.023
+            3.78,
+            3.791,
+            4.046
           ],
           "rep": 1
         },
         {
           "label": "on",
-          "gpuCost": 3.122,
-          "load": 1.588,
+          "gpuCost": 5.397,
+          "load": 5.996,
           "parts": [
-            3.118,
-            3.127,
-            3.12
+            4.907,
+            5.677,
+            5.607
           ],
           "rep": 1
         },
         {
           "label": "on",
-          "gpuCost": 3.117,
-          "load": 1.731,
+          "gpuCost": 3.807,
+          "load": 4.596,
           "parts": [
-            3.116,
-            3.12,
-            3.114
+            3.804,
+            3.814,
+            3.802
           ],
           "rep": 2
         },
         {
           "label": "off",
-          "gpuCost": 3.021,
-          "load": 1.545,
+          "gpuCost": 3.973,
+          "load": 4.326,
           "parts": [
-            3.021,
-            3.021,
-            3.021
+            3.979,
+            3.884,
+            4.057
           ],
           "rep": 2
         },
         {
           "label": "off",
-          "gpuCost": 3.016,
-          "load": 1.706,
+          "gpuCost": 4.046,
+          "load": 4.049,
           "parts": [
-            3.018,
-            3.02,
-            3.011
+            4.032,
+            4.061,
+            4.046
           ],
           "rep": 3
         },
         {
           "label": "on",
-          "gpuCost": 3.121,
-          "load": 1.972,
+          "gpuCost": 4.135,
+          "load": 3.963,
           "parts": [
-            3.121,
-            3.123,
-            3.12
+            4.121,
+            4.134,
+            4.15
           ],
           "rep": 3
         },
         {
           "label": "on",
-          "gpuCost": 3.124,
-          "load": 1.822,
+          "gpuCost": 4.165,
+          "load": 4.123,
           "parts": [
-            3.129,
-            3.121,
-            3.121
+            4.188,
+            4.152,
+            4.155
           ],
           "rep": 4
         },
         {
           "label": "off",
-          "gpuCost": 3.019,
-          "load": 2.002,
+          "gpuCost": 4.06,
+          "load": 4.802,
           "parts": [
-            3.016,
-            3.021,
-            3.02
+            4.077,
+            4.046,
+            4.057
           ],
           "rep": 4
         },
         {
           "label": "off",
-          "gpuCost": 3.018,
-          "load": 1.934,
+          "gpuCost": 4.078,
+          "load": 5.222,
           "parts": [
-            3.018,
-            3.016,
-            3.02
+            4.07,
+            4.077,
+            4.087
           ],
           "rep": 5
         },
         {
           "label": "on",
-          "gpuCost": 3.118,
-          "load": 2.91,
+          "gpuCost": 4.213,
+          "load": 5.085,
           "parts": [
-            3.113,
-            3.118,
-            3.123
+            4.189,
+            4.254,
+            4.195
           ],
           "rep": 5
         },
         {
           "label": "on",
-          "gpuCost": 3.119,
-          "load": 2.542,
+          "gpuCost": 4.168,
+          "load": 5.569,
           "parts": [
-            3.12,
-            3.116,
-            3.121
+            4.173,
+            4.161,
+            4.17
           ],
           "rep": 6
         },
         {
           "label": "off",
-          "gpuCost": 3.022,
-          "load": 2.539,
+          "gpuCost": 4.12,
+          "load": 5.843,
           "parts": [
-            3.021,
-            3.021,
-            3.023
+            4.143,
+            4.1,
+            4.116
           ],
           "rep": 6
         },
         {
           "label": "off",
-          "gpuCost": 3.02,
-          "load": 2.775,
+          "gpuCost": 4.116,
+          "load": 8.557,
           "parts": [
-            3.02,
-            3.02,
-            3.021
+            4.086,
+            4.111,
+            4.15
           ],
           "rep": 7
         },
         {
           "label": "on",
-          "gpuCost": 3.121,
-          "load": 2.683,
+          "gpuCost": 4.168,
+          "load": 8.457,
           "parts": [
-            3.118,
-            3.127,
-            3.118
+            4.134,
+            4.23,
+            4.139
           ],
           "rep": 7
         },
         {
           "label": "on",
-          "gpuCost": 3.121,
-          "load": 2.664,
+          "gpuCost": 4.217,
+          "load": 7.457,
           "parts": [
-            3.123,
-            3.121,
-            3.118
+            4.288,
+            4.196,
+            4.168
           ],
           "rep": 8
         },
         {
           "label": "off",
-          "gpuCost": 3.021,
-          "load": 2.555,
+          "gpuCost": 4.085,
+          "load": 9.805,
           "parts": [
-            3.021,
-            3.021,
-            3.021
+            4.059,
+            4.109,
+            4.086
           ],
           "rep": 8
         }
       ],
       "n": 9,
-      "median": 0.1,
-      "spread": 0.004,
-      "lo": 0.096,
-      "hi": 0.105,
-      "q1": 0.097,
-      "q3": 0.101,
-      "loadMax": 3.06,
+      "median": 0.105,
+      "spread": 0.083,
+      "lo": -0.166,
+      "hi": 4.806,
+      "q1": 0.052,
+      "q3": 0.135,
+      "loadMax": 9.9,
       "cap": 0.2,
-      "verdict": "OK",
-      "why": "",
-      "delta": 0.1,
-      "ok": true,
-      "noisy": false,
+      "verdict": "NOISY",
+      "why": "load 9.9 over 4, spread 0.083 ms over 0.04",
+      "delta": 0.105,
+      "ok": false,
+      "noisy": true,
       "split": null,
+      "atlasAb": null,
       "sameCalls": true,
-      "programsOn": 108,
-      "programsOff": 108,
+      "programsOn": 128,
+      "programsOff": 128,
       "sameTextureMB": true,
-      "addedTriangles": 24376,
+      "addedTriangles": 8108,
       "consoleErrors": []
     },
     "high": {
       "rows": [
         {
           "label": "on",
-          "gpuCost": 6.054,
-          "load": 3.263,
-          "drawCalls": 132,
-          "triangles": 526539,
-          "programs": 110,
-          "textureMB": 297.5,
-          "light": 0.358,
+          "gpuCost": 8.375,
+          "load": 11.986,
+          "drawCalls": 148,
+          "triangles": 563547,
+          "programs": 130,
+          "textureMB": 187.9,
+          "light": 0.354,
           "parts": [
-            6.05,
-            6.057,
-            6.054
+            8.384,
+            8.363,
+            8.377
           ],
           "rep": 0
         },
         {
           "label": "off",
-          "gpuCost": 5.909,
-          "load": 2.759,
-          "drawCalls": 132,
-          "triangles": 502163,
-          "programs": 110,
-          "textureMB": 297.5,
-          "light": 0.358,
+          "gpuCost": 8.229,
+          "load": 11.425,
+          "drawCalls": 148,
+          "triangles": 555439,
+          "programs": 130,
+          "textureMB": 187.9,
+          "light": 0.354,
           "parts": [
-            5.896,
-            5.925,
-            5.907
+            8.284,
+            8.188,
+            8.216
           ],
           "rep": 0
         },
         {
           "label": "off",
-          "gpuCost": 5.907,
-          "load": 2.864,
+          "gpuCost": 8.231,
+          "load": 11.575,
           "parts": [
-            5.907,
-            5.909,
-            5.904
+            8.32,
+            8.204,
+            8.168
           ],
           "rep": 1
         },
         {
           "label": "on",
-          "gpuCost": 6.045,
-          "load": 2.175,
+          "gpuCost": 8.324,
+          "load": 15.504,
           "parts": [
-            6.048,
-            6.038,
-            6.048
+            8.325,
+            8.3,
+            8.346
           ],
           "rep": 1
         },
         {
           "label": "on",
-          "gpuCost": 6.049,
-          "load": 2.457,
+          "gpuCost": 8.293,
+          "load": 14.236,
           "parts": [
-            6.038,
-            6.063,
-            6.045
+            8.277,
+            8.3,
+            8.302
           ],
           "rep": 2
         },
         {
           "label": "off",
-          "gpuCost": 5.903,
-          "load": 1.913,
+          "gpuCost": 8.191,
+          "load": 14.71,
           "parts": [
-            5.913,
-            5.916,
-            5.88
+            8.198,
+            8.191,
+            8.184
           ],
           "rep": 2
         },
         {
           "label": "off",
-          "gpuCost": 5.902,
-          "load": 1.715,
+          "gpuCost": 8.134,
+          "load": 16.673,
           "parts": [
-            5.916,
-            5.896,
-            5.895
+            8.125,
+            8.159,
+            8.118
           ],
           "rep": 3
         },
         {
           "label": "on",
-          "gpuCost": 6.061,
-          "load": 1.301,
+          "gpuCost": 8.239,
+          "load": 16.711,
           "parts": [
-            6.059,
-            6.061,
-            6.063
+            8.232,
+            8.263,
+            8.223
           ],
           "rep": 3
         },
         {
           "label": "on",
-          "gpuCost": 6.06,
-          "load": 1.725,
+          "gpuCost": 8.234,
+          "load": 15.808,
           "parts": [
-            6.073,
-            6.052,
-            6.055
+            8.227,
+            8.259,
+            8.216
           ],
           "rep": 4
         },
         {
           "label": "off",
-          "gpuCost": 5.902,
-          "load": 1.495,
+          "gpuCost": 8.092,
+          "load": 15.346,
           "parts": [
-            5.913,
-            5.902,
-            5.891
+            8.068,
+            8.107,
+            8.102
           ],
           "rep": 4
         },
         {
           "label": "off",
-          "gpuCost": 5.904,
-          "load": 1.403,
+          "gpuCost": 8.084,
+          "load": 16.512,
           "parts": [
-            5.896,
-            5.904,
-            5.911
+            8.116,
+            8.073,
+            8.062
           ],
           "rep": 5
         },
         {
           "label": "on",
-          "gpuCost": 6.052,
-          "load": 1.369,
+          "gpuCost": 8.228,
+          "load": 15.985,
           "parts": [
-            6.055,
-            6.038,
-            6.063
+            8.255,
+            8.223,
+            8.205
           ],
           "rep": 5
         },
         {
           "label": "on",
-          "gpuCost": 6.047,
-          "load": 1.127,
+          "gpuCost": 8.2,
+          "load": 17.139,
           "parts": [
-            6.027,
-            6.061,
-            6.052
+            8.229,
+            8.182,
+            8.188
           ],
           "rep": 6
         },
         {
           "label": "off",
-          "gpuCost": 5.904,
-          "load": 1.009,
+          "gpuCost": 8.093,
+          "load": 14.82,
           "parts": [
-            5.909,
-            5.907,
-            5.896
+            8.086,
+            8.08,
+            8.112
           ],
           "rep": 6
         },
         {
           "label": "off",
-          "gpuCost": 5.903,
-          "load": 0.92,
+          "gpuCost": 8.047,
+          "load": 14.036,
           "parts": [
-            5.891,
-            5.907,
-            5.911
+            8.091,
+            8.004,
+            8.046
           ],
           "rep": 7
         },
         {
           "label": "on",
-          "gpuCost": 6.049,
-          "load": 0.988,
+          "gpuCost": 8.21,
+          "load": 11.77,
           "parts": [
-            6.054,
-            6.048,
-            6.046
+            8.209,
+            8.22,
+            8.202
           ],
           "rep": 7
         },
         {
           "label": "on",
-          "gpuCost": 6.05,
-          "load": 1.199,
+          "gpuCost": 8.202,
+          "load": 10.201,
           "parts": [
-            6.048,
-            6.055,
-            6.048
+            8.264,
+            8.18,
+            8.161
           ],
           "rep": 8
         },
         {
           "label": "off",
-          "gpuCost": 5.907,
-          "load": 1.268,
+          "gpuCost": 8.112,
+          "load": 9.242,
           "parts": [
-            5.904,
-            5.911,
-            5.907
+            8.066,
+            8.114,
+            8.155
           ],
           "rep": 8
         }
       ],
       "n": 9,
-      "median": 0.146,
-      "spread": 0.005,
-      "lo": 0.138,
-      "hi": 0.159,
-      "q1": 0.143,
-      "q3": 0.148,
-      "loadMax": 3.263,
+      "median": 0.107,
+      "spread": 0.042,
+      "lo": 0.09,
+      "hi": 0.163,
+      "q1": 0.102,
+      "q3": 0.144,
+      "loadMax": 18.046,
       "cap": 0.2,
-      "verdict": "OK",
-      "why": "",
-      "delta": 0.146,
-      "ok": true,
-      "noisy": false,
+      "verdict": "NOISY",
+      "why": "load 18.046 over 4, spread 0.042 ms over 0.04",
+      "delta": 0.107,
+      "ok": false,
+      "noisy": true,
       "split": null,
+      "atlasAb": null,
       "sameCalls": true,
-      "programsOn": 110,
-      "programsOff": 110,
+      "programsOn": 130,
+      "programsOff": 130,
       "sameTextureMB": true,
-      "addedTriangles": 24376,
+      "addedTriangles": 8108,
       "consoleErrors": []
     }
   },
-  "loadAtEnd": 1.628
+  "loadAtEnd": 8.022,
+  "atlas": true
 }

@@ -73,6 +73,11 @@ const CURTAINS = [0xb89a7c, 0x8a9a8c, 0xc0a890, 0x9a8aa0] as const;
 const LAUNDRY = [0xf2eee6, 0xdfe8ee, 0x9cc0dc, 0xe6a898, 0xe8d890, 0xb8c8a8, 0x6a7890, 0xf0f0ea] as const;
 const SIGN = [0xc0403a, 0x3a5a9a, 0xe0b040, 0x4a8a5a, 0xe8e4dc, 0x2a2a2e] as const;
 const UNIT = 0xe0ddd2;
+/** P7-426: outdoor units differ (cream, white, a greyed old one, a beige one). */
+const UNITS = [UNIT, 0xeceae4, 0xc4c2ba, 0xd8ccb4] as const;
+/** P7-426: what a day window shows besides the sky and the curtains: blinds, a sash slid open on a dark room. */
+const BLIND = [0xd6d2c6, 0xc8ccc8, 0xe0d8c4] as const;
+const ROOM = 0x34383c;
 const NIGHT_GLASS = 0x2a3038;
 
 /** A small deterministic hash in [0, 1) (no Math.random in game code). */
@@ -121,6 +126,7 @@ export function dressFace(o: FacadeOut, f: FaceSpec, s: FacadeStyle, night: bool
     const u0 = u - w / 2;
     const u1 = u + w / 2;
     const r = fhash(seed, k, 1);
+    const v = fhash(seed, k, 13);
     const isLit = night && fhash(seed, k, 2) < 0.22;
     if (isLit) {
       box('glow', pick(lit, fhash(seed, k, 3)), u0, u1, y, y + h, 0.004, 0.012);
@@ -130,6 +136,18 @@ export function dressFace(o: FacadeOut, f: FaceSpec, s: FacadeStyle, night: bool
     } else if (small && r < 0.5) {
       // Frosted glass (a bathroom or a stair).
       box('paint', 0xc4c8c4, u0, u1, y, y + h, 0.004, 0.012);
+    } else if (!small && v < 0.16) {
+      // P7-426: a blind let down part way (its slats' shadow lines), the sky in the glass under it.
+      const yb = y + h * (0.25 + 0.6 * fhash(seed, k, 14));
+      box('cloth', pick(BLIND, fhash(seed, k, 15)), u0, u1, yb, y + h, 0.004, 0.012);
+      for (let yy = yb + 0.12; yy < y + h - 0.05; yy += 0.16) box('paint', 0x9a9890, u0, u1, yy, yy + 0.012, 0.012, 0.014);
+      box('glass', pick(DAY_GLASS, r), u0, u1, y, yb, 0.006, 0.014);
+    } else if (!small && v < 0.3) {
+      // P7-426: one sash slid open on a dark room (a curtain edge in the gap now and then), the other doubled behind.
+      const left = fhash(seed, k, 16) < 0.5;
+      box('paint', ROOM, left ? u0 : u, left ? u : u1, y, y + h, 0.004, 0.01);
+      box('glass', pick(DAY_GLASS, r), left ? u : u0, left ? u1 : u, y, y + h, 0.006, 0.014);
+      if (fhash(seed, k, 17) < 0.5) box('cloth', pick(CURTAINS, fhash(seed, k, 18)), left ? u0 : u1 - 0.14, left ? u0 + 0.14 : u1, y, y + h, 0.008, 0.012);
     } else {
       // Two sliding sashes: a sky pane and a room pane (lace or a coloured curtain behind some).
       const left = pick(DAY_GLASS, r);
@@ -151,15 +169,31 @@ export function dressFace(o: FacadeOut, f: FaceSpec, s: FacadeStyle, night: bool
     }
     // A weather stain running down from the sill's ends now and then.
     if (fhash(seed, k, 9) < 0.35) stain(fhash(seed, k, 10) < 0.5 ? u0 + 0.05 : u1 - 0.05, y - 0.5, 0.55 + 0.25 * fhash(seed, k, 11), 0.42);
+    // P7-426: what is put out on the sill now and then (by day): a towel over a rail under it, or a pot plant on it.
+    if (night || maxOut < 0.14 || !isClear(u0 - 0.1, u1 + 0.1)) return;
+    const extra = fhash(seed, k, 19);
+    if (extra < 0.12) {
+      const tw = 0.3 + 0.25 * fhash(seed, k, 20);
+      const tu = u0 + (w - tw) * fhash(seed, k, 21);
+      box('metal', 0x9a9e9e, u0 + 0.05, u1 - 0.05, y - 0.11, y - 0.095, 0.1, 0.115);
+      box('cloth', pick(LAUNDRY, fhash(seed, k, 22)), tu, tu + tw, y - 0.42, y - 0.1, 0.115, 0.13);
+    } else if (extra < 0.24) {
+      const pu = u0 + 0.15 + (w - 0.3) * fhash(seed, k, 23);
+      box('paint', fhash(seed, k, 24) < 0.5 ? 0xa8603e : 0x6a6e70, pu - 0.07, pu + 0.07, y, y + 0.13, 0.015, 0.12);
+      box('paint', fhash(seed, k, 25) < 0.5 ? 0x5e7a4c : 0x4e6a46, pu - 0.1, pu + 0.1, y + 0.12, y + 0.3, 0.01, 0.13);
+    }
   };
 
   /** An outdoor unit on wall brackets under (or beside) a window, its pipe cover up into the wall. */
+  /** P7-426: what stands out along the face (units), so a party line's downpipe keeps clear of them. */
+  const taken: Array<[number, number]> = [];
   const unitAt = (u: number, yTop: number, k: number): void => {
     if (maxOut < 0.3 || !isClear(u - 0.42, u + 0.42)) return;
+    taken.push([u - 0.45, u + 0.55]);
     const w = 0.74;
     const h = 0.52;
     const y0 = yTop - h;
-    box('enamel', UNIT, u - w / 2, u + w / 2, y0, yTop, 0.05, 0.3);
+    box('enamel', pick(UNITS, fhash(seed, k, 64)), u - w / 2, u + w / 2, y0, yTop, 0.05, 0.3);
     // The fan behind its grille (a dark disc, three bars), the side vents' shadow line.
     const fu = u - 0.08;
     const fy = y0 + h / 2;
@@ -246,16 +280,30 @@ export function dressFace(o: FacadeOut, f: FaceSpec, s: FacadeStyle, night: bool
       const k = li * 100 + b;
       const r = fhash(seed, k, 60);
       if (s.kind === 'backs' && r < 0.25) continue;
-      const small = s.kind === 'backs' ? r < 0.6 : r < 0.18;
-      const w = s.kind === 'office' ? bay - 0.35 : small ? 0.6 : 1.2;
-      const h = s.kind === 'office' ? 1.35 : small ? 0.7 : 1.15;
+      // P7-426: a long run of the same window every bay read as a pattern (roof C's view of the canyon's north block). Each
+      // column of flats keeps its own window (a small one, a wide or a tall pair; stacked flats repeat up, not along) and
+      // sits off the bay's middle by its own amount; a window now and then differs from its column.
+      const col = fhash(seed, b, 65);
+      const odd = fhash(seed, k, 66) < 0.2;
+      const small = s.kind === 'backs' ? (col < 0.55) !== odd : r < 0.18;
+      const wide = s.kind !== 'office' && !small ? [1.2, 1.0, 1.5, 1.2][Math.floor(fhash(seed, b, 67) * 4)] ?? 1.2 : 1.2;
+      const w = s.kind === 'office' ? bay - 0.35 : small ? (fhash(seed, b, 68) < 0.5 ? 0.6 : 0.75) : wide;
+      const h = s.kind === 'office' ? 1.35 : small ? 0.7 : wide > 1.3 ? 1.0 : 1.15 + (fhash(seed, b, 69) < 0.3 ? 0.2 : 0);
       const sill = L + (s.kind === 'office' ? 0.9 : small ? 1.2 : 0.9);
       if (sill + h > f.y1 - 0.15) continue;
-      // Off centre now and then on the backs (stairs, kitchens).
-      const cu = s.kind === 'backs' ? c + (fhash(seed, k, 61) - 0.5) * 0.6 : c;
+      // Off centre by column (and now and then by window on the backs: stairs, kitchens), within the bay.
+      const room = Math.max(0, (bay - w) / 2 - 0.25);
+      const cu = s.kind === 'office' ? c : c + (fhash(seed, b, 70) - 0.5) * 2 * room * 0.8 + (s.kind === 'backs' && odd ? (fhash(seed, k, 61) - 0.5) * 0.3 : 0);
       windowAt(cu, sill, w, h, k, small);
       const unitRate = s.units ?? (s.kind === 'office' ? 0.3 : 0.45);
-      if (fhash(seed, k, 62) < unitRate && sill - 0.12 - 0.56 >= (s.unitFloor ?? f.y0 + 2.2)) unitAt(cu + (fhash(seed, k, 63) - 0.5) * 0.3, sill - 0.12, k);
+      if (fhash(seed, k, 62) < unitRate) {
+        // Under the window, or (P7-426) beside it at its height where the bay has room.
+        const side = fhash(seed, k, 71);
+        const su = cu + (side < 0.5 ? -1 : 1) * (w / 2 + 0.5);
+        const beside = side > 0.3 && side < 0.7 && Math.abs(su - c) + 0.42 < bay / 2 + 0.15 && su - 0.42 > lo && su + 0.42 < hi;
+        if (beside && sill + 0.55 - 0.56 >= (s.unitFloor ?? f.y0 + 2.2)) unitAt(su, sill + 0.55, k);
+        else if (sill - 0.12 - 0.56 >= (s.unitFloor ?? f.y0 + 2.2)) unitAt(cu + (fhash(seed, k, 63) - 0.5) * 0.3, sill - 0.12, k);
+      }
     }
     // Backs: an exhaust duct up the wall from a kitchen now and then.
     if (s.kind === 'backs' && maxOut >= 0.3 && li === 0 && fhash(seed, 70) < 0.6) {
@@ -291,6 +339,26 @@ export function dressFace(o: FacadeOut, f: FaceSpec, s: FacadeStyle, night: bool
   }
   // A long stain under the roof line at the corners (the parapet's run off).
   for (const u of [lo + 0.6, hi - 0.6]) if (fhash(seed, u, 80) < 0.6) stain(u, f.y1 - 0.7, 1.0, 0.3);
+  // P7-426: a long face is several flats' backs or fronts side by side: a downpipe at each party line (with its brackets)
+  // and big run off stains of their own size and height per section, so the wall's tiles or render do not run on as one
+  // repeated sheet.
+  if (span > 9) {
+    const n = Math.max(2, Math.round(span / 7.5));
+    for (let i = 0; i < n; i++) {
+      const a = lo + (span * i) / n;
+      const ju = a + (span / n) * (0.3 + 0.4 * fhash(seed, i, 81));
+      // (Kept small: at 1.6 to 2.8 the stain read as a grey cloud on a pale wall.)
+      stain(ju, f.y1 - 0.8 - 0.6 * fhash(seed, i, 82), 0.9 + 0.5 * fhash(seed, i, 83), 0.24 + 0.1 * fhash(seed, i, 84));
+      if (i === 0 || maxOut < 0.08) continue;
+      // On the bay line nearest the section's start (between two windows; units beside a window stay inside their bay).
+      const pu = s.kind === 'office' ? a : lo + pad + Math.round((a - lo - pad) / bay) * bay;
+      if (pu < lo + 0.5 || pu > hi - 0.5) continue;
+      if (!isClear(pu - 0.12, pu + 0.12) || taken.some(([t0, t1]) => pu + 0.12 > t0 && pu - 0.12 < t1)) continue;
+      cyl('paint', fhash(seed, i, 90) < 0.5 ? 0x9a9c98 : 0x8a8478, P(pu, f.y0, 0.06), P(pu, f.y1 - 0.1, 0.06), 0.045, 8);
+      for (let y = f.y0 + 1.0; y < f.y1 - 0.4; y += 1.8) box('metal', 0x7a7c7a, pu - 0.055, pu + 0.055, y, y + 0.03, 0, 0.11);
+      box('paint', 0x8a8c88, pu - 0.11, pu + 0.11, f.y1 - 0.24, f.y1 - 0.1, 0, 0.16);
+    }
+  }
 
   // Office: a stacked sign standing out from the face at its `from` end (colour panels with a pale plate in each).
   if (s.sign && maxOut >= 0.8 && levels.length >= 2) {

@@ -15,6 +15,7 @@ import type { DripEmitter } from '../../../render/drips';
 import type { SteamEmitter } from '../../prefabs/steam';
 import { candleFlicker } from '../../../render/flicker';
 import { softenMap } from '../../../render/mapSoften';
+import { hazeFormUniforms, setHazeForm, useHazeForm, type HazeFormSpec } from '../../../render/hazeForm';
 import { lightMotionFor } from '../../../render/lightMotion';
 import { instanceSwayer, WindGeometry, WindSet } from '../../../render/wind';
 import { setStealthIntensity } from '../../../systems/lightSources';
@@ -195,6 +196,13 @@ export const SHRINE_LOOK = {
    */
   crownHaze: 0x303a4e,
 } as const;
+
+/**
+ * P7-425: how the fog shades the buildings (`hazeForm.ts`): roofs a little darker than the haze, walls at it (pale plaster
+ * lighter), undersides dark; the kawara's rows and the trims by their albedo; back to the plain fog past 26 to 46 m. The cap
+ * stays 1 (the fog takes all of the surface): at 0.88 to 0.97 the hall's lantern lit front showed through red and sharp.
+ */
+export const SHRINE_HAZE: HazeFormSpec = { top: 0.74, side: 1.04, under: 0.38, alb: { mean: 0.2, lo: 0.5, hi: 1.5, k: 0.85 }, vary: 0.12, cap: 1, far: [26, 46] };
 
 /** P7-312 the ground: the slabs' and the gravel's tiles (m), the dew puddles' colour, gloss and reflection. */
 export const SHRINE_GROUND = { stoneTile: 1.2, gravelTile: 0.8, wetColor: 0x07090c, wetRoughness: 0.1, wetEnv: 1.6 } as const;
@@ -402,6 +410,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const lacquerMat = propKit.ownMaterial('paint', 'torii_lacquer') as THREE.MeshStandardMaterial;
   lacquerMat.roughness = SHRINE_LOOK.lacquer.roughness;
   lacquerMat.envMapIntensity = SHRINE_LOOK.lacquer.env;
+  // P7-425: the buildings keep their form in the fog (`hazeForm.ts`): the hall, the priest house, the kento, the temizuya
+  // and the side shrines (prop wood and paint) read with lighter walls, darker roofs and much darker undersides in the haze
+  // instead of flat blue grey slabs. Floors, the torii's lacquer and the lit paper keep the plain fog.
+  const haze = hazeFormUniforms(SHRINE_HAZE);
+  for (const m of [kawaraMat, plasterMat, darkWoodMat, hinokiMat, kentoMat, tileMat, fenceMat, propKit.material('wood'), propKit.material('paint'), propKit.material('enamel')]) useHazeForm(m, haze);
   // P4-023 living world (render only): the region's wind (paper shide, the omikuji, the lanterns), flickering candles.
   const wind = new WindSet(ID, variant.weather);
   const paperWind = new WindGeometry();
@@ -1965,8 +1978,14 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       fireflies?.update(t);
       for (const c of candles) setStealthIntensity(c.light, c.base * practicalLevel(c.pr, candleScale) * candleFlicker(t, c.phase));
     },
-    debugCommand: (cmd) => {
+    debugCommand: (cmd, args) => {
       if (cmd === 'shrineSmall') return smalls.map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
+      // Debug (P7-425): tunes the haze form's shading on every patched material at once (`{top, side, under, alb, vary, cap,
+      // far}`); returns the values in force.
+      if (cmd === 'shrineHaze') {
+        if (args && typeof args === 'object') setHazeForm(haze, args as Partial<HazeFormSpec>);
+        return { shape: haze.hazeShape.value.toArray(), alb: haze.hazeAlb.value.toArray(), far: haze.hazeFar.value.toArray(), vary: haze.hazeVary.value };
+      }
       if (cmd === 'shrineDress') {
         return { pieces: pbD.parts.length + pbF.parts.length + pbV.parts.length, hokora: HOKORA.length, bushes: BUSHES.length, trunks: grove.length, fireflies: fireflies?.count ?? 0, veranda: Object.keys(VERANDA_DRESS), steam: steam.length, colliders: colliders.length };
       }
