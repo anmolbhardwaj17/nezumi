@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-25T13:13:03.796Z",
+  "updated": "2026-11-25T14:00:21.582Z",
   "phases": [
     {
       "id": "P0",
@@ -24010,13 +24010,17 @@
       "agent": "builder",
       "priority": 4,
       "kind": "tooling",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P7-197 verifier: first-load estimate sits at exactly 25.0 MB (wire 20.96); give the budget margin. INEFFECTIVE_DYNAMIC_IMPORT warnings for M01/M02 dialogue JSON; boot js 10.3 MB chunk warning."
       ],
       "created": "2026-11-20T02:58:12.290Z",
-      "started": "2026-11-25T13:13:03.796Z"
+      "started": "2026-11-25T13:13:03.796Z",
+      "done": "2026-11-25T14:00:21.514Z",
+      "summary": "Ship worker prunes old build caches on activate: after two ship builds pruned 16 files, caches {immutable 228, old shell} to {immutable 220, new shell}, 0 stale; offline title before and after update ok. Title prefetches the opening (7.98 MB, 54 files; full list 166 files, 25.8 MB) on a fresh save only, idle and low priority, skipped on data saver, 2g, 3g; stops on New Game or Continue. New Game to M01 7.94 MB / 50 requests to 0 B. Title p95 16.8 ms, 0 long tasks with prefetch (load 5 to 10, NOISY). New Game mid-prefetch starts cleanly. First-load estimate 25.9 to 22.1 MB; dialogue dynamic import warnings gone. Verifier: shipcheck OK, M02 ok, quick fresh.",
+      "verified": "Verifier PASS snapshot 229a0db2",
+      "commit": "229a0db2"
     },
     {
       "id": "P7-373",
@@ -25351,6 +25355,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-25T13:12:53.692Z"
+    },
+    {
+      "id": "P7-444",
+      "phase": "P7",
+      "title": "Polish: title prefetch of 25.8 MB may hit metered mobile plans where data saver is not reported (lower cap on touch devices or wait for first input); shipcheck title sampler quote p95 and long tasks only; lazy mission scripts to cut the 8.4 MB boot chunk; content-based build id so each deploy does not re-download 3.1 MB",
+      "desc": "From P7-372 builder and verifier.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-25T14:00:21.581Z"
     }
   ]
 }
