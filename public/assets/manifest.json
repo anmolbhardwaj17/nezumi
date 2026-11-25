@@ -10961,9 +10961,9 @@
     },
     "vo_M22_250": {
       "path": "assets/audio/voice/vo_M22_250.mp3",
-      "duration": 7.76,
+      "duration": 7.087392,
       "type": "voice",
-      "ingestedAt": "2026-11-17T17:57:10.257Z"
+      "ingestedAt": "2026-11-25T09:16:49.590Z"
     },
     "vo_M22_280": {
       "path": "assets/audio/voice/vo_M22_280.mp3",
@@ -10979,9 +10979,9 @@
     },
     "vo_M22_310": {
       "path": "assets/audio/voice/vo_M22_310.mp3",
-      "duration": 2.93,
+      "duration": 2.814694,
       "type": "voice",
-      "ingestedAt": "2026-11-18T00:27:04.133Z"
+      "ingestedAt": "2026-11-25T09:16:49.565Z"
     },
     "vo_M22_300": {
       "path": "assets/audio/voice/vo_M22_300.mp3",
@@ -16865,21 +16865,21 @@
     },
     "vo_M43_240": {
       "path": "assets/audio/voice/vo_M43_240.mp3",
-      "duration": 6.96,
+      "duration": 5.891791,
       "type": "voice",
-      "ingestedAt": "2026-11-17T18:08:13.062Z"
+      "ingestedAt": "2026-11-25T09:16:49.492Z"
     },
     "vo_M43_260": {
       "path": "assets/audio/voice/vo_M43_260.mp3",
-      "duration": 6.24,
+      "duration": 5.650408,
       "type": "voice",
-      "ingestedAt": "2026-11-17T18:08:13.770Z"
+      "ingestedAt": "2026-11-25T09:16:49.517Z"
     },
     "vo_M43_270": {
       "path": "assets/audio/voice/vo_M43_270.mp3",
-      "duration": 4.96,
+      "duration": 4.361995,
       "type": "voice",
-      "ingestedAt": "2026-11-17T18:08:14.249Z"
+      "ingestedAt": "2026-11-25T09:16:49.541Z"
     },
     "vo_M43_290": {
       "path": "assets/audio/voice/vo_M43_290.mp3",

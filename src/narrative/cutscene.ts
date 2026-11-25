@@ -633,6 +633,29 @@ export function buildTimeline(def: CutsceneDef, linesOf: (shot: ShotDef) => read
   return { shots, total: t };
 }
 
+/**
+ * P7-434: the length a cutscene runs when its voice files play, shot by shot. The player plans from `buildTimeline` (no
+ * voice lengths), then a talking shot holds until its dialogue ends (`CutscenePlayer.step`), and the runner gives a voiced
+ * line its voice length plus a 0.25 s tail (`DialogueRunner.setVoiceDuration`), a line without a file its read time plus the
+ * line gap. So a shot lasts its plan or `lineDelay` plus those, whichever is longer. Deterministic for known clip lengths
+ * (the manifest's `duration`); only a late voice file (`DialogueSystem` holds up to a second) adds to it on the sim clock.
+ */
+export function playedLength(def: CutsceneDef, linesOf: (shot: ShotDef) => readonly DialogueLine[], voiceSeconds: (voice: string) => number | null): { shots: number[]; total: number } {
+  const tl = buildTimeline(def, linesOf);
+  const shots = def.shots.map((s, i) => {
+    const ts = tl.shots[i] as TimedShot;
+    const lines = linesOf(s);
+    if (!lines.length) return ts.end - ts.start;
+    let talk = s.lineDelay ?? CUT.lineDelay;
+    for (const line of lines) {
+      const v = line.voice ? voiceSeconds(line.voice) : null;
+      talk += v !== null && v !== undefined ? v + 0.25 : lineSeconds(line) + LINE_GAP_SEC;
+    }
+    return Math.max(ts.end - ts.start, talk);
+  });
+  return { shots, total: shots.reduce((a, b) => a + b, 0) };
+}
+
 /** The shot at time `t` and how far through it (0..1); past the end: the last shot at 1. */
 export function shotAt(tl: Timeline, t: number): { index: number; u: number } {
   for (let i = 0; i < tl.shots.length; i++) {

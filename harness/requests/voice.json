@@ -6390,9 +6390,9 @@
       "id": "vo_M22_250",
       "speaker": "karasu",
       "text": "Nobody searches the gods' table. Except one. Walk softly there.",
-      "direction": "slow, ominous",
+      "direction": "slow, ominous. P7-434: the pauses in the delivered take were tightened in place (0.85 to 0.40 s, 0.58 to 0.35 s) so the M22 outro fits 20 s; a new take needs pauses no longer than about 0.4 s",
       "mission": "M22",
-      "updated": "2026-10-08T19:09:08.530Z"
+      "updated": "2026-11-25T09:17:56.671Z"
     },
     {
       "id": "vo_M22_260",
@@ -6438,9 +6438,9 @@
       "id": "vo_M22_310",
       "speaker": "ginko",
       "text": "Not a feather on you. Even Karasu would clap.",
-      "direction": "rare smile",
+      "direction": "rare smile. P7-434: the pause in the delivered take was tightened in place (0.33 to 0.22 s) so the M22 outro fits 20 s; record again only if you want a fresh take",
       "mission": "M22",
-      "updated": "2026-10-08T19:09:08.755Z"
+      "updated": "2026-11-25T09:17:56.711Z"
     },
     {
       "id": "vo_M22_b01",
@@ -13792,9 +13792,9 @@
       "id": "vo_M43_240",
       "speaker": "tetsu",
       "text": "Only old, Haru. Only... old. I hoped it would be you.",
-      "direction": "slow, low, warm, through the bars",
+      "direction": "slow, low, warm, through the bars. P7-434: the pauses in the delivered take were tightened in place (0.53, 0.83, 0.86 to 0.30, 0.50, 0.35 s; the ellipsis beat kept longest) so the M43 outro fits 20 s; a new take should run about 5.9 s",
       "mission": "M43",
-      "updated": "2026-11-05T02:43:53.081Z",
+      "updated": "2026-11-25T09:17:56.752Z",
       "redo": {
         "at": "2026-11-05T02:43:53.082Z",
         "note": "line text changed"
@@ -13816,9 +13816,9 @@
       "id": "vo_M43_260",
       "speaker": "tetsu",
       "text": "These bars answer to one switch. The security office. Three wires.",
-      "direction": "slow, pauses",
+      "direction": "slow, pauses. P7-434: the pauses in the delivered take were tightened in place (0.50 and 0.54 to 0.30 s) so the M43 outro fits 20 s; a new take should run about 5.7 s",
       "mission": "M43",
-      "updated": "2026-11-05T02:43:53.148Z",
+      "updated": "2026-11-25T09:17:56.791Z",
       "redo": {
         "at": "2026-11-05T02:43:53.148Z",
         "note": "line text changed"
@@ -13828,9 +13828,9 @@
       "id": "vo_M43_270",
       "speaker": "tetsu",
       "text": "The third wire is the master. Go quietly, Haru.",
-      "direction": "slow, gentle",
+      "direction": "slow, gentle. P7-434: the pause in the delivered take was tightened in place (1.0 to 0.40 s) so the M43 outro fits 20 s; a new take should run about 4.4 s",
       "mission": "M43",
-      "updated": "2026-11-05T02:43:53.182Z",
+      "updated": "2026-11-25T09:17:56.835Z",
       "redo": {
         "at": "2026-11-05T02:43:53.183Z",
         "note": "line text changed"

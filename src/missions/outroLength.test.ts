@@ -1,5 +1,7 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buildTimeline, parseCutscene } from '../narrative/cutscene';
+import { buildTimeline, parseCutscene, playedLength } from '../narrative/cutscene';
 import type { CutsceneDef } from '../narrative/cutscene';
 import type { DialogueLine } from '../narrative/dialogue';
 import { defsFromFile } from '../narrative/dialogueData';
@@ -46,6 +48,10 @@ const CASES: [string, string, Compose | null][] = [
 ];
 const MAX = 20;
 const MARGIN = 0.5;
+// P7-434: the delivered voice clips' lengths (the manifest's `duration`, written by ingest): a talking shot holds until its
+// voice ends, so the length a run measures (outro_framing's cutscene:start to cutscene:end) is `playedLength`, not the plan.
+const MANIFEST = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public/assets/manifest.json'), 'utf8')) as { audio: Record<string, { duration?: number | null }> };
+const voiceSeconds = (id: string): number | null => MANIFEST.audio[id]?.duration ?? null;
 
 describe('P7-210 and P7-211 outro lengths', () => {
   for (const [m, what, compose] of CASES) {
@@ -53,8 +59,12 @@ describe('P7-210 and P7-211 outro lengths', () => {
       it(`${m} (${what}: ${flag}) runs ${MAX} s or less`, () => {
         const raw = parseCutscene(CUTS[`../data/cutscenes/${m}_outro.json`]) as CutsceneDef;
         const def = compose ? outroWithLines(raw, compose(file(m), flag).lines.map((l) => l.id ?? '')) : raw;
-        const tl = buildTimeline(def, (s) => (s.lines ?? []).map((l) => LINES.get(l)).filter((l): l is DialogueLine => !!l));
+        const linesOf = (s: { lines?: readonly string[] }): DialogueLine[] => (s.lines ?? []).map((l) => LINES.get(l)).filter((l): l is DialogueLine => !!l);
+        const tl = buildTimeline(def, linesOf);
+        const played = playedLength(def, linesOf, voiceSeconds);
+        if (process.env['OUTRO_LEN']) console.log(`OUTRO ${m} ${flag} plan ${tl.total.toFixed(2)} played ${played.total.toFixed(2)} shots ${played.shots.map((x) => x.toFixed(2)).join(' ')}`);
         expect(tl.total).toBeLessThanOrEqual(MAX - MARGIN + 1e-6);
+        expect(played.total).toBeLessThanOrEqual(MAX - MARGIN + 1e-6);
         expect(tl.total).toBeGreaterThanOrEqual(8);
       });
     }

@@ -341,7 +341,8 @@
           "emotion": "dry",
           "trigger": "end",
           "voice": "vo_M22_230",
-          "note": "sly, quiet"
+          "note": "sly, quiet",
+          "duration": 4.81
         },
         {
           "id": "M22_240",
@@ -437,7 +438,8 @@
           "trigger": "event:optional_done",
           "voice": "vo_M22_310",
           "note": "rare smile",
-          "offscreen": "handler"
+          "offscreen": "handler",
+          "duration": 3.06
         }
       ]
     },

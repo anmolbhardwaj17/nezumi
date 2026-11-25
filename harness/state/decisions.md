@@ -3198,3 +3198,7 @@ Why: the tilt alone could not fit a hook 1.9 m up and the rat in one 62 degree l
 ## 2026-11-25 P7-398 opening story seams
 - Decision: when a voiced line loses a phrase (M01_intro s3 "So did I.", M01_200 "Obaa Miso will hear of this."), cut the same take at its silent gap and register the cut as a new voice id (vo_M01_intro_031, vo_M01_041), instead of muting the line or asking for a new take. The s4 rule card reads "What you carry, you bring home."; s8's drip is a real den leak by Haru's nest (rain only).
 - Why: the cut keeps every line voiced with Anmol's own recording and no wait; the new id keeps the request list honest (the direction says which take it came from). The leak also sits under M01's first line ("Is that rain?").
+
+## 2026-11-25 P7-434 outro length with voice files
+- Decision: keep the 20 s outro cap. M22 and M43 ran 21.7 and 22.4 s because their voice clips are longer than the text estimates the plan uses; the length is deterministic (no load timing), so `playedLength` (cutscene.ts) models it from the manifest's clip durations and outroLength.test.ts holds every outro's played length at 19.5 s. The fit came from tightening pauses inside the delivered takes (same id, words untouched, requests' directions updated), short `lineDelay`s, line `duration`s and a few tenths off silent shots.
+- Why: no line had to go and no word changed; pauses of 0.3 to 0.5 s still read as Tetsu's and Karasu's slow delivery, and the player keeps planning from the data (no runtime change to every cutscene's timeline).

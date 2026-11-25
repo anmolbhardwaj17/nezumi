@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-25T05:03:33.735Z",
+  "updated": "2026-11-25T09:10:21.208Z",
   "phases": [
     {
       "id": "P0",
@@ -25178,12 +25178,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "outro_ch35 passed in the P7-425 builder's quick run (2026-11-25 02:58, tree f7b79a08a7) but failed at 4d09be94 and 5c34d2d7: the length may depend on voice load timing, so check whether the cap reads a run-time length that varies"
       ],
-      "created": "2026-11-25T01:23:04.276Z"
+      "created": "2026-11-25T01:23:04.276Z",
+      "started": "2026-11-25T09:10:21.207Z"
     },
     {
       "id": "P7-435",
