@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-25T09:10:21.208Z",
+  "updated": "2026-11-25T09:45:57.784Z",
   "phases": [
     {
       "id": "P0",
@@ -25178,13 +25178,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "outro_ch35 passed in the P7-425 builder's quick run (2026-11-25 02:58, tree f7b79a08a7) but failed at 4d09be94 and 5c34d2d7: the length may depend on voice load timing, so check whether the cap reads a run-time length that varies"
       ],
       "created": "2026-11-25T01:23:04.276Z",
-      "started": "2026-11-25T09:10:21.207Z"
+      "started": "2026-11-25T09:10:21.207Z",
+      "done": "2026-11-25T09:45:57.762Z",
+      "summary": "Cause: talking shots hold until their voice ends, which the plan did not model (not load timing; the earlier pass was a quick run without outro_ch35). New playedLength in cutscene.ts plus a test (limit 19.5 s). M22 and M43 outros 21.7 and 22.4 s to 19.4 s each via shorter lineDelay and holds and five takes with trimmed pauses (vo_M22_250, 310, vo_M43_240, 260, 270; speech segments unchanged within 10 ms, requests directions updated). Cap stays 20 s. Verifier: outro_ch35 ok, subtitles whole, framing fine, load 4.2 to 8.4 (timing is data-driven).",
+      "verified": "Verifier PASS snapshot 0b1c1b65",
+      "commit": "0b1c1b65"
     },
     {
       "id": "P7-435",
