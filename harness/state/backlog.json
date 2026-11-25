@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-25T01:23:17.229Z",
+  "updated": "2026-11-25T03:09:47.454Z",
   "phases": [
     {
       "id": "P0",
@@ -25018,11 +25018,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-24T20:11:08.008Z",
-      "started": "2026-11-25T01:23:17.180Z"
+      "started": "2026-11-25T01:23:17.180Z",
+      "done": "2026-11-25T03:09:47.219Z",
+      "summary": "New hazeForm fog patch on shrine building materials: far roofs, walls and undersides keep form in the fog (shaded by facing and albedo, tile rows show) and fade back to plain fog 26 to 46 m; no geometry, near views unchanged. M25 dusk baked (344.9 of 400 KB; unbaked hokora failed lightcheck at mean 0.056), 10 dusk shots pass. bakecheck NOISY. inari 146 calls / 564k on Medium. Verifier: dress, leak, route_b, M23 ok.",
+      "verified": "Verifier PASS snapshot 711908a2",
+      "commit": "711908a2"
     },
     {
       "id": "P7-426",
@@ -25034,11 +25038,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-24T20:11:08.069Z",
-      "started": "2026-11-25T01:23:17.229Z"
+      "started": "2026-11-25T01:23:17.229Z",
+      "done": "2026-11-25T03:09:47.286Z",
+      "summary": "Rooftops facades: window size and offset per column, per-window blinds, sashes, towels, plants, units in four colours, downpipes and stains on long faces; draw calls unchanged (Medium 138 / 340k, rain 180 / 348k). Verifier: after_day_roof_c no longer an obvious repeat; rooftops_dress, rooftops_look, m22_crow_teach, M22 ok. Swoop framing left (P7-437).",
+      "verified": "Verifier PASS snapshot 711908a2",
+      "commit": "711908a2"
     },
     {
       "id": "P7-427",
@@ -25162,7 +25170,9 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "outro_ch35 passed in the P7-425 builder's quick run (2026-11-25 02:58, tree f7b79a08a7) but failed at 4d09be94 and 5c34d2d7: the length may depend on voice load timing, so check whether the cap reads a run-time length that varies"
+      ],
       "created": "2026-11-25T01:23:04.276Z"
     },
     {
@@ -25194,6 +25204,36 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-25T01:23:04.378Z"
+    },
+    {
+      "id": "P7-437",
+      "phase": "P7",
+      "title": "M22 crow swoop is in frame only at the end: flatter dive or a swoop-aware camera, keep m22_crow_teach and m22_crow_hit passing (from P7-426)",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-25T03:09:47.353Z"
+    },
+    {
+      "id": "P7-438",
+      "phase": "P7",
+      "title": "Polish: dusk hokora candle hot spots near cream on roof edges; ish_route_b_2 night fence climb borderline dark; rooftops far facade still mostly one wall colour; inari tunnel end shows hall lattice silhouette (verifier: fine)",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-25T03:09:47.405Z"
     }
   ]
 }
