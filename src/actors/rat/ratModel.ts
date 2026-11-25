@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { makeWettable } from '../../render/materials';
+import { actorCulling, actorShadowCell, clusterIndex, useShadowLod } from '../../render/lodIndex';
 import { solveGait, type RatPose } from './gait';
 import { BonePose, gaitToBones, rigInfo, type RigInfo } from './clips/rig';
 import { bindClip, sampleClip } from './clips/pose';
@@ -90,14 +91,40 @@ export const RIM_VIEW = { near: 0.9, far: 3.5, nearK: 0.3, nearPow: 6.0, farPow:
 /** Distance of the tail socket from the tail base at tailLength 1 (m, model space): where the bandage sits. */
 const TAIL_SOCKET_AT = 0.083;
 
-/** P2-169: the rest geometry's bounding sphere per body shape, grown 1.5 times so a swung tail or a stretch stays inside. */
+/**
+ * P7-417 / P7-391: the shadow pass draws the fur through a clustered index (`render/lodIndex.ts`, m in the world: `cell`
+ * on High, about 10k triangles in place of 50k; `cellLow` on Low and Medium, about 5k) and skips the eyes (inside the
+ * head's outline). The key light's shadow texel is 5 mm on High and 1 to 2 cm on Medium and Low, its normal bias 12 mm,
+ * so the clustered caster casts the same shadow.
+ */
+export const RAT_SHADOW_LOD = { cell: 0.004, cellLow: 0.006, minTriangles: 1500 } as const;
+const ratShadowCell = (): number => actorShadowCell(RAT_SHADOW_LOD.cell, RAT_SHADOW_LOD.cellLow);
+const shadowIndices = new WeakMap<object, THREE.BufferAttribute>();
+function shadowIndexFor(shape: object, geo: THREE.BufferGeometry, scale: number): THREE.BufferAttribute | null {
+  let a = shadowIndices.get(shape);
+  if (!a) {
+    const fur = geo.groups[0];
+    const idx = geo.getIndex();
+    if (!fur || !idx) return null;
+    const ci = clusterIndex(geo.getAttribute('position').array, idx.array, { cell: ratShadowCell() / Math.max(0.2, scale), start: fur.start, count: fur.count, normals: geo.getAttribute('normal').array });
+    // One attribute per body shape: every rat of that shape shares its GPU buffer (kept with the shape cache).
+    a = new THREE.BufferAttribute(ci, 1);
+    shadowIndices.set(shape, a);
+  }
+  return a;
+}
+
+/**
+ * P2-169: the rest geometry's bounding sphere per body shape, grown so a swung tail or a stretch stays inside. P7-417: twice
+ * its radius (it is the frustum cull sphere now): the tail is about half the rest length and swings round the hips.
+ */
 const restSpheres = new WeakMap<object, THREE.Sphere>();
 function restSphereFor(shape: object, geo: THREE.BufferGeometry): THREE.Sphere {
   let s = restSpheres.get(shape);
   if (!s) {
     geo.computeBoundingSphere();
     s = (geo.boundingSphere ?? new THREE.Sphere()).clone();
-    s.radius = Math.max(0.05, s.radius * 1.5);
+    s.radius = Math.max(0.05, s.radius * 2);
     restSpheres.set(shape, s);
   }
   return s.clone();
@@ -435,11 +462,16 @@ export class RatModel {
     this.mesh.name = 'rat:body';
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
-    this.mesh.frustumCulled = false; // bounding sphere of a skinned rest pose is fine, but the tail swings out of it
+    // P7-417: culled by the rest sphere grown for the tail and any stretch (`restSphereFor`): a clan rat behind the camera
+    // in the den hub cost 50k triangles a frame (frustumCulled was off since P2-169 set a sphere).
+    this.mesh.frustumCulled = actorCulling();
     // P2-169: a bounding sphere given up front (the rest geometry's, grown for the swinging tail, cached per look). Without it
     // three skins all 26k vertices on the CPU (SkinnedMesh.computeBoundingSphere) the first time it sorts the mesh: 7 ms, and
     // 30 ms or more on a busy machine, in the swap frame of every region load (each load makes a new rat).
     this.mesh.boundingSphere = restSphereFor(shape, merged);
+    const shadowIdx = shadowIndexFor(shape, merged, params.scale);
+    // The fur group draws the clustered index in the shadow pass; the eye group draws nothing there.
+    if (shadowIdx) useShadowLod(this.mesh, shadowIdx);
     this.rig.add(this.mesh);
     this.mesh.bind(skeleton);
 
@@ -1138,8 +1170,30 @@ export class RatModel {
       if (slot === 'tail') cosmetic.object.scale.set(1.06, 1.06, 1);
       if (cosmetic.skin) this.skinCosmetic(slot, cosmetic);
       else this.sockets[slot].add(cosmetic.object);
+      this.shadowLodCosmetic(cosmetic);
       this.cosmetics.set(slot, cosmetic);
     }
+  }
+
+  /**
+   * P7-391: a worn cosmetic's shadow pass draws a clustered index (`RAT_SHADOW_LOD`, like the body): the heaviest worn set
+   * cast 55k shadow triangles for a shape the 5 to 10 mm shadow texel cannot show. The main pass is untouched.
+   */
+  private shadowLodCosmetic(cosmetic: Cosmetic): void {
+    cosmetic.object.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.castShadow || mesh.userData['shadowLod']) return;
+      const g = mesh.geometry;
+      const pos = g.getAttribute('position');
+      if (!pos || (g.index ? g.index.count : pos.count) / 3 < RAT_SHADOW_LOD.minTriangles) return;
+      const idx = g.index ? g.index.array : Uint32Array.from({ length: pos.count }, (_, i) => i);
+      // The mesh's scale in the world: its own and its parents' up to the rig, times the rat's scale.
+      let s = this.params.scale;
+      for (let q: THREE.Object3D | null = mesh; q && q !== this.rig; q = q.parent) s *= Math.abs(q.scale.x) || 1;
+      const ci = clusterIndex(pos.array, idx, { cell: ratShadowCell() / s, normals: g.getAttribute('normal')?.array });
+      mesh.userData['shadowLod'] = true;
+      useShadowLod(mesh, new THREE.BufferAttribute(ci, 1));
+    });
   }
 
   /**
@@ -1153,6 +1207,7 @@ export class RatModel {
     if (slot === 'tail') cosmetic.object.scale.set(1.06, 1.06, 1);
     if (cosmetic.skin) this.skinCosmetic(slot, cosmetic);
     else this.sockets[slot].add(cosmetic.object);
+    this.shadowLodCosmetic(cosmetic);
     cosmetic.object.visible = false;
     cosmetic.object.userData['preparedOn'] = this;
     cosmetic.object.userData['preparedSlot'] = slot;
@@ -1207,9 +1262,11 @@ export class RatModel {
       sk.name = mesh.name;
       sk.castShadow = mesh.castShadow;
       sk.receiveShadow = mesh.receiveShadow;
-      sk.frustumCulled = false;
-      // P2-169: a sphere given up front, or three skins every vertex on the CPU the first time it sorts the mesh.
+      // P2-169: a sphere given up front, or three skins every vertex on the CPU the first time it sorts the mesh. P7-417:
+      // the body's cull sphere, so a worn haori is culled with its rat.
       sk.boundingSphere = (this.mesh.boundingSphere ?? new THREE.Sphere()).clone();
+      // Only a mesh at the cosmetic's own origin is in the body's space (the cosmetic sits at the rig's origin below).
+      sk.frustumCulled = actorCulling() && mesh.parent === cosmetic.object && mesh.position.lengthSq() === 0 && mesh.quaternion.w === 1 && mesh.scale.x === 1 && mesh.scale.y === 1 && mesh.scale.z === 1;
       sk.bind(this.mesh.skeleton, this.mesh.bindMatrix);
       swaps.push([mesh, sk]);
     });

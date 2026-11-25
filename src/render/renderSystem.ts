@@ -15,6 +15,7 @@ import { keepUnlitPrograms, type ProgramState } from './unlitPrograms';
 import { captureShadowDepth, compileShadowDepth, type CaptureRenderer, type DepthUse } from './shadowPrograms';
 import { setTextureQuality } from './textureQuality';
 import { assets } from '../assets/registry';
+import { setActorLodQuality } from './lodIndex';
 import { QUALITY_PRESETS, aoModeFor, effectivePixelRatio, readAoOverride, renderScaleFor, type AoMode, type QualityLevel, type QualityPreset } from './quality';
 import { applyRegionLook, CUT_KEY_MAX, DEFAULT_VARIANT, indoorLook, resolveLook, scaleAmbient, type RegionLook, type RegionVariant, type ResolvedLook } from './look';
 import { RainFx } from './weather';
@@ -231,6 +232,7 @@ export class RenderSystem {
 
   constructor(parent: HTMLElement, level: QualityLevel) {
     this.quality = QUALITY_PRESETS[level];
+    setActorLodQuality(level);
     this.grade.setActive(this.quality.post && !this.gradeOff);
     // P7-227: the canvas is ours, so the context loss listener runs before three's (`listenContext`).
     const canvas = document.createElement('canvas');

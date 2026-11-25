@@ -444,6 +444,9 @@ async function perfRun(set) {
   const baseRow = (region, preset) => base.rows.find((r) => r.region === region && r.preset === preset && r.gpuCost && typeof r.gpuCost.ms === 'number') || null;
   let probed = false;
 
+  // P7-417: NEZUMI_QUERY adds to every perf page's query (an A/B in one build, e.g. actorlod=0), as verify.mjs does.
+  const PERF_QUERY = process.env.NEZUMI_QUERY ? `&${String(process.env.NEZUMI_QUERY).replace(/^[?&]+/, '')}` : '';
+  if (PERF_QUERY) console.log(`  NEZUMI_QUERY: every perf page gets ${PERF_QUERY}`);
   /** One perf row on the current browser. Throws on any problem; retryable() decides whether a fresh browser gets a go. */
   const measureRow = async (v, preset, lw) => {
     const browser = session.browser;
@@ -452,7 +455,7 @@ async function perfRun(set) {
       console.log('  PROBE close: closing the browser before the first page opens');
       await browser.close();
     }
-    const opened = await withTimeout(openPage(browser, `${server.url}index.html?debug=1&verify=1&quality=${preset}`, { width: P.viewport[0], height: P.viewport[1], dpr: P.dpr }), T.openMs, 'page open', { onLate: (x) => x.page.close() });
+    const opened = await withTimeout(openPage(browser, `${server.url}index.html?debug=1&verify=1&quality=${preset}${PERF_QUERY}`, { width: P.viewport[0], height: P.viewport[1], dpr: P.dpr }), T.openMs, 'page open', { onLate: (x) => x.page.close() });
     const { page, log } = opened;
     try {
       const ready = await waitReady(page, T.readyMs);

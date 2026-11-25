@@ -28,14 +28,21 @@ export function labelOf(o: THREE.Object3D, material: THREE.Material | null): str
   return `${names.reverse().join('/') || o.type} [${mat}]`;
 }
 
-function trianglesOf(geo: THREE.BufferGeometry, group: { count?: number } | null, obj: THREE.Object3D): number {
-  const count = group && typeof group.count === 'number' ? group.count : geo.index ? geo.index.count : (geo.getAttribute('position')?.count ?? 0);
+/** Triangles one draw makes, clamped like the renderer (a group past the end of a swapped shadow index draws none: -1). */
+function trianglesOf(geo: THREE.BufferGeometry, group: { start?: number; count?: number } | null, obj: THREE.Object3D): number {
+  const total = geo.index ? geo.index.count : (geo.getAttribute('position')?.count ?? 0);
+  const start = Math.max(geo.drawRange.start, group && typeof group.start === 'number' ? group.start : 0);
+  const end = Math.min(total, geo.drawRange.start + geo.drawRange.count, group && typeof group.count === 'number' ? (group.start ?? 0) + group.count : Infinity);
+  if (end < start) return -1;
   const inst = (obj as THREE.InstancedMesh).isInstancedMesh ? (obj as THREE.InstancedMesh).count : 1;
-  return Math.round((Math.min(count, geo.drawRange.count) / 3) * inst);
+  return Math.round(((end - start) / 3) * inst);
 }
 
-/** Resolves after `frames` render frames with the breakdown of the last one. Browser only. */
-export function captureDrawStats(scene: THREE.Scene, mainCamera: THREE.Camera, frames = 2): Promise<DrawStats> {
+/**
+ * Resolves after `frames` render frames with the breakdown of the last one. Browser only. `root` (P7-391) counts only the
+ * drawables under it (the player's rat and what it wears).
+ */
+export function captureDrawStats(scene: THREE.Scene, mainCamera: THREE.Camera, frames = 2, root: THREE.Object3D = scene): Promise<DrawStats> {
   const rows = new Map<string, DrawStatRow>();
   const cams = new Map<THREE.Camera, string>();
   let recording = false;
@@ -50,15 +57,17 @@ export function captureDrawStats(scene: THREE.Scene, mainCamera: THREE.Camera, f
   };
   const add = (pass: string, obj: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material | null, group: { count?: number } | null): void => {
     if (!recording) return;
+    const tris = trianglesOf(geo, group, obj);
+    if (tris < 0) return; // the renderer skips this draw
     const label = labelOf(obj, mat);
     const key = `${pass}|${label}`;
     const row = rows.get(key) ?? { pass, label, calls: 0, triangles: 0 };
     row.calls++;
-    row.triangles += trianglesOf(geo, group, obj);
+    row.triangles += tris;
     rows.set(key, row);
   };
   const restore: Array<() => void> = [];
-  scene.traverse((o) => {
+  root.traverse((o) => {
     const d = o as Drawable;
     if (!(d as THREE.Mesh).isMesh && !(d as THREE.Points).isPoints && !(d as THREE.Line).isLine && !(d as unknown as THREE.Sprite).isSprite) return;
     const ownRender = Object.prototype.hasOwnProperty.call(d, 'onBeforeRender');
@@ -66,8 +75,9 @@ export function captureDrawStats(scene: THREE.Scene, mainCamera: THREE.Camera, f
     const prevRender = d.onBeforeRender;
     const prevShadow = d.onBeforeShadow;
     d.onBeforeRender = function (this: THREE.Object3D, r, s, cam, geo, mat, group) {
-      add(passOf(cam), d, geo, mat, group);
+      // Counted after the object's own hook: a far actor swaps in its coarser index there (P7-417).
       prevRender.call(this, r, s, cam, geo, mat, group);
+      add(passOf(cam), d, geo, mat, group);
     };
     d.onBeforeShadow = function (this: THREE.Object3D, r, obj, cam, shadowCam, geo, depthMat, group) {
       // Counted after the object's own hook: a merged prop mesh swaps in its shadow index there (P7-323).

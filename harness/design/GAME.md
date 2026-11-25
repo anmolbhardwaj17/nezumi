@@ -112,7 +112,7 @@ Every rat is a skinned mesh on a real bone rig generated in code, with the smoot
 | Shape | low slung pear body: back height 0.06 to 0.075 m, belly 0.02 m or less off the ground at a walk; hips at least 1.4x as wide as the shoulders; pointed snout; big round ears 0.022 to 0.03 m tall; big round very dark glossy eyes with white catch lights (Anmol 2026-10-09: cute and happy, never red); 8 or more whiskers per side, 0.035 to 0.05 m long; no blob shapes, no cone legs |
 | Paws and feet | front paws hand-like (4 fingers and a thumb nub); hind foot at least 1.6x the front paw length and planted flat in stance |
 | Tail | one smooth tapered tube, 0.9 to 1.1 BL long, tip radius 20% of the base or less, pinkish with a fine ring texture, no beads, driven by the verlet sim through the 12 tail bones |
-| Budget | 60k triangles and 3 draw calls per rat at most |
+| Budget | 60k triangles and 3 draw calls per rat at most. Worn set (P7-391): at most one draw per wardrobe slot (5) and 60k triangles more in the main pass (the heaviest set, eye patch, knit scarf, cigarette, red bandana and mini haori, is 55k), and the whole rat with its set at most 25k triangles in the shadow pass (clustered shadow index, `RAT_SHADOW_LOD`). Scenarios `worn_set_*` |
 | Trot walk | diagonal pairs (left front with right hind) move together, within 10% of the cycle |
 | Gallop | bounding: the back flexes and extends every stride, summed spine pitch from 35 degrees or more arched to 10 degrees or more extended (range 45 degrees or more) |
 | Feet | foot IK: a planted foot slides 0.5 cm or less per step at walk and trot (1.0 cm in the gallop), on flat ground, a 20 degree ramp and a field of 2 cm steps |

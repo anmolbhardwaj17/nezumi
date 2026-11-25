@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { assets } from '../../assets/registry';
 import { makeWettable } from '../../render/materials';
+import { actorCulling, actorLodFar, actorShadowCell, clusterLevel, shadowLodIndexFor, useDistanceLod, useShadowLod, type LodLevel } from '../../render/lodIndex';
 import { PROBE_FRAG_DECL, probeFragBody, probeProgramKey, probeUniforms, registerProbeActor, type ProbeUniforms } from '../../render/probes';
 import type { HumanPose } from './gait';
 import { GlbHuman } from './glbRig';
@@ -46,6 +47,19 @@ export interface HumanModelOptions {
 
 // P7-313: the carry helpers live in params.ts (the human shape worker builds the same variant); kept exported here.
 export { CARRY_HOLD, withCarry, type CarryItem } from './params';
+
+/**
+ * P7-417: the body's shadow pass draws a clustered index (`render/lodIndex.ts`) on this grid (m in the world). `cell` on
+ * High (a 5 mm shadow texel): about 70 percent of the triangles, the body is coarse already (priest 23.8k to 16.6k).
+ * `cellLow` on Low and Medium (a 1 to 2 cm texel): priest 13.5k. The key light's normal bias is 12 mm.
+ */
+export const HUMAN_SHADOW_LOD = { cell: 0.012, cellLow: 0.02 } as const;
+/**
+ * P7-417: past `far` m (Low and Medium only, `actorLodFar`) the body draws a clustered index on a `cell` m grid, about half
+ * the triangles: at 10 m a 2 cm step is a pixel or two, in the haze. A priest at 14 m behind the torii cost 24k a frame.
+ */
+export const HUMAN_FAR_LOD = { far: 10, cell: 0.02 } as const;
+const farLevels = new WeakMap<object, LodLevel | null>();
 
 const warned = new Set<string>();
 
@@ -307,7 +321,22 @@ export class HumanModel {
     this.mesh.name = `human:${id}:body`;
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
-    this.mesh.frustumCulled = false;
+    // P7-417: culled by the rest pose's sphere at twice its radius (a man lying flat, an arm thrown up stays inside): a priest
+    // behind the camera drew 24k triangles a frame. Given up front, so three never skins every vertex on the CPU for it.
+    bodyGeo.computeBoundingSphere();
+    const restSphere = (bodyGeo.boundingSphere ?? new THREE.Sphere()).clone();
+    restSphere.radius *= 2;
+    this.mesh.boundingSphere = restSphere;
+    this.mesh.frustumCulled = actorCulling();
+    // P7-417: the shadow pass draws a clustered index of the body (HUMAN_SHADOW_LOD.cell m in the world).
+    const shadowIdx = shadowLodIndexFor(arrays, bodyGeo, actorShadowCell(HUMAN_SHADOW_LOD.cell, HUMAN_SHADOW_LOD.cellLow) / scale);
+    if (shadowIdx) useShadowLod(this.mesh, shadowIdx);
+    let far = farLevels.get(arrays);
+    if (far === undefined) {
+      far = clusterLevel(bodyGeo, HUMAN_FAR_LOD.cell / scale);
+      farLevels.set(arrays, far);
+    }
+    if (far) useDistanceLod(this.mesh, far, () => actorLodFar(HUMAN_FAR_LOD.far));
     this.rig.add(this.mesh);
     this.mesh.bind(skeleton);
 

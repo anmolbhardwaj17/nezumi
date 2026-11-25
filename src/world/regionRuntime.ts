@@ -7426,7 +7426,8 @@ export class RegionRuntime {
     }
     if (cmd === 'drawStats' && this.world) {
       // Debug (P2-119): draw calls and triangles of the next frame by pass (main, shadow, reflections) and by object.
-      return captureDrawStats(this.world.scene, this.world.camera);
+      // P7-391: `{player: true}` counts only the player's rat and its worn cosmetics.
+      return captureDrawStats(this.world.scene, this.world.camera, 2, a['player'] === true && this.player ? this.player.model.object : this.world.scene);
     }
     if (cmd === 'perfSamples') return lastPerfSamples();
     // Debug (P2B-003 cost ablation): `{smaa, bloom}` booleans turn those post passes off and on.
