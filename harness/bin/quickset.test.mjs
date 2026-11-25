@@ -140,8 +140,15 @@ describe('harness/verify/quick.json', () => {
     expect(quick.core).not.toContain('look_proof');
     expect(list.map((s) => s.name)).not.toContain('look_proof'); // --quick --full and the core pool
     // P7-230: hue_all (the base look rule's frame hue gate) is the other allOnly scenario a look file pulls into --quick.
-    expect(all.filter((s) => s.allOnly && s.quickMapped).map((s) => s.name)).toEqual(['look_proof', 'grade_all', 'hue_all']);
+    // P7-418: the four connector perf rows (Medium) are quickMapped too, only to their own connector's region files.
+    const conns = ['conn_den_kitchen_medium_dpr2', 'conn_sento_drains_medium_dpr2', 'conn_koban_alley_medium_dpr2', 'conn_facility_harbor_medium_dpr2'];
+    expect(all.filter((s) => s.allOnly && s.quickMapped).map((s) => s.name)).toEqual(['look_proof', 'grade_all', 'hue_all', ...conns]);
     expect(lookPick('src/render/baseLook.ts')).toContain('hue_all');
+    expect(lookPick('src/world/regions/connectors/denKitchenLayout.ts')).toContain('conn_den_kitchen_medium_dpr2');
+    expect(lookPick('src/world/regions/connectors/kobanAlley.ts')).toContain('conn_koban_alley_medium_dpr2');
+    expect(lookPick('src/world/regions/connectors/kobanAlley.ts')).not.toContain('conn_den_kitchen_medium_dpr2');
+    for (const f of ['src/world/connectors/trip.ts', 'src/render/post.ts', 'src/world/regions/den/index.ts']) for (const c of conns) expect(lookPick(f), f).not.toContain(c);
+    for (const c of conns) expect(quick.core).not.toContain(c);
   });
   it('move_feel (the slowest quick scenario) only runs for movement files, not for a camera file', () => {
     expect(quick.core).not.toContain('move_feel');

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-25T18:12:58.403Z",
+  "updated": "2026-11-25T18:47:59.628Z",
   "phases": [
     {
       "id": "P0",
@@ -24951,10 +24951,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "perf",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-24T15:27:50.960Z"
+      "created": "2026-11-24T15:27:50.960Z",
+      "started": "2026-11-25T18:13:09.475Z",
+      "done": "2026-11-25T18:47:59.606Z",
+      "summary": "8 connector perf rows conn_{den_kitchen,sento_drains,koban_alley,facility_harbor}_{medium,high}_dpr2 (connector_perf.js): real first-trip walk, then the connector alone at the lookproof view; gate at 250 calls / 600k tris (Medium) and 500 / 1.0M (High) plus the normal perf gate; walk frames logged, not judged. Medium rows quickMapped to their own connector files only. All 8 ran once ok: 39 to 72 calls, 77k to 117k tris (frame times NOISY, load 12 to 46). Self-check per Anmol's goal rule (no game code changed): typecheck ok, quickset tests 33/33, quick OK with the 4 Medium rows, dry run maps kobanAlley.ts correctly.",
+      "verified": "harness/reports/selfcheck/P7-418.md",
+      "commit": "cb891df9"
     },
     {
       "id": "P7-419",
@@ -25338,7 +25343,9 @@
       "kind": "perf",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Also re-measure the 8 conn_* rows (P7-418) at load under 4: den_kitchen and koban High read 15.6 to 15.8 ms gpu cost at load 12 to 33 vs 5.7 to 5.8 ms in the P7-193 lookproof table."
+      ],
       "created": "2026-11-25T09:46:14.987Z"
     },
     {
