@@ -57,7 +57,9 @@ P7-362 cut the silent establishing shot under the hatch and Ginko's "He snores t
 - *Shown (den, hatch):* Two shot at the hatch, rain light from above: Tetsu, old and still, and Ginko beside him, both looking across the den toward the nests. Their faces half in shadow. Ginko glances at Tetsu with a half smile as he speaks.
   - **Tetsu:** That one. The boy who talks in his sleep.
 - *Shown (den, spawn_nest):* Their view, long lens: Haru a small lump in the shredded receipt nest, nicked ear twitching. The lens holds on him for 3 s (P7-359: camera `hold`), then pans across the route he will run, ending on the bottle-cap shrine on its dais.
-  - **Tetsu:** So did I. Wake him. See if his feet are quieter than his mouth.
+  - **Tetsu:** Wake him. See if his feet are quieter than his mouth.
+
+P7-398: Tetsu's line started "So did I." It answered Ginko's "He snores too" (cut in P7-362) and was left hanging, so it is cut off the front of the same take (vo_M01_intro_031 is vo_M01_intro_030 trimmed; s3 is 4.8 s). Now "talks in his sleep" leads straight to "quieter than his mouth".
 
 ### M02 Kitchen After Close (about 23 s)
 
@@ -656,7 +658,7 @@ CH1_intro, in order:
 | s3 (Haru runs to the tobacco machine, rule 2) | Tetsu: A capsule in a rat's mouth is a message no one hears. | cut | Says again what s2b just said; rule 2 moved to s2b. |
 | s4 (the Hotaru Ramen noren, 鼠組 The Nezumi-gumi) | Tetsu: Under Hotaru Ramen, behind the steam, lives the Nezumi-gumi. | kept, 6.1 s | The clan's name and home (M02 is the ramen kitchen). Rule 3 Bring it home now types on first, then the clan's name. |
 | s6 (the dark kitchen, rule 3) | Tetsu: We carry what humans cannot. In return: food, shelter, and the right to exist. | cut | The longest line (8.2 s) and a third region load; rule 3 moved to s4. M02 shows the kitchen and the food deal. |
-| s5 (Obaa Miso at her pot) | Tetsu: Obaa Miso feeds us, and scolds us for it. | cut | Miso introduces herself in M02 (and M01 names her). |
+| s5 (Obaa Miso at her pot) | Tetsu: Obaa Miso feeds us, and scolds us for it. | cut | Miso introduces herself in M02 (P7-398: M01 no longer names her). |
 | s5b (Ginko over her map, Denki at his bench) | Tetsu: Ginko plans every run. Denki chews wires and calls it science. | cut | Ginko is on screen and speaking in M01_intro right after; Denki in the den and M05. |
 | s5c (Denki's spark) | Denki: It IS science! Mostly! Ow! | cut | Goes with the line above. |
 | s5c | Miso: Denki! Not the stove wire! | cut | Goes with the line above. |
@@ -689,8 +691,14 @@ CH1_intro, kept shots:
 | Shot | Line | Time | Shows |
 |---|---|---|---|
 | s1 (arcade dolly onto Haru on the grate, 黒浜 KUROHAMA) | Tetsu: Kurohama. A port city where the rain never really stops. | 6.6 s | The city. Unchanged (P7-305), with its prewarm; Haru carries the capsule. |
-| s4 (the Hotaru Ramen noren, 鼠組 The Nezumi-gumi) | Tetsu: Under Hotaru Ramen, behind the steam, lives the Nezumi-gumi. | 6.1 s | The clan's name and home. The one rule card left types on first: "The clan's rule: Bring it home." |
+| s4 (the Hotaru Ramen noren, 鼠組 The Nezumi-gumi) | Tetsu: Under Hotaru Ramen, behind the steam, lives the Nezumi-gumi. | 6.1 s | The clan's name and home. The one rule card left types on first: "The clan's rule: What you carry, you bring home." (P7-398; was "Bring it home.") |
 | s8 (push in to the follow framing, HARU) | Tetsu: His name is Haru. His story begins with a drip. | 6.82 s | His name and the hand over to M01. The cut into the den (a dip) is now s4 to s8. |
+
+P7-398 fixed four seams this cut left:
+- s4's rule card read "Bring it home." with no "it" yet (the capsule is first named in M04). It now reads "The clan's rule: What you carry, you bring home." (on screen only, no voice).
+- s8's line names a drip that was not in frame. A leak in the vault over Haru's nest (den drip `den_nest_leak`, rain only) now drops on the floor by his nose, with its plink, in s8 and when M01 wakes him ("Is that rain?").
+- M01's woken pup line, Ginko's "Baka. Obaa Miso will hear of this." (M01_200), named Miso before M02 introduces her. It is now "Baka." (vo_M01_041, the same take cut after the first word).
+- M01_intro s3: Tetsu's "So did I." answered a cut line. It is cut off the front of the take (see M01 above).
 
 CH1_intro, cut now:
 
@@ -701,7 +709,7 @@ CH1_intro, cut now:
 | s7 (the shrine, the cup, Kobu, rule 4) | Tetsu: Every runner dreams of the cup. The sakazuki. | The cup is the chapter's goal, but it pays off in M10. | M01 at the shrine (event `reached_shrine`, dialogue M01_shrine): Haru "One day I drink from the cup. The sakazuki." (M01_082, vo_M01_039, new), Ginko "Every runner dreams of that cup. Run first." (M01_084, vo_M01_040, new). M10 then names it again ("Tonight is your sakazuki, Haru."). |
 | s8a (close on Haru asleep) | Tetsu: And tonight, a young one sleeps who wants it more than any. | Haru wanting the cup. | Haru says it himself at the shrine in M01 (M01_082). CH5's "I came for a cup." still has its set up. |
 
-M01_intro: s2 (Tetsu: That one. The boy who talks in his sleep., 4.2 s) and s3 (Tetsu: So did I. Wake him. See if his feet are quieter than his mouth., 5.4 s, holds on Haru 3 s, then pans to the shrine and fades into M01) are kept. s4 (close on Ginko, "I will not tell him it is a test.") is cut: Tetsu's line already sets the test, and M01's end ("Was that the test?", "That was the stairs") still reads. The cut line is under `cutLines` in M01_intro.json; the cut shots of both files are under `cutShots`.
+M01_intro: s2 (Tetsu: That one. The boy who talks in his sleep., 4.2 s) and s3 (Tetsu: (P7-398: "So did I." cut) Wake him. See if his feet are quieter than his mouth., 5.4 s, holds on Haru 3 s, then pans to the shrine and fades into M01) are kept. s4 (close on Ginko, "I will not tell him it is a test.") is cut: Tetsu's line already sets the test, and M01's end ("Was that the test?", "That was the stairs") still reads. The cut line is under `cutLines` in M01_intro.json; the cut shots of both files are under `cutShots`.
 
 Story check (P7-395): later dialogue was searched for the wiretap ("phone", "wiretap", "listens"), the capsule premise ("capsule", "courier", "message") and Haru wanting the cup ("cup", "sakazuki"). M04 intro, M04, M29 and the den's Runner line come after the M04 intro tells the premise; M10, CH3 and CH5's "I came for a cup" come after M01's shrine lines. Nothing refers to a cut shot.
 

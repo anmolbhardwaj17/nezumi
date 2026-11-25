@@ -119,6 +119,8 @@ export const NESTS = {
     { x: 2.7 + EAST, z: 0.7 },
   ],
 } as const;
+/** P7-398: where the vault leak over Haru's nest lands (floor, just off the nest's west rim, in the nest camera's view). */
+export const NEST_DRIP = { x: -2.28, z: 0.92 } as const;
 /**
  * P6-005: Haru's keepsake shelf, on the west wall beside his nest: a low stand of two tiers (old wooden rulers on bottle caps
  * and matchboxes), one slot per core mission. The hub lays it (`src/hub/keepsakeShelf.ts`): dynamic, never in the den's build
@@ -328,6 +330,7 @@ export const DEN_ANCHORS: Record<string, Anchor> = {
   // Den hub spots (P2-026, not in regions.json).
   ...hubAnchors(),
 };
+
 
 function hubAnchors(): Record<string, Anchor> {
   const h = DEN_HUB;

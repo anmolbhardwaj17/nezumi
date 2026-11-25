@@ -21887,6 +21887,22 @@
       "direction": "dry, not unkind, brisk",
       "mission": "M01",
       "updated": "2026-11-21T13:45:38.722Z"
+    },
+    {
+      "id": "vo_M01_intro_031",
+      "speaker": "tetsu",
+      "text": "Wake him. See if his feet are quieter than his mouth.",
+      "direction": "warm, slow, a smile under it. P7-398: cut from the vo_M01_intro_030 take (its 'So did I.' answered a line that is cut); record again only if you want a fresh take",
+      "mission": "M01",
+      "updated": "2026-11-25T04:33:51.632Z"
+    },
+    {
+      "id": "vo_M01_041",
+      "speaker": "ginko",
+      "text": "Baka.",
+      "direction": "flat, exasperated, fond. P7-398: cut from the vo_M01_020 take (it named Obaa Miso before M02 introduces her); record again only if you want a fresh take",
+      "mission": "M01",
+      "updated": "2026-11-25T04:33:51.671Z"
     }
   ]
 }

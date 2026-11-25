@@ -3,7 +3,7 @@
   "mission": "M01",
   "kind": "intro",
   "title": "Rain on Tin",
-  "note": "P7-353 wrote it; P7-354 staged it: rain light under the grate, Tetsu and Ginko at the hatch looking across the den, their view of Haru asleep (a pan over the ladder and the shrine he will climb), Ginko's half smile as she goes to wake him. M01 opens on his wake line. P7-362 (Anmol: the opening felt long): about 13 s: the silent establishing shot and Ginko's \"He snores too\" line are cut; see docs/MISSION_INTROS.md \"Opening cut, P7-362\". P7-395 (Anmol and players: still too long): about 10 s, two shots: Ginko's close (s4, \"I will not tell him it is a test.\") is cut; Tetsu's \"See if his feet are quieter than his mouth\" already sets the test. See docs/MISSION_INTROS.md \"Opening cut again, P7-395\".",
+  "note": "P7-353 wrote it; P7-354 staged it: rain light under the grate, Tetsu and Ginko at the hatch looking across the den, their view of Haru asleep (a pan over the ladder and the shrine he will climb), Ginko's half smile as she goes to wake him. M01 opens on his wake line. P7-362 (Anmol: the opening felt long): about 13 s: the silent establishing shot and Ginko's \"He snores too\" line are cut; see docs/MISSION_INTROS.md \"Opening cut, P7-362\". P7-395 (Anmol and players: still too long): about 10 s, two shots: Ginko's close (s4, \"I will not tell him it is a test.\") is cut; Tetsu's \"See if his feet are quieter than his mouth\" already sets the test. See docs/MISSION_INTROS.md \"Opening cut again, P7-395\". P7-398: Tetsu's \"So did I.\" is cut off the front of his s3 take (it answered the cut \"He snores too\"): s3 is now \"Wake him. See if his feet are quieter than his mouth.\" (vo_M01_intro_031, the same recording trimmed).",
   "follows": "CH1_intro (Tetsu introduces Kurohama and the clan; ends on Haru asleep), then the Chapter 1 card (Gutter Born).",
   "bridge": "Same rainy hour as the end of CH1_intro, but we turn from the sleeping boy to the two who are watching him. His wake-up in M01 becomes a test he does not know about.",
   "premise": "Tetsu wants to know if the loud new boy can move quietly. Ginko sets him a test without telling him.",
@@ -17,7 +17,7 @@
   "freeRegions": false,
   "fadeIn": 0.6,
   "fadeOut": 0.6,
-  "estSeconds": 9.6,
+  "estSeconds": 9.35,
   "lines": [
     {
       "id": "vo_M01_intro_010",
@@ -27,11 +27,12 @@
       "duration": 3.57
     },
     {
-      "id": "vo_M01_intro_030",
+      "id": "vo_M01_intro_031",
       "speaker": "tetsu",
-      "text": "So did I. Wake him. See if his feet are quieter than his mouth.",
+      "text": "Wake him. See if his feet are quieter than his mouth.",
       "direction": "warm, slow, a smile under it",
-      "duration": 4.85
+      "duration": 3.63,
+      "note": "P7-398: the vo_M01_intro_030 take with its first words (\"So did I.\") cut off: they answered Ginko's \"He snores too\" (cut in P7-362) and were left hanging. The same recording, so no new take is needed."
     }
   ],
   "cutLines": [
@@ -48,6 +49,14 @@
       "direction": "dry, quiet, a hint of fun",
       "duration": 2.1,
       "note": "cut in P7-395"
+    },
+    {
+      "id": "vo_M01_intro_030",
+      "speaker": "tetsu",
+      "text": "So did I. Wake him. See if his feet are quieter than his mouth.",
+      "direction": "warm, slow, a smile under it",
+      "duration": 4.85,
+      "note": "cut in P7-398: its \"So did I.\" answered a cut line; the rest of the take plays as vo_M01_intro_031"
     }
   ],
   "cutShots": [
@@ -189,13 +198,13 @@
         "region": "den",
         "anchor": "spawn_nest"
       },
-      "framing": "Their view, long lens: Haru a small lump in the shredded receipt nest, nicked ear twitching. A slow pan carries on across the route he will run: the chopstick ladder, the bottle-cap shrine on its dais, the wet pipe over the drain. P7-395: the last shot now (Ginko's close is cut); it fades out on the shrine into M01.",
+      "framing": "Their view, long lens: Haru a small lump in the shredded receipt nest, nicked ear twitching. A slow pan carries on across the route he will run: the chopstick ladder, the bottle-cap shrine on its dais, the wet pipe over the drain. P7-395: the last shot now (Ginko's close is cut); it fades out on the shrine into M01. P7-398: Tetsu's line starts on \"Wake him.\" (his \"So did I.\" answered a cut line), so the shot is 4.8 s: the hold on Haru, then the pan.",
       "onScreen": [
         "haru (asleep)"
       ],
-      "duration": 5.05,
+      "duration": 4.8,
       "lines": [
-        "vo_M01_intro_030"
+        "vo_M01_intro_031"
       ],
       "camera": {
         "from": {

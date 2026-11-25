@@ -19892,6 +19892,18 @@
       "duration": 2.78,
       "type": "voice",
       "ingestedAt": "2026-11-18T20:28:50.405Z"
+    },
+    "vo_M01_intro_031": {
+      "path": "assets/audio/voice/vo_M01_intro_031.mp3",
+      "duration": 3.38,
+      "type": "voice",
+      "ingestedAt": "2026-11-25T04:34:04.614Z"
+    },
+    "vo_M01_041": {
+      "path": "assets/audio/voice/vo_M01_041.mp3",
+      "duration": 0.72,
+      "type": "voice",
+      "ingestedAt": "2026-11-25T04:34:04.823Z"
     }
   },
   "models": {}

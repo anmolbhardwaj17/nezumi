@@ -3194,3 +3194,7 @@ Why: the tilt alone could not fit a hook 1.9 m up and the rat in one 62 degree l
 ## 2026-11-25 P7-393 Gonzo's coat in cutscenes
 - Decision: the lantern rim (`setRim`) is a far camera outline: in the fur shader it keeps full strength and its 2.6 falloff from 3.5 m and fades to 0.3 with a thin edge (power 6) at 0.9 m (`RIM_VIEW`). A wet coat's specular takes the coat's hue at its own luminance (`ratSpecTint`, wet x 1.2, capped at 1). CH4_end s3 and s4 (Gonzo alone, close) drop their exposure lift to 1.0. Gonzo's neck socket turns 0.6 of neck0's rotation (`RatParams.neckFollow`, other rats 0).
 - Why: the cutscene rim (x2.6, P5-034) at close range covered half his body and read tan; darkening the albedo only made close-ups black. Fixing the rim and the gloss keeps the arena look and his outline at 6 m.
+
+## 2026-11-25 P7-398 opening story seams
+- Decision: when a voiced line loses a phrase (M01_intro s3 "So did I.", M01_200 "Obaa Miso will hear of this."), cut the same take at its silent gap and register the cut as a new voice id (vo_M01_intro_031, vo_M01_041), instead of muting the line or asking for a new take. The s4 rule card reads "What you carry, you bring home."; s8's drip is a real den leak by Haru's nest (rain only).
+- Why: the cut keeps every line voiced with Anmol's own recording and no wait; the new id keeps the request list honest (the direction says which take it came from). The leak also sits under M01's first line ("Is that rain?").

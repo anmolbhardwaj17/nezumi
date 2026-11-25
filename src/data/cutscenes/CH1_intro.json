@@ -1,7 +1,7 @@
 {
   "id": "CH1_intro",
   "mission": "M01",
-  "note": "In engine intro before M01 (New Game: intro, then the Chapter 1 card, then M01). P7-222: cinematic: twelve short shots (about 5 s each) instead of eight long ones; every 3D shot moves and drifts hand held; the clan's four rules type on over a live shot of the rat doing them (stay unseen, carry the capsule, bring it home, earn the cup), with the city, the clan and each rat's name. Every narration line of the old intro is kept, in order. Letterbox on, subtitles on. P7-255: s1 was a 3D crane over the rooftops. P7-305: s1 is a close, low dolly down the shotengai in the rain ending on Haru (the same region as s2, so no dip at that cut). P7-362 (Anmol: the opening felt long): cut to eight shots, about 40 s: s3 (the run), s6 (the kitchen), s5b and s5c (Ginko and Denki) and five lines are cut; rules 2 and 3 type on in s2b and s4; see docs/MISSION_INTROS.md \"Opening cut, P7-362\". P7-395 (Anmol and players: still too long): cut to three shots, about 20 s before the card: s1 the city, s4 the clan's name and home, s8 Haru's name and the drip. The wiretap and courier shots (s2, s2b) and the cup (s7, s8a) are cut and told in play: the courier premise in the M04 intro (Tetsu: Men who cannot trust a phone), the cup and Haru wanting it at the shrine in M01 (M01_082, M01_084). See docs/MISSION_INTROS.md \"Opening cut again, P7-395\".",
+  "note": "In engine intro before M01 (New Game: intro, then the Chapter 1 card, then M01). P7-222: cinematic: twelve short shots (about 5 s each) instead of eight long ones; every 3D shot moves and drifts hand held; the clan's four rules type on over a live shot of the rat doing them (stay unseen, carry the capsule, bring it home, earn the cup), with the city, the clan and each rat's name. Every narration line of the old intro is kept, in order. Letterbox on, subtitles on. P7-255: s1 was a 3D crane over the rooftops. P7-305: s1 is a close, low dolly down the shotengai in the rain ending on Haru (the same region as s2, so no dip at that cut). P7-362 (Anmol: the opening felt long): cut to eight shots, about 40 s: s3 (the run), s6 (the kitchen), s5b and s5c (Ginko and Denki) and five lines are cut; rules 2 and 3 type on in s2b and s4; see docs/MISSION_INTROS.md \"Opening cut, P7-362\". P7-395 (Anmol and players: still too long): cut to three shots, about 20 s before the card: s1 the city, s4 the clan's name and home, s8 Haru's name and the drip. The wiretap and courier shots (s2, s2b) and the cup (s7, s8a) are cut and told in play: the courier premise in the M04 intro (Tetsu: Men who cannot trust a phone), the cup and Haru wanting it at the shrine in M01 (M01_082, M01_084). See docs/MISSION_INTROS.md \"Opening cut again, P7-395\". P7-398: the s4 rule card reads \"What you carry, you bring home.\" (no \"it\" before M04 names the capsule); s8 frames a drip: a vault leak lands by Haru's nose (den_nest_leak) under \"His story begins with a drip.\"",
   "music": null,
   "region": "den",
   "variant": {
@@ -142,7 +142,7 @@
         "region": "shotengai",
         "anchor": "ramen_noren"
       },
-      "framing": "P7-222: the Hotaru Ramen noren swaying, steam curling out; a quicker tilt down to the gap under the door where the clan lives. P7-362: rule 3 (bring it home) types on first, then the clan's name as Tetsu says it. P7-395: the only rule card left (the other rule shots are cut): it reads \"The clan's rule\".",
+      "framing": "P7-222: the Hotaru Ramen noren swaying, steam curling out; a quicker tilt down to the gap under the door where the clan lives. P7-362: rule 3 (bring it home) types on first, then the clan's name as Tetsu says it. P7-395: the only rule card left (the other rule shots are cut): it reads \"The clan's rule\". P7-398: the card reads \"What you carry, you bring home.\" (was \"Bring it home.\": no \"it\" is named yet, the capsule is first named in M04).",
       "duration": 5.9,
       "lineDelay": 0.15,
       "dialogue": "CH1_intro_s4",
@@ -200,7 +200,7 @@
           "dur": 2.7,
           "kind": "rule",
           "kicker": "The clan's rule",
-          "text": "Bring it home."
+          "text": "What you carry, you bring home."
         },
         {
           "t": 3.1,
@@ -217,7 +217,7 @@
         "region": "den",
         "anchor": "spawn_nest"
       },
-      "framing": "Slow push in on the nest, the follow camera's own framing of Haru asleep (M01 opens on it). P7-222: his name types on, gone before the hand over. Fade to the Chapter 1 card. P7-395: straight after s4 (the shrine and the close on Haru asleep are cut), so the cut into the den lands here.",
+      "framing": "Slow push in on the nest, the follow camera's own framing of Haru asleep (M01 opens on it). P7-222: his name types on, gone before the hand over. Fade to the Chapter 1 card. P7-395: straight after s4 (the shrine and the close on Haru asleep are cut), so the cut into the den lands here. P7-398: the drip the line names is in frame: a leak in the vault (den drip den_nest_leak, rain only) drops on the floor just off the nest's west rim, by Haru's nose, with its plink; M01 wakes him on it (\"Is that rain?\").",
       "duration": 6.82,
       "actors": [
         {

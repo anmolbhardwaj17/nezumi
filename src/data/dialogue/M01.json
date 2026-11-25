@@ -268,11 +268,11 @@
         {
           "id": "M01_200",
           "speaker": "ginko",
-          "text": "Baka. Obaa Miso will hear of this.",
+          "text": "Baka.",
           "emotion": "dry",
           "trigger": "event:pup_woke",
-          "voice": "vo_M01_020",
-          "note": "flat, exasperated, fond",
+          "voice": "vo_M01_041",
+          "note": "flat, exasperated, fond. P7-398: was \"Baka. Obaa Miso will hear of this.\" (vo_M01_020): it named Miso before M02 introduces her; vo_M01_041 is that take cut after \"Baka.\"",
           "offscreen": "handler"
         }
       ]

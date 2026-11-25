@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-25T04:25:10.758Z",
+  "updated": "2026-11-25T04:25:20.533Z",
   "phases": [
     {
       "id": "P0",
@@ -24517,10 +24517,11 @@
       "agent": "content-writer",
       "priority": 4,
       "kind": "content",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-21T15:03:15.404Z"
+      "created": "2026-11-21T15:03:15.404Z",
+      "started": "2026-11-25T04:25:20.533Z"
     },
     {
       "id": "P7-399",

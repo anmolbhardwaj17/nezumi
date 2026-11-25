@@ -36,7 +36,7 @@ const camOf = () => {
 // P7-362: cut to seven shots (about 41 s before the card): rule 2 now types on in s2b, rule 3 in s4.
 // P7-395: cut to three shots (about 19.5 s before the card): the rule card left is s4's.
 const SHOTS = ['CH1_intro_s1', 'CH1_intro_s4', 'CH1_intro_s8'];
-const RULES = { CH1_intro_s4: 'BRING IT HOME.' };
+const RULES = { CH1_intro_s4: 'WHAT YOU CARRY, YOU BRING HOME.' }; // P7-398: was BRING IT HOME. (no "it" before M04)
 const CARRY = ['CH1_intro_s1'];
 const SCENE_MIN = 17; // P7-395: the shots before the card, on the cutscene clock (P7-362: 40 to 45.5)
 const SCENE_MAX = 21;

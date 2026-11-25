@@ -66,6 +66,7 @@ import {
   HATCH,
   KITCHEN_PIPE,
   NESTS,
+  NEST_DRIP,
   NEST_CANDLE,
   PANTRY,
   PIER,
@@ -1134,6 +1135,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const drips: DripEmitter[] = [
     { id: 'den_grate', pos: [bowlPos.x, gy - 0.04, bowlPos.z], height: gy - 0.04 - (TETSU.top + 0.02), rate: 1 / 1.7, rain: 1.8, ring: 0.026, scale: dripScale, ringScale: dripRing },
     { id: 'den_trench_pipe', pos: [0.6, BRIDGE.topH - 0.04, BRIDGE.z + 0.1], height: BRIDGE.topH - 0.04 - trenchWater, rate: 1 / 2.3, rain: 1.8, ring: 0.026, scale: dripScale, ringScale: dripRing, sfx: 'sfx_drip_pipe', hear: 3.5 },
+    // P7-398: a leak in the vault over Haru's nest, in rain only: the drops land on the floor just off the nest's west rim,
+    // by his nose. CH1_intro s8 ("His story begins with a drip") and M01's wake ("Is that rain?") frame it from the nest camera.
+    { id: 'den_nest_leak', pos: [NEST_DRIP.x, ceilingAt(NEST_DRIP.z) - 0.03, NEST_DRIP.z], height: ceilingAt(NEST_DRIP.z) - 0.03 - 0.003, rate: 1 / 1.1, weather: 'wet', ring: 0.034, sfx: 'sfx_drip_pipe', hear: 1.6 },
   ];
   // Catch bowl on the mat.
   {

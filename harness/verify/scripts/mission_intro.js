@@ -104,7 +104,7 @@ try {
   await S.frames(3);
   // P7-359: every line of M01_intro was heard: its voice clip started (none dropped).
   drainVoices();
-  const linesA = ['vo_M01_intro_010', 'vo_M01_intro_030']; // P7-395: Ginko's vo_M01_intro_040 is cut
+  const linesA = ['vo_M01_intro_010', 'vo_M01_intro_031']; // P7-395: Ginko's vo_M01_intro_040 is cut; P7-398: 031 is 030 without "So did I."
   const heardA = voicesOf('vo_M01_intro_');
   note(`A: voices started ${JSON.stringify(heardA)}, dropped ${JSON.stringify(voicesOf('vo_M01_intro_', 'voice:drop'))}`);
   for (const id of linesA) if (!heardA.includes(id)) return fail(`A: the voice clip ${id} did not play`);

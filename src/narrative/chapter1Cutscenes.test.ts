@@ -90,7 +90,7 @@ describe('Chapter 1 cutscene files (P2-121, P2-035)', () => {
     for (const s of scene) for (const l of s.lines) expect(l.end, l.id ?? s.id).toBeLessThanOrEqual(s.end + 1e-6);
     const rules = i.shots.flatMap((s) => (s.captions ?? []).filter((c) => c.kind === 'rule').map((c) => ({ shot: s, text: c.text })));
     // P7-395: one rule card is left, over the kept shot of the clan's home (it costs no time).
-    expect(rules.map((r) => r.text)).toEqual(['Bring it home.']);
+    expect(rules.map((r) => r.text)).toEqual(['What you carry, you bring home.']); // P7-398: was "Bring it home." (no "it" yet)
     for (const r of rules) {
       // A live 3D shot (not a painted still) whose camera moves.
       expect(r.shot.place?.image, r.shot.id).toBeUndefined();
