@@ -3232,3 +3232,7 @@ Why: the tilt alone could not fit a hook 1.9 m up and the rat in one 62 degree l
 - Decision: forced talks complete without playing (marked played, the dialogue never starts); the end skip still puts the mission's delivery ingredients in the pantry (M02's cheese rind). Why: no cut voice line, and a skip must not take an item a later mission cooks with.
 - Not covered: a last part whose ready set holds a running timer (M28's flood clock) still offers no skip. Why: a timer that must run out is the mission's own clock; forcing it is a separate design call.
 
+
+## 2026-11-26 Fewer new tasks per goal (Anmol)
+- Decision: file a new task only for a real player-facing bug or a must-fix. Verifier polish and builder follow-ups go as notes on an existing open task for that area; at most one new follow-up task per goal. Goal summaries report tasks added versus closed.
+- Why: Anmol saw about 10 new tasks appear for every 10 done (goal 3 added 12, goal 4 added 7). Most were p5 polish that is never built, so the backlog (107 p5) stopped showing what is left.
