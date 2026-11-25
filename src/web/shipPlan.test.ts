@@ -65,6 +65,10 @@ describe('ship plan (P7-197)', () => {
     expect(assetBuckets('sfx_rat_step', ['player'], ctx)).toEqual(['core']);
     expect(assetBuckets('tex_conn', ['conn_den_kitchen'], ctx)).toEqual(['region:connectors']);
     expect(assetBuckets('tex_x', ['M99'], ctx)).toEqual(['core']);
+    // P7-372: later chapter cards and the share image are not part of the first load.
+    expect(assetBuckets('keyart_chapter1', ['chapter cards', 'loading'], ctx)).toEqual(['menu']);
+    expect(assetBuckets('keyart_chapter3', ['chapter cards', 'loading'], ctx)).toEqual(['cards']);
+    expect(assetBuckets('keyart_og_share', ['index.html'], ctx)).toEqual(['share']);
   });
 
   it('prints one row per region and the first load', () => {

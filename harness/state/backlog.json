@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-25T13:12:53.692Z",
+  "updated": "2026-11-25T13:13:03.796Z",
   "phases": [
     {
       "id": "P0",
@@ -24010,12 +24010,13 @@
       "agent": "builder",
       "priority": 4,
       "kind": "tooling",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P7-197 verifier: first-load estimate sits at exactly 25.0 MB (wire 20.96); give the budget margin. INEFFECTIVE_DYNAMIC_IMPORT warnings for M01/M02 dialogue JSON; boot js 10.3 MB chunk warning."
       ],
-      "created": "2026-11-20T02:58:12.290Z"
+      "created": "2026-11-20T02:58:12.290Z",
+      "started": "2026-11-25T13:13:03.796Z"
     },
     {
       "id": "P7-373",

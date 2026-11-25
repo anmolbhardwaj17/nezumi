@@ -6,7 +6,14 @@
 //   2. repeat: the same flow again; asset bytes over the network must be 0 (the service worker serves them);
 //   3. offline: the title must still come up from the service worker's cache.
 // `--sub /play/` serves the game under a subpath (the dashboard's /play/ shape) to show the worker's scope follows it.
-// Usage: node harness/bin/shipcheck.mjs [--no-build] [--sub /play/] [--headed] [--max-mb 25]
+// P7-372: visit 2 is New Game on a fresh save. The title prefetches the opening through the worker first (it waits until the
+// worker says done, then presses New Game): the report splits the bytes into the title's (the prefetch) and New Game's own,
+// and samples the title's frames while the prefetch runs. `--no-prefetch` runs visit 2 with `?prefetch=0` (the numbers
+// without it). `--update` then makes a second ship build (vite only), opens the game again and checks that the worker of
+// the new build took over and its caches hold only the new build's files, and that the title still comes up offline.
+// `--record-opening` (fresh profile, `?prefetch=0`) records what New Game asks for after the title into
+// src/web/openingFiles.json (the build turns it into the worker's prefetch list) and exits.
+// Usage: node harness/bin/shipcheck.mjs [--no-build] [--sub /play/] [--headed] [--max-mb 25] [--no-prefetch] [--update] [--record-opening]
 // Writes harness/reports/shipcheck/report.json and shots; exits 1 on any failed check.
 import fs from 'node:fs';
 import http from 'node:http';
@@ -15,12 +22,17 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { ROOT, R, cliArgs } from './lib.mjs';
 
-const args = cliArgs(process.argv.slice(2), ['no-build', 'sub', 'headed', 'max-mb'], 'node harness/bin/shipcheck.mjs [--no-build] [--sub /play/] [--headed] [--max-mb 25]');
+const args = cliArgs(
+  process.argv.slice(2),
+  ['no-build', 'sub', 'headed', 'max-mb', 'no-prefetch', 'update', 'record-opening'],
+  'node harness/bin/shipcheck.mjs [--no-build] [--sub /play/] [--headed] [--max-mb 25] [--no-prefetch] [--update] [--record-opening]',
+);
+const { logicalName, manifestIndex } = await import('../../src/web/shipPlan.ts');
 const SUB = `/${String(args.sub ?? '')
   .replace(/^\/+|\/+$/g, '')
   .trim()}/`.replace('//', '/');
 const MAX_MB = Number(args['max-mb'] ?? 25);
-const OUT = R('harness', 'reports', 'shipcheck', SUB === '/' ? 'root' : SUB.replace(/\//g, ''));
+const OUT = R('harness', 'reports', 'shipcheck', `${SUB === '/' ? 'root' : SUB.replace(/\//g, '')}${args['record-opening'] ? '-record' : args['no-prefetch'] ? '-noprefetch' : ''}`);
 fs.mkdirSync(OUT, { recursive: true });
 const DIST = R('dist-ship');
 
@@ -246,6 +258,134 @@ async function continueToDen(page, shot) {
   return { seconds: Math.round((Date.now() - t0) / 1000) };
 }
 
+/** P7-372: the worker's answer to `nezumi-status` (version, prefetch progress, prune count), or null. */
+const swStatus = (page) =>
+  page.evaluate(async () => {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    const w = reg?.active;
+    if (!w) return null;
+    return new Promise((res) => {
+      const ch = new MessageChannel();
+      const t = setTimeout(() => res(null), 3000);
+      ch.port1.onmessage = (e) => {
+        clearTimeout(t);
+        res(e.data);
+      };
+      w.postMessage({ type: 'nezumi-status' }, [ch.port2]);
+    });
+  });
+async function waitPrefetch(page, capMs) {
+  const t0 = Date.now();
+  let st = null;
+  while (Date.now() - t0 < capMs) {
+    st = await swStatus(page).catch(() => null);
+    if (st?.prefetch && (st.prefetch.state === 'done' || st.prefetch.state === 'stopped')) break;
+    await page.waitForTimeout(1000);
+  }
+  return st?.prefetch ? { ...st.prefetch, waitedS: Math.round((Date.now() - t0) / 1000) } : { state: 'no answer' };
+}
+/** P7-372: frame times and long tasks on the title for `ms` (the ship build has no debug API: a plain rAF sampler). */
+async function titleFrames(page, ms) {
+  const r = await page.evaluate(
+    (ms) =>
+      new Promise((res) => {
+        const d = [];
+        const lt = [];
+        let obs = null;
+        try {
+          obs = new PerformanceObserver((l) => {
+            for (const e of l.getEntries()) lt.push(e.duration);
+          });
+          obs.observe({ type: 'longtask' });
+        } catch {
+          /* no long task timing */
+        }
+        const t0 = performance.now();
+        let last = t0;
+        const tick = (t) => {
+          d.push(t - last);
+          last = t;
+          if (t - t0 < ms) requestAnimationFrame(tick);
+          else {
+            obs?.disconnect();
+            res({ d, lt });
+          }
+        };
+        requestAnimationFrame(tick);
+      }),
+    ms,
+  );
+  const d = [...r.d].sort((a, b) => a - b);
+  const q = (p) => Math.round((d[Math.min(d.length - 1, Math.floor(p * d.length))] ?? 0) * 10) / 10;
+  return {
+    seconds: ms / 1000,
+    frames: d.length,
+    p50Ms: q(0.5),
+    p95Ms: q(0.95),
+    maxMs: Math.round((d[d.length - 1] ?? 0) * 10) / 10,
+    over50Ms: d.filter((x) => x > 50).length,
+    longTasks: r.lt.length,
+    longTaskMs: Math.round(r.lt.reduce((s, x) => s + x, 0)),
+    loadAvg: Math.round(os.loadavg()[0] * 10) / 10,
+  };
+}
+
+/** P7-372: the hashed manifest of dist-ship (named in index.html's meta tag). */
+const shipManifest = () => {
+  const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  const name = /name="nezumi-asset-manifest" content="([^"]+)"/.exec(html)?.[1];
+  return name ? JSON.parse(fs.readFileSync(path.join(DIST, name), 'utf8')) : {};
+};
+const walkDist = (dir = DIST, out = []) => {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walkDist(p, out);
+    else out.push(path.relative(DIST, p).split(path.sep).join('/'));
+  }
+  return out;
+};
+
+if (args['record-opening']) {
+  // A fresh profile, no save: the title, then New Game, the opening and M01 in the den. Every file fetched after the title
+  // settled is New Game's: written in first request order as build independent names.
+  let code = 0;
+  try {
+    const page = ctx.pages()[0] ?? (await ctx.newPage());
+    watch(page, 1);
+    await page.goto(`${BASE}?prefetch=0`, { waitUntil: 'load', timeout: 120000 });
+    await toTitle(page);
+    await quiet(4000, 60000);
+    log = [];
+    const m1 = await newGameToM01(page, 'record_m01.png');
+    await quiet(4000, 60000);
+    const idx = manifestIndex(shipManifest());
+    const names = [];
+    let bytes = 0;
+    for (const e of log) {
+      if (e.status !== 200 || isPageFile(e.path)) continue;
+      const n = logicalName(e.path.slice(1), idx);
+      if (!n || names.includes(n)) continue;
+      names.push(n);
+      bytes += e.bytes;
+    }
+    const file = R('src', 'web', 'openingFiles.json');
+    const prev = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const out = { _doc: prev._doc, recorded: new Date().toISOString().slice(0, 10), bytes, files: names };
+    fs.writeFileSync(file, `${JSON.stringify(out, null, 1)}\n`);
+    console.log(`recorded ${names.length} files (${(bytes / 1e6).toFixed(2)} MB over the wire) after New Game; M01 "${m1.objective}" after ${m1.seconds} s -> src/web/openingFiles.json`);
+    if (errors.length) {
+      console.log(`console errors: ${errors.length}: ${errors.slice(0, 3).map((e) => e.text).join(' | ')}`);
+      code = 1;
+    }
+  } catch (e) {
+    console.log(`record failed: ${e.message.split('\n')[0]}`);
+    code = 1;
+  }
+  for (const f of stopAll.reverse()) await Promise.resolve(f()).catch(() => undefined);
+  fs.rmSync(profile, { recursive: true, force: true });
+  process.exit(code);
+}
+
 const results = [];
 let failed = [];
 try {
@@ -280,15 +420,32 @@ try {
   });
   results.push(summary('1 first load: title, Continue, the den hub', log, { titleBytes, den, sw }));
 
-  // Visit 2: New Game from the title (the opening streams its regions), until M01 runs in the den.
-  log = [];
+  // Visit 2 (P7-372): New Game on a fresh save. The title prefetches the opening (unless --no-prefetch); New Game is pressed
+  // once the worker says the prefetch is done, so the split shows what the title fetched and what New Game still streamed.
   await page.close();
   page = await ctx.newPage();
   watch(page, 2);
   await page.goto(BASE, { waitUntil: 'load', timeout: 120000 });
   await toTitle(page);
+  await page.evaluate(() => localStorage.removeItem('nezumi.save.v1'));
+  log = [];
+  await page.goto(`${BASE}${args['no-prefetch'] ? '?prefetch=0' : ''}`, { waitUntil: 'load', timeout: 120000 });
+  await toTitle(page);
+  const tTitle = Date.now();
+  const frames = await titleFrames(page, 12000);
+  await page.screenshot({ path: path.join(OUT, 'v2_title.png') });
+  const prefetch = args['no-prefetch'] ? null : await waitPrefetch(page, 180000);
+  await quiet(3000, 30000);
+  const titleLog = log;
+  const titleWaitS = Math.round((Date.now() - tTitle) / 1000);
+  log = [];
   const m1 = await newGameToM01(page, 'v2_m01.png');
-  results.push(summary('2 new game: title, New Game, the opening, M01 in the den', log, { m01: m1 }));
+  results.push(
+    summary('2 new game on a fresh save: New Game, the opening, M01 in the den', log, {
+      m01: m1,
+      title: { bytes: sumBytes(titleLog), requests: titleLog.length, waitS: titleWaitS, frames, prefetch, byKind: byKind(titleLog) },
+    }),
+  );
 
   // Visit 3: the same flow again: no asset bytes may cross the network.
   log = [];
@@ -313,6 +470,7 @@ try {
   try {
     await page.goto(BASE, { waitUntil: 'load', timeout: 60000 });
     await toTitle(page);
+    await page.waitForTimeout(2000); // the title's fade in
     await page.screenshot({ path: path.join(OUT, 'v4_offline_title.png') });
   } catch (e) {
     offline = `failed: ${e.message.split('\n')[0]}`;
@@ -320,7 +478,73 @@ try {
   await ctx.setOffline(false);
   results.push(summary('4 offline: title', log, { offline }));
 
-  const [v1, , v3, v4] = results;
+  if (args.update) {
+    // P7-372: a second ship build (vite only: the code was type checked by the first), then the game again: the new worker
+    // takes over and prunes; its caches must hold this build's files only. Then the title offline from the new build.
+    const before = await page.evaluate(async () => {
+      const out = {};
+      for (const k of await caches.keys()) out[k] = (await (await caches.open(k)).keys()).length;
+      return out;
+    });
+    const oldSw = /const VERSION = "([^"]+)"/.exec(fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8'))?.[1];
+    await page.close();
+    await new Promise((r) => setTimeout(r, 1500)); // a new build id (the build time, to the second)
+    const b = spawnSync(process.execPath, [R('node_modules', 'vite', 'bin', 'vite.js'), 'build', '--mode', 'ship'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 });
+    fs.writeFileSync(path.join(OUT, 'build2.log'), `${b.stdout}${b.stderr}`);
+    if (b.status !== 0) throw new Error('second build:ship failed');
+    const newSw = /const VERSION = "([^"]+)"/.exec(fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8'))?.[1];
+    log = [];
+    page = await ctx.newPage();
+    watch(page, 5);
+    await page.goto(BASE, { waitUntil: 'load', timeout: 120000 });
+    await toTitle(page);
+    let st = null;
+    for (let i = 0; i < 60; i++) {
+      st = await swStatus(page).catch(() => null);
+      if (st?.version === newSw && st.prefetch?.pruned !== null && st.prefetch?.pruned !== undefined) break;
+      await page.waitForTimeout(1000);
+    }
+    await quiet(3000, 30000);
+    const have = new Set(walkDist());
+    const after = await page.evaluate(async (scope) => {
+      const out = {};
+      const urls = [];
+      for (const k of await caches.keys()) {
+        const keys = await (await caches.open(k)).keys();
+        out[k] = keys.length;
+        for (const r of keys) if (r.url.startsWith(scope)) urls.push([k, r.url.slice(scope.length)]);
+      }
+      return { caches: out, urls };
+    }, BASE);
+    const stale = after.urls.filter(([, rel]) => rel && !have.has(rel)).map(([k, rel]) => `${k}: ${rel}`);
+    const shells = Object.keys(after.caches).filter((k) => k.startsWith('nezumi-shell-'));
+    const upd = { oldVersion: oldSw, newVersion: newSw, workerVersion: st?.version ?? null, pruned: st?.prefetch?.pruned ?? null, cachesBefore: before, cachesAfter: after.caches, stale: stale.slice(0, 20), staleCount: stale.length };
+    results.push(summary('5 update: a second ship build, the game again', log, { update: upd }));
+    if (oldSw === newSw) failed.push('update: the second build has the same worker version');
+    if (st?.version !== newSw) failed.push(`update: the new worker (${newSw}) did not take over (${st?.version ?? 'no answer'})`);
+    if (stale.length) failed.push(`update: ${stale.length} cached file(s) not in the new build, e.g. ${stale[0]}`);
+    if (shells.some((k) => k !== `nezumi-shell-${newSw}`)) failed.push(`update: an older shell cache is left: ${shells.join(', ')}`);
+    log = [];
+    await page.close();
+    await ctx.setOffline(true);
+    page = await ctx.newPage();
+    watch(page, 6);
+    let offline2 = 'ok';
+    try {
+      await page.goto(BASE, { waitUntil: 'load', timeout: 60000 });
+      await toTitle(page);
+      await page.waitForTimeout(2000); // the title's fade in
+      await page.screenshot({ path: path.join(OUT, 'v6_offline_title_after_update.png') });
+    } catch (e) {
+      offline2 = `failed: ${e.message.split('\n')[0]}`;
+    }
+    await ctx.setOffline(false);
+    results.push(summary('6 offline after the update: title', log, { offline: offline2 }));
+    if (offline2 !== 'ok') failed.push(`offline title after the update ${offline2}`);
+  }
+
+  const [v1, v2, v3, v4] = results;
+  if (!args['no-prefetch'] && v2.title?.prefetch?.state !== 'done') failed.push(`opening prefetch did not finish on the title (${JSON.stringify(v2.title?.prefetch)})`);
   if (errors.length) failed.push(`${errors.length} console error(s): ${errors.slice(0, 3).map((e) => e.text).join(' | ')}`);
   if (v1.bytes / 1e6 > MAX_MB) failed.push(`first load ${(v1.bytes / 1e6).toFixed(1)} MB is over ${MAX_MB} MB`);
   if (v3.assetBytes > 0) failed.push(`repeat visit downloaded ${v3.assetBytes} asset bytes`);
@@ -347,6 +571,10 @@ for (const v of results) {
       (v.titleBytes !== undefined ? `; title up after ${(v.titleBytes / 1e6).toFixed(2)} MB` : '') +
       (v.den ? `; den hub after ${v.den.seconds} s` : '') +
       (v.m01 ? `; M01 objective "${v.m01.objective}" after ${v.m01.seconds} s` : '') +
+      (v.title
+        ? `\n  title before New Game: ${(v.title.bytes / 1e6).toFixed(2)} MB in ${v.title.requests} requests over ${v.title.waitS} s (prefetch ${JSON.stringify(v.title.prefetch)}); title frames ${JSON.stringify(v.title.frames)}`
+        : '') +
+      (v.update ? `\n  update: ${JSON.stringify(v.update)}` : '') +
       (v.responses ? `; responses from the service worker ${v.responses.sw}, other ${v.responses.other}` : '') +
       (v.sw ? `; worker scope ${v.sw.scope}, ${v.sw.cachedFiles} files cached` : '') +
       (v.offline ? `; offline title ${v.offline}` : ''),

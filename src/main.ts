@@ -124,11 +124,13 @@ import { createTouchControls } from './ui/touch/touchControls';
 import { NO_TOUCH_HUD } from './ui/touch/contextButtons';
 import { createFullscreenOffer } from './ui/touch/fullscreenOffer';
 import { installNoZoom } from './ui/touch/noZoom';
-import { registerServiceWorker } from './web/swRegister';
+import { createOpeningPrefetch, registerServiceWorker } from './web/swRegister';
 
 async function boot(): Promise<void> {
   // P7-197: the ship build's service worker (repeat visits download no asset bytes); none in verify and dev builds.
   registerServiceWorker(__SHIP__, import.meta.env.BASE_URL, location.search);
+  // P7-372: the title prefetches the opening's files for New Game through that worker (fresh saves only, see below).
+  const openingPrefetch = createOpeningPrefetch(__SHIP__, location.search);
   const gameRoot = document.getElementById('game-root') as HTMLElement;
   const hudRoot = document.getElementById('hud-root') as HTMLElement;
   const uiRoot = document.getElementById('ui-root') as HTMLElement;
@@ -1979,11 +1981,23 @@ async function boot(): Promise<void> {
     touch: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches,
     keyartUrl: imageUrl('keyart_title'),
     hasSave: hasProgress,
-    onNewGame: () => newGame(),
+    onNewGame: () => {
+      openingPrefetch.stop(); // P7-372: New Game streams what it needs now; the prefetch starts no more files
+      return newGame();
+    },
     // P2-026: Continue resumes a mission left unfinished (P4-070: at its saved checkpoint), else opens the den hub.
-    onContinue: () => continueFromSave(),
+    onContinue: () => {
+      openingPrefetch.stop();
+      return continueFromSave();
+    },
     // P6-040: Extras > Credits plays the ending's roll over the title.
     onCredits: () => void titleCredits(),
+  });
+  // P7-372: on a fresh save (New Game is the title's first choice) the service worker prefetches the opening's files while
+  // the title shows; leaving the title any way stops it. A ship build only (src/web/swRegister.ts, swSource.ts).
+  game.bus.on('scene:change', ({ scene, from }) => {
+    if (scene === 'title' && !hasProgress()) openingPrefetch.start();
+    else if (from === 'title') openingPrefetch.stop();
   });
   game.setScene('title');
   // P7-008: the player's body and the den's pups are meshed in workers while the title shows (each look was 0.2 to 0.5 s

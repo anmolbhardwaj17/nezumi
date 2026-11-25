@@ -143,8 +143,100 @@ export function assetBuckets(id: string, usedBy: readonly string[] | undefined, 
     else if (MENU_TAGS.has(u) && !/_test_/.test(id)) out.add('menu');
   }
   if (id === 'keyart_title') out.add('menu');
+  // P7-372: the share image is only fetched by link previews, and the cards of chapters 2 to 5 show only once a player gets
+  // there: neither is part of the first load (they were counted in the menu row, 3.8 MB the first visit never downloads).
+  if (id === 'keyart_og_share') return ['share'];
+  if (/^keyart_chapter([2-9])$/.test(id)) return ['cards'];
   if (out.size === 0) out.add('core');
   return [...out];
+}
+
+// ---- opening prefetch and the cache prune (P7-372) ------------------------------------------------------------------------
+
+/** The 8 character content hash of a hashed file name (`assets/a/b-CBRVFA5l.js` -> `CBRVFA5l`), or null. */
+export function fileHash(rel: string): string | null {
+  const m = /-([A-Za-z0-9_-]{8})\.[A-Za-z0-9]+$/.exec(rel);
+  return m?.[1] ?? null;
+}
+
+/**
+ * A build independent name for a file of the ship build: `id:<asset id>:<manifest field>` for a delivered asset (the
+ * manifest says which), else the path without its hash (`assets/shotengai.js`, `assets/den.night.bin`). Vite chunks that
+ * share a name (two `props` chunks) share a logical name; the resolve keeps every match, they are small.
+ */
+export function logicalName(rel: string, byFile: ReadonlyMap<string, string>): string | null {
+  const asset = byFile.get(rel);
+  if (asset) return asset;
+  if (!isHashedAsset(rel)) return null;
+  return rel.replace(/-[A-Za-z0-9_-]{8}(\.[A-Za-z0-9]+)$/, '$1');
+}
+
+/** Hashed file -> `id:<asset id>:<field>` for every file the (hashed) manifest names. */
+export function manifestIndex(m: ShipManifest): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const sec of [m.images, m.audio, m.models]) {
+    for (const [id, e] of Object.entries(sec ?? {})) {
+      for (const k of MANIFEST_FILE_FIELDS) {
+        const v = e[k];
+        if (typeof v === 'string' && v && !out.has(v)) out.set(v, `id:${id}:${k}`);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The opening list of this build: the recorded logical names (src/web/openingFiles.json, in the order New Game asked for
+ * them) turned into this build's hashed files. Names the build no longer has are skipped and counted.
+ */
+export function resolveOpening(
+  logical: readonly string[],
+  files: readonly string[],
+  m: ShipManifest,
+): { files: string[]; missing: string[] } {
+  const byLogical = new Map<string, string[]>();
+  const index = manifestIndex(m);
+  for (const [file, name] of index) byLogical.set(name, [file]);
+  for (const f of files) {
+    if (index.has(f) || !isHashedAsset(f)) continue;
+    const name = logicalName(f, index);
+    if (!name) continue;
+    const list = byLogical.get(name) ?? [];
+    list.push(f);
+    byLogical.set(name, list);
+  }
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const missing: string[] = [];
+  for (const name of logical) {
+    const hit = byLogical.get(name);
+    if (!hit) {
+      missing.push(name);
+      continue;
+    }
+    for (const f of [...hit].sort()) {
+      if (seen.has(f)) continue;
+      seen.add(f);
+      out.push(f);
+    }
+  }
+  return { files: out, missing };
+}
+
+/**
+ * The hashes of this build's hashed files the manifest does not name (Vite chunks, CSS, fonts, workers, wasm, bake files,
+ * the hashed manifest itself). The worker adds the manifest's own files at run time and drops every cached hashed file
+ * outside the two: what an older build left behind.
+ */
+export function keepHashes(files: readonly string[], m: ShipManifest): string[] {
+  const named = new Set(manifestFiles(m));
+  const out = new Set<string>();
+  for (const f of files) {
+    if (named.has(f) || !isHashedAsset(f)) continue;
+    const h = fileHash(f);
+    if (h) out.add(h);
+  }
+  return [...out].sort();
 }
 
 export interface SizeRow {
@@ -161,6 +253,8 @@ export interface SizeReport {
   boot: SizeRow;
   menu: SizeRow;
   core: SizeRow;
+  /** P7-372: files outside the first load and every region: chapter cards 2 to 5, the share image (`cards`, `share`). */
+  later?: SizeRow[];
   regions: SizeRow[];
   missions: SizeRow[];
   /** Fonts load by need (a Japanese face only when Japanese text shows). */
@@ -170,6 +264,9 @@ export interface SizeReport {
   totalFiles: number;
   /** Boot + menu + den: the title and the den hub (what `harness/bin/shipcheck.mjs` visit 1 measures over the wire). */
   firstLoadBytes: number;
+  /** P7-372: the files the title prefetches for New Game (src/web/openingFiles.json resolved in this build). */
+  openingBytes?: number;
+  openingFiles?: number;
 }
 
 /** The printed table (MB). Missions fold into one row per chapter of ten to keep it short. */
@@ -202,10 +299,14 @@ export function formatSizeReport(r: SizeReport): string {
     fmt(r.boot),
     fmt(r.menu),
     fmt(r.core),
+    ...(r.later ?? []).map(fmt),
     ...r.regions.map(fmt),
     ...[...chapters.values()].map(fmt),
     `fonts (by need)   ${(r.fontsBytes / 1_000_000).toFixed(1).padStart(7)}`,
     `all files         ${(r.totalBytes / 1_000_000).toFixed(1).padStart(7)}  (${r.totalFiles} files)`,
     `FIRST LOAD estimate (boot + menu + den; files, before compression): ${(r.firstLoadBytes / 1_000_000).toFixed(1)} MB`,
+    ...(r.openingFiles !== undefined
+      ? [`OPENING prefetch (the title fetches these for New Game on a fresh save): ${r.openingFiles} files, ${((r.openingBytes ?? 0) / 1_000_000).toFixed(1)} MB`]
+      : []),
   ].join('\n');
 }

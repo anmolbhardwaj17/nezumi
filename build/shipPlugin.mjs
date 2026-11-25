@@ -23,7 +23,9 @@ import {
   hashedName,
   headersFile,
   isHashedAsset,
+  keepHashes,
   manifestFiles,
+  resolveOpening,
   rewriteManifest,
 } from '../src/web/shipPlan.ts';
 import { serviceWorkerSource } from '../src/web/swSource.ts';
@@ -190,6 +192,12 @@ function sizeReport(root, outDir, graph, manifest) {
     boot: pick('boot'),
     menu: pick('menu'),
     core: pick('core'),
+    later: [
+      ['cards', 'cards ch2 to 5'],
+      ['share', 'share image'],
+    ]
+      .filter(([b]) => rows.has(b))
+      .map(([b, label]) => ({ ...pick(b), name: label })),
     regions: regionRows,
     missions: missionRows,
     fontsBytes,
@@ -222,6 +230,7 @@ export function shipPlugin({ ship = false } = {}) {
       sequential: true,
       async handler() {
         const log = (s) => console.log(s);
+        let openingList = null;
         const manFile = path.join(outDir, 'assets', 'manifest.json');
         let manifest = readJson(manFile, {
           images: {},
@@ -252,10 +261,23 @@ export function shipPlugin({ ship = false } = {}) {
           let html = fs.readFileSync(indexFile, 'utf8');
           html = html.replace('</head>', `  <meta name="${MANIFEST_META}" content="${r.manName}">\n  </head>`);
           fs.writeFileSync(indexFile, html);
-          fs.writeFileSync(path.join(outDir, 'sw.js'), serviceWorkerSource(hashOf(Buffer.from(html)), HASHED_ASSET_RE));
+          // P7-372: the worker knows this build's files (it prunes what older builds left) and the opening's prefetch list.
+          const files = walk(outDir);
+          const recorded = readJson(path.join(root, 'src', 'web', 'openingFiles.json'), { files: [] }).files ?? [];
+          const opening = resolveOpening(recorded, files, manifest);
+          if (opening.missing.length)
+            log(`opening prefetch: ${opening.missing.length} recorded name(s) not in this build (rerecord with shipcheck --record-opening): ${opening.missing.slice(0, 4).join(', ')}`);
+          openingList = opening.files;
+          const plan = { manifest: r.manName, keep: keepHashes(files, manifest), opening: opening.files };
+          fs.writeFileSync(path.join(outDir, 'sw.js'), serviceWorkerSource(hashOf(Buffer.from(html)), HASHED_ASSET_RE, plan));
           fs.writeFileSync(path.join(outDir, '_headers'), headersFile());
         }
         const { report, files } = sizeReport(root, outDir, graph, manifest);
+        if (openingList) {
+          report.openingFiles = openingList.length;
+          report.openingBytes = openingList.reduce((s, f) => s + sizeOf(path.join(outDir, f)), 0);
+          files.opening = openingList;
+        }
         fs.writeFileSync(path.join(outDir, 'size-report.json'), `${JSON.stringify({ ship, ...report, files }, null, 1)}\n`);
         log(
           `\n${formatSizeReport(report)}\n(${ship ? 'ship build' : 'verify build, debug hooks on ?debug=1'}; per-region file lists in ${path.relative(root, outDir)}/size-report.json)`,

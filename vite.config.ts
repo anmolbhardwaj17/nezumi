@@ -28,7 +28,19 @@ export default defineConfig(({ mode }) => {
       __APP_VERSION__: JSON.stringify(String((JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version?: string }).version ?? '0.0.0')),
       __SHIP__: JSON.stringify(ship),
     },
-    build: { outDir: ship ? 'dist-ship' : 'dist', chunkSizeWarningLimit: 2000 },
+    build: {
+      outDir: ship ? 'dist-ship' : 'dist',
+      chunkSizeWarningLimit: 2000,
+      rolldownOptions: {
+        // P7-372: the dialogue loader's glob (src/narrative/dialogueData.ts) also covers the files a mission script imports
+        // itself (M01, M02 and 28 more): those stay in the boot chunk with their script, which is what we want, so the
+        // 30 "dynamic import will not move module" notes about them are dropped. Any other such note still prints.
+        onLog(level, log, handler) {
+          if (log.code === 'INEFFECTIVE_DYNAMIC_IMPORT' && /src\/data\/dialogue\/[A-Za-z0-9_]+\.json/.test(log.message)) return;
+          handler(level, log);
+        },
+      },
+    },
     server: { port: 5173 },
     // .worktrees/ holds the regression sweep checkout (harness/bin/sweep.mjs); its tests must not run twice.
     // Timeouts (P2-093, P2B-108, P4-051, P6-056): wall time only catches a test that waits for ever. P6-056: five route tests that take 4
