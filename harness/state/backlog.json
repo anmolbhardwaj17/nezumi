@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-25T20:18:13.773Z",
+  "updated": "2026-11-25T22:00:24.052Z",
   "phases": [
     {
       "id": "P0",
@@ -24275,7 +24275,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P7-166 verifier: market grey upper hind leg in cat_match_market_ratcam; market left ear tip ragged, right ear dark."
+        "From P7-166 verifier: market grey upper hind leg in cat_match_market_ratcam; market left ear tip ragged, right ear dark.",
+        "From P7-445 verifier: shiro_seq_slip_hang side shots 7 to 16 borderline dim (mean about 0.085), look at lighting in the cat polish pass."
       ],
       "created": "2026-11-20T15:45:28.168Z"
     },
@@ -24990,7 +24991,9 @@
       "kind": "tooling",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P7-445: harness/look_proof tracked size 36.7 MB vs the 40 MB test limit; replace finished PNG sets with JPG sheets."
+      ],
       "created": "2026-11-24T16:33:07.007Z"
     },
     {
@@ -25416,11 +25419,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-25T15:43:56.389Z",
-      "started": "2026-11-25T20:18:13.772Z"
+      "started": "2026-11-25T20:18:13.772Z",
+      "done": "2026-11-25T22:00:23.925Z",
+      "summary": "New actor cull audit (worst drawn vertex / cull sphere, under 1 cannot vanish): humans 0.77 (was 0.96), rats 0.71, cats 0.63. Fixes: far human cap and hair holes past 10 m (per-part clustering, about 55% of full tris), boss Shiro could vanish in her slip hang (1.29; cat sphere now follows the root bone), human pad 2x to 2.5x, 0.6 m switch band on the far level. Cats on the shared helpers: Shiro shadow 2 draws 39.8k to 1 draw 34.0k High, 28.4k Low; 0 draws behind the camera; kitten shadow 39.8k to 17.4k. gonzoFx left (no shadows; note in decisions). Lookproof poses lod_edge, lod_far, lod_sun. Verifier: audit ok (load 7 to 16), cullaudit=1 on shiro_seq_slip_hang and outro_ch35 ok, M30 ok, sheets show no vanishing, pop or blocky shadows.",
+      "verified": "Verifier PASS snapshot ee476611",
+      "commit": "ee476611"
     },
     {
       "id": "P7-446",

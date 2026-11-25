@@ -404,3 +404,5 @@
 {"id":"mmwqszrdu","ts":"2026-11-21T19:31:08.027Z","reply":"Paused. No agents running. P7-401 is built and committed but not verified yet; it resumes there. The game link is still up.","tasks":["P7-401"]}
 {"id":"mmwv5t03z","ts":"2026-11-24T20:40:51.723Z","reply":"Added P7-429 so last parts starting with a talk or region change also offer a skip. M22 feel check, audio mix and deploy wait for you; perf timings stay marked noisy while Godot runs.","tasks":["P7-429"]}
 {"id":"mmwwkbmgn","ts":"2026-11-25T20:15:00.489Z","reply":"New rule: new tasks only for real bugs or must-fixes; polish and follow-ups become notes on existing tasks; at most one follow-up task per goal; summaries report added vs closed. It cuts noise, not game bugs.","tasks":[]}
+{"id":"mmwwkfu57","ts":"2026-11-25T22:00:24.128Z","reply":"P7-445 done (verified); phase gate skipped per your later message; P7-442 next.","tasks":[]}
+{"id":"mmwwo0bko","ts":"2026-11-25T22:00:24.170Z","reply":"Phase gate skipped for now; you run it later.","tasks":[]}
