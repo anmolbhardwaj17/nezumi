@@ -142,10 +142,18 @@ const stopRec = async (name) => {
     const a = l.startedAt;
     const b = l.leftAt ?? l.readyAt;
     const inside = tasks.filter((e) => e.t + e.ms > a && e.t < b).map((e) => r0(e.ms)).sort((x, y) => y - x);
-    return { region: l.region, kind: l.kind, loadMs: r0(l.loadMs), spanMs: r0(b - a), tasks: inside };
+    // P7-406: where each long task sat (ms from the load's start; negative: it began before the load, in the same task).
+    const at = tasks.filter((e) => e.t + e.ms > a && e.t < b && e.ms >= 100).map((e) => `${r0(e.ms)}@${r0(e.t - a)}`);
+    return { region: l.region, kind: l.kind, loadMs: r0(l.loadMs), spanMs: r0(b - a), tasks: inside, at };
   });
   q.loadTaskMs = Math.max(0, ...perLoad.flatMap((l) => l.tasks));
-  note(`${name}: long tasks during loading (limit ${LOAD_TASK_MS} ms, noted): longest ${q.loadTaskMs} ms${q.loadTaskMs > LOAD_TASK_MS ? ' OVER' : ''}; ${perLoad.map((l) => `${l.region} (${l.kind}) load ${l.loadMs} span ${l.spanMs}: ${l.tasks.length ? l.tasks.join(',') : 'none'}`).join('; ') || 'no loads'}`);
+  // P7-406: the last swap's stages (which part of a load was its long task).
+  const lp = D.region('loadProfile');
+  for (const bl of (D.region('buildLog') || []).slice(-3)) note(`${name}: build ${bl.id} ${bl.start}..${bl.built} gaps ${bl.gaps.slice(0, 4).map((g) => `${g.ms}@${g.w} ${String(g.at).slice(0, 70)}`).join(' ; ')}`);
+  const cm = (D.region('connector') || {}).marks;
+  if (cm) note(`${name}: last marks ${cm.slice(-12).map(([k, v]) => `${v} ${k}`).join(' | ')}`);
+  if (lp) note(`${name}: last load profile ${JSON.stringify(Object.fromEntries(Object.entries(lp).filter(([k, v]) => k !== 'after' && (typeof v !== 'number' || v >= 5 || v === 1))))}`);
+  note(`${name}: long tasks during loading (limit ${LOAD_TASK_MS} ms, noted): longest ${q.loadTaskMs} ms${q.loadTaskMs > LOAD_TASK_MS ? ' OVER' : ''}; ${perLoad.map((l) => `${l.region} (${l.kind}) load ${l.loadMs} span ${l.spanMs}: ${l.tasks.length ? l.tasks.join(',') : 'none'}${l.at.length ? ` (at ${l.at.join(' ')})` : ''}`).join('; ') || 'no loads'}`);
   q.screens = screens;
   q.p0 = p0;
   return q;

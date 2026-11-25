@@ -106,7 +106,7 @@ import { introIdOf, introSeenKey, missionIntroDue } from './narrative/missionInt
 import { CutsceneCast } from './narrative/cutsceneCast';
 import { nearestSpeaker, otherBodyPoints, speakerBodyPoints, speakerFeet } from './narrative/speakers';
 import { TALK_SHOT, talkShotDebug } from './missions/runtime/talkShot';
-import { castMember } from './hub/clan';
+import { castMember, castMemberAhead } from './hub/clan';
 import { findLines, loadDialogue, loadDialogueFile } from './narrative/dialogueData';
 import { lineSeconds } from './narrative/dialogue';
 import { DenHub } from './hub/denHub';
@@ -608,6 +608,8 @@ async function boot(): Promise<void> {
     cheeseGlint: setCheeseGlint,
     // P4-074: the speaking rats a mission stands in its regions (`MissionDef.cast`), drawn as the den hub's clan.
     castBody: (who) => (who === 'karasu' ? new KarasuCast() : castMember(who)),
+    // P7-406: made ahead under a story start's cover (shapes in the worker, a painted frame per outfit piece).
+    castBodyAhead: async (who) => (who === 'karasu' ? new KarasuCast() : castMemberAhead(who, () => painted())),
   });
 
   // P2-164: a connector trip builds and compiles what the running mission adds on arrival together with the next region.
@@ -1370,6 +1372,8 @@ async function boot(): Promise<void> {
         if (loading.visible) void blackFade.to(0, 0); // the loading screen is over it now
       } else await cover();
       before?.();
+      // P7-406: the mission's cast rats made ahead under this cover (each was meshed in the start's first task: 0.3 s).
+      await missions.castAhead(id);
       await missions.start(id, o.checkpoint !== undefined ? { checkpoint: o.checkpoint } : {});
     }, id && getMissionDef(id) ? { kind: 'mission', id } : null);
 

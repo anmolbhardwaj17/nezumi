@@ -1498,7 +1498,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   disposers.push(() => clutterSet.dispose());
   const batch = new PropBatch(propKit, { origin: [-6, -8], cell: 30 });
   batch.placeAll([...place, ...smalls.filter((p) => !onRoof(p)), ...loose.rest]);
-  const batched = batch.build();
+  // P7-361: the props' parts and their merge spread over frames in a background build (one 0.43 s stretch on a phone).
+  await batch.prebuild(ctx.slice);
+  const batched = await batch.buildSliced(ctx.slice);
   root.add(batched.group);
   disposers.push(() => batched.dispose());
   colliders.push(...batched.colliders);
@@ -1544,9 +1546,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     ...facadeDecals,
     ...dressDecals,
   ]);
+  await ctx.slice?.();
   const decalsBuilt = decals.build();
   root.add(decalsBuilt.group);
   disposers.push(() => decalsBuilt.dispose());
+  await ctx.slice?.();
 
   // ---- P7-252, P7-261: Kurohama round the roofs as real low poly geometry in depth layers (`skyline.ts`: five rows of
   // city blocks with roof clutter and neon, the bay with boats and an anchored freighter, the Kurosawa tower's
@@ -1582,6 +1586,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     });
   }
 
+  await ctx.slice?.();
   // ---- Lights (night: on; day: off).
   const hutLamp = sconce([HUT.x1 + 0.01, 2.25, (HUT.door.z0 + HUT.door.z1) / 2], HALF_PI, LIGHTS.hut);
   sconce([3.4, 0.82, ROOF_A.z0 + t + 0.01], 0, LIGHTS.ladder);
@@ -1726,8 +1731,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     { kind: 'crow', id: 'karasu', look: 'karasu', npc: { at: 'karasu_perch' } },
   ];
 
+  await ctx.slice?.();
   // ---- Merge: the hand built statics by material, the parts by surface (one draw per surface per builder).
   const merged = mergeStaticMeshes(root, statics, 'rooftops_static');
+  await ctx.slice?.();
   geosOwn.push(...merged.geos);
   // P4-020 bake density (m between base bake vertices): the facades down to the street (the wall material) very coarse and
   // the roofs' skins and parapets moderate, so the bake's triangle budget (BAKE_PARAMS.maxAddedTriangles) is left for its
@@ -1747,6 +1754,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const partGeos: THREE.BufferGeometry[] = [];
   for (const [b, y, tag] of [[pb, 0, 'a'], [pbB, ROOF_B.y, 'b'], [pbS, STREET_Y, 's']] as const) {
     if (b.parts.length === 0) continue;
+    await ctx.slice?.();
     for (const [mat, geo] of b.build()) {
       if (y !== 0) geo.translate(0, y, 0);
       partGeos.push(geo);

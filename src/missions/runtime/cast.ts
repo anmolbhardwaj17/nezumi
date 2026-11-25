@@ -97,6 +97,26 @@ export class MissionCastStage {
     private readonly make?: (who: string) => CastBody | null,
   ) {}
 
+  /**
+   * P7-406: the bodies of a mission about to start, made ahead under its cover (`makeAhead`: shapes in a worker, a frame per
+   * piece). Kept apart from the running cast (an abandon does not drop them); `prepare` for the same mission takes them.
+   */
+  private ready: { id: string; src: readonly MissionCastDef[] | undefined; bodies: Array<CastBody | null> } | null = null;
+
+  async prepareAhead(id: string, cast: readonly MissionCastDef[] | undefined, makeAhead: (who: string) => Promise<CastBody | null>): Promise<number> {
+    if (this.ready?.id === id && this.ready.src === cast) return 0;
+    this.dropReady();
+    const bodies: Array<CastBody | null> = [];
+    for (const c of cast ?? []) bodies.push(await makeAhead(c.who).catch(() => null));
+    this.ready = { id, src: cast, bodies };
+    return bodies.length;
+  }
+
+  private dropReady(): void {
+    for (const b of this.ready?.bodies ?? []) b?.dispose();
+    this.ready = null;
+  }
+
   /** Builds the bodies of a mission's cast (kept while the same run goes on: a restart or respawn reuses them; abandon disposes them). */
   prepare(id: string, cast: readonly MissionCastDef[] | undefined): void {
     if (this.mission === id && this.src === cast) return;
@@ -104,7 +124,10 @@ export class MissionCastStage {
     this.mission = id;
     this.src = cast;
     this.defs = cast ?? [];
-    this.bodies = this.defs.map((c) => this.make?.(c.who) ?? null);
+    const ready = this.ready?.id === id && this.ready.src === cast ? this.ready.bodies : null;
+    if (ready) this.ready = null;
+    else this.dropReady();
+    this.bodies = ready ?? this.defs.map((c) => this.make?.(c.who) ?? null);
     this.placed = this.defs.map(() => null);
     this.held.clear();
   }

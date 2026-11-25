@@ -51,11 +51,11 @@ class Host implements MissionHost {
 
 const dialogue: DialogueHost = { play: async () => true, tick: () => undefined, stop: () => undefined, skip: () => undefined, active: false, currentId: null };
 
-function rig(): { mr: MissionRuntime; made: Array<{ who: string; disposed: boolean }> } {
+function rig(ahead = false): { mr: MissionRuntime; made: Array<{ who: string; disposed: boolean; ahead?: boolean }> } {
   const def: MissionDef = { ...FLASHBACK_MISSION, id: 'CASTLIFE', cast: [{ who: 'ginko', region: FLASHBACK_MISSION.start.region, at: [1, 0, 1] }] };
-  const made: Array<{ who: string; disposed: boolean }> = [];
-  const castBody = (who: string): CastBody => {
-    const rec = { who, disposed: false };
+  const made: Array<{ who: string; disposed: boolean; ahead?: boolean }> = [];
+  const castBody = (who: string, early = false): CastBody => {
+    const rec = { who, disposed: false, ...(early ? { ahead: true } : {}) };
     made.push(rec);
     return {
       object: new THREE.Object3D(),
@@ -67,7 +67,7 @@ function rig(): { mr: MissionRuntime; made: Array<{ who: string; disposed: boole
       },
     };
   };
-  const mr = new MissionRuntime({ host: new Host(), dialogue, save: new SaveStore(null), defs: (id) => (id === def.id ? def : undefined), castBody });
+  const mr = new MissionRuntime({ host: new Host(), dialogue, save: new SaveStore(null), defs: (id) => (id === def.id ? def : undefined), castBody, ...(ahead ? { castBodyAhead: async (who: string) => castBody(who, true) } : {}) });
   return { mr, made };
 }
 
@@ -90,5 +90,18 @@ describe('mission cast lifetime (P7-339)', () => {
     expect(made.length).toBe(2);
     expect(made[0]?.disposed).toBe(true);
     expect(made[1]?.disposed).toBe(false);
+  });
+
+  it('P7-406: bodies made ahead are taken by the start, kept through the abandon before it', async () => {
+    const { mr, made } = rig(true);
+    expect(await mr.castAhead('CASTLIFE')).toBe(1);
+    mr.abandon(); // start abandons the old run first: the bodies made ahead stay
+    await mr.start('CASTLIFE');
+    expect(made.length).toBe(1);
+    expect(made[0]).toEqual({ who: 'ginko', disposed: false, ahead: true });
+    // A later start builds again (the ahead copy was used once).
+    await mr.start('CASTLIFE');
+    expect(made.length).toBe(2);
+    expect(made[0]?.disposed).toBe(true);
   });
 });

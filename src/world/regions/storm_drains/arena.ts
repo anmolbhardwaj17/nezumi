@@ -926,13 +926,17 @@ export async function buildArena(ctx: BuildContext, root: THREE.Group, propKit: 
   g('decal_cigarette_butts', 4.9, 6.2, W.top + 0.002, 1.2, 0.5);
   g('decal_water_ring', 2.0, 6.3, W.top + 0.002, 0.2, 0.5);
   decals.addAll(dl);
+  await ctx.slice?.();
   const decalsBuilt = decals.build();
   drawn.push(decalsBuilt.group);
   root.add(decalsBuilt.group);
   disposers.push(() => decalsBuilt.dispose());
   const batch = new PropBatch(propKit, { origin: [cx - R - 1, cz - R - 1], cell: 20 });
   batch.placeAll([...props, ...smalls]);
-  const built = batch.build();
+  // P7-361: the props' parts and merge spread over frames in a background build.
+  await batch.prebuild(ctx.slice);
+  const built = await batch.buildSliced(ctx.slice);
+  await ctx.slice?.();
   drawn.push(built.group);
   root.add(built.group);
   disposers.push(() => built.dispose());

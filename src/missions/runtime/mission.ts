@@ -265,6 +265,8 @@ export interface MissionDeps {
   cheeseGlint?: (visual: Object3D, amount: number, t: number) => void;
   /** P4-074: builds a body for a `MissionDef.cast` rat (the den hub's `ClanMember`). Optional so tests need no three. */
   castBody?: (who: string) => CastBody | null;
+  /** P7-406: the same body made ahead under a cover (its shape in a worker, a frame per outfit piece). */
+  castBodyAhead?: (who: string) => Promise<CastBody | null>;
 }
 
 /** `retrying`: a fail is being turned into a checkpoint restart (P2-113 caught flow); nothing of the run steps meanwhile. */
@@ -517,6 +519,17 @@ export class MissionRuntime {
   arrivalFor(region: string): RegionArrival | null {
     if (this.status !== 'running') return null;
     return this.run?.script?.arrivalFor?.(region) ?? null;
+  }
+
+  /**
+   * P7-406: the cast bodies of mission `id` made ahead (call it under the cover before `start`): `start` then takes them
+   * instead of meshing each rat on the main thread in its first task. Resolves with the bodies made.
+   */
+  castAhead(id: string): Promise<number> {
+    const def = this.deps.defs(id);
+    const make = this.deps.castBodyAhead;
+    if (!def || !make || (def.cast ?? []).length === 0) return Promise.resolve(0);
+    return this.cast.prepareAhead(def.id, def.cast, make);
   }
 
   /** Starts a mission (replacing a running one). `checkpoint` is 1-based: begin as if that checkpoint was reached. */

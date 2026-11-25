@@ -1,0 +1,129 @@
+{
+ "profile": "phone_low",
+ "throttle": 4,
+ "name": "p361_before1",
+ "at": "2026-11-25T09:58:27.514Z",
+ "load": {
+  "start": 5.93,
+  "end": 4.35,
+  "max": 11.11,
+  "mean": 7.3,
+  "cores": 12
+ },
+ "summary": {
+  "playSec": 516,
+  "over50": 12,
+  "over50PerMin": 1.4,
+  "over33PerMin": 17.9,
+  "worst": 350,
+  "uncoveredWorst": 350,
+  "post50": 1,
+  "post33": 15,
+  "postWorst": 50.1
+ },
+ "causes": {
+  "cpu:advance": 2,
+  "gc": 3,
+  "outside": 6,
+  "cpu:pose": 1
+ },
+ "trips": [
+  {
+   "label": "ramen_kitchen",
+   "warm": 2.9,
+   "coveredWorst": 66.6,
+   "uncovered2s": [
+    83.4
+   ],
+   "buildGapWorst": 63
+  },
+  {
+   "label": "shotengai",
+   "warm": 96.2,
+   "coveredWorst": 166.7,
+   "uncovered2s": [],
+   "buildGapWorst": 145
+  },
+  {
+   "label": "back_alley",
+   "warm": 135.8,
+   "coveredWorst": 333.3,
+   "uncovered2s": [],
+   "buildGapWorst": 57
+  },
+  {
+   "label": "rooftops",
+   "warm": 202.6,
+   "coveredWorst": 700,
+   "uncovered2s": [
+    66.7
+   ],
+   "buildGapWorst": 638
+  },
+  {
+   "label": "back_alley",
+   "warm": 128.8,
+   "coveredWorst": 450.1,
+   "uncovered2s": [
+    50.1
+   ],
+   "buildGapWorst": 46
+  },
+  {
+   "label": "storm_drains",
+   "warm": 244,
+   "coveredWorst": 333.3,
+   "uncovered2s": [
+    50.1,
+    50.1
+   ],
+   "buildGapWorst": 215
+  },
+  {
+   "label": "den",
+   "warm": 95.4,
+   "coveredWorst": 166.6,
+   "uncovered2s": [
+    66.7
+   ],
+   "buildGapWorst": 90
+  },
+  {
+   "label": "ramen_kitchen",
+   "warm": 2.6,
+   "coveredWorst": 83.3,
+   "uncovered2s": [
+    66.6
+   ],
+   "buildGapWorst": 68
+  },
+  {
+   "label": "shotengai",
+   "warm": 103.1,
+   "coveredWorst": 166.7,
+   "uncovered2s": [],
+   "buildGapWorst": 138
+  },
+  {
+   "label": "back_alley",
+   "warm": 122.2,
+   "coveredWorst": 266.7,
+   "uncovered2s": [],
+   "buildGapWorst": 50
+  },
+  {
+   "label": "rooftops",
+   "warm": 187,
+   "coveredWorst": 566.7,
+   "uncovered2s": [],
+   "buildGapWorst": 520
+  },
+  {
+   "label": "back_alley",
+   "warm": 106.1,
+   "coveredWorst": 400,
+   "uncovered2s": [],
+   "buildGapWorst": 56
+  }
+ ]
+}

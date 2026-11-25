@@ -537,7 +537,10 @@ export async function buildReach(ctx: BuildContext, root: THREE.Group, propKit: 
   put('chopsticks', -1.4, F, -14.95, 1.4);
   const batch = new PropBatch(propKit, { origin: [-4, -16], cell: 20 });
   batch.placeAll([...props, ...smalls]);
-  const built = batch.build();
+  // P7-361: the props' parts and merge spread over frames in a background build.
+  await batch.prebuild(ctx.slice);
+  const built = await batch.buildSliced(ctx.slice);
+  await ctx.slice?.();
   drawn.push(built.group);
   root.add(built.group);
   disposers.push(() => built.dispose());

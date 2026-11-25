@@ -575,7 +575,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   }
   const batch = new PropBatch(propKit, { origin: [-5, -5], cell: 20 });
   batch.placeAll([...junk, ...floats, ...smalls]);
-  const props = batch.build();
+  // P7-361: the props' parts and merge spread over frames in a background build.
+  await batch.prebuild(ctx.slice);
+  const props = await batch.buildSliced(ctx.slice);
+  await ctx.slice?.();
   root.add(props.group);
   disposers.push(() => props.dispose());
   // Floating pieces have no collider (nothing walks on the water); the junk's own are inside the wall's box anyway.

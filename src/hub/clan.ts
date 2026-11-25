@@ -6,6 +6,8 @@ import { DEN_HUB, NESTS } from '../world/regions/den/layout';
 import { HARU_NEST_SCALE, NEST } from '../world/regions/den/nest';
 import type { ShotClutter } from './denHubLogic';
 import { castLook } from '../narrative/cutsceneCast';
+import { ratShapeAhead } from '../actors/rat/ratShapeAhead';
+import { resolveRatParams } from '../actors/rat/params';
 
 /** Who stands where in the den hub (P2-026). */
 export type ClanId = 'ginko' | 'miso' | 'tetsu';
@@ -68,6 +70,32 @@ export function castMember(who: string): ClanMember | null {
   if (!look) return null;
   // The spec id names the body (`clan_<who>`, the dialogue speaker it draws); only the hub's own three are ClanIds.
   return new ClanMember({ id: who as ClanId, name: who, look, cosmetics: outfit(look), pos: [0, 0, 0], yaw: 0, talkRadius: 0.5 });
+}
+
+/** P7-406: the longest `castMemberAhead` waits for its body's worker (a slow worker never holds the cover). */
+const CAST_SHAPE_WAIT_MS = 1500;
+
+/**
+ * P7-406: `castMember(who)` made ahead under a cover: its body meshed in the rat shape worker, then each outfit piece in a
+ * frame of its own (`next`), then the member. The same member `castMember` makes (one shape function, the same pieces); on
+ * the main thread it was one 0.3 s task at a mission's start (M01's results Next to M02, just before the den's dip load).
+ */
+export async function castMemberAhead(who: string, next: () => Promise<void>): Promise<ClanMember | null> {
+  const base = CLAN.find((c) => c.id === who);
+  const look = base?.look ?? castLook(who);
+  const own = base ? null : castLook(who);
+  if (!look || (!base && !own)) return null;
+  const shape = ratShapeAhead(resolveRatParams(typeof look === 'string' ? look : { ...look })).catch(() => false);
+  await Promise.race([shape, new Promise((r) => setTimeout(r, CAST_SHAPE_WAIT_MS))]);
+  const pieces: Array<[SocketName, () => Cosmetic]> = [];
+  for (const [slot, make] of base ? base.cosmetics : own ? outfit(own) : []) {
+    await next();
+    const piece = make();
+    pieces.push([slot, () => piece]);
+  }
+  await next();
+  if (base) return new ClanMember({ ...base, pos: [...base.pos], cosmetics: pieces });
+  return new ClanMember({ id: who as ClanId, name: who, look: own ?? look, cosmetics: pieces, pos: [0, 0, 0], yaw: 0, talkRadius: 0.5 });
 }
 
 /**

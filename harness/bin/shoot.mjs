@@ -30,6 +30,7 @@ const HELP = `shoot.mjs: screenshots of the built game (serves dist/, falls back
   --frames 4 --every 500  take a sequence of shots (animation checks)
   --out name              file name (default shot_<time>) -> harness/reports/shots/<name>.png
   --overlay <dir>         serve <dir>/assets first and merge its manifest (a scratch rigged model: node harness/bin/modelfixture.mjs prints the dir)
+  --dist <dir>            serve another build instead of dist/ (A/B against a copy of an older dist)
   --size 1280x720 | --headed
   --dpr 2                 device pixel ratio of the page (default 1; 2 is a Retina Mac)
 
@@ -46,7 +47,8 @@ async function main() {
   if (!args.play && !fs.existsSync(R('dist', 'index.html'))) { console.log('dist/index.html missing: run with --build'); process.exit(1); }
   const [w, h] = String(args.size || '1280x720').split('x').map(Number);
   if (args.overlay && args.overlay !== true) setOverlay(path.resolve(String(args.overlay)));
-  const server = args.play ? null : await startServer();
+  // P7-361: --dist <dir> shoots another build (an A/B with a copy of an older dist).
+  const server = args.play ? null : await startServer(args.dist && args.dist !== true ? { dist: String(args.dist) } : {});
   const { browser, gl } = await launch({ headed: !!args.headed });
   const base = args.play ? 'http://localhost:4477/play/' : server.url;
   let url = base + (args.url && args.url !== true ? String(args.url).replace(/^\//, '') : 'index.html?debug=1');

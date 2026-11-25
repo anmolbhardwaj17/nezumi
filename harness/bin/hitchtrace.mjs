@@ -17,10 +17,10 @@ import path from 'node:path';
 import { ROOT, cliArgs } from './lib.mjs';
 import { launch, openPage, waitReady, runStep, startServer, npmRun } from './browser.mjs';
 
-const USAGE = 'node harness/bin/hitchtrace.mjs --profile phone_low|phone_medium|desktop_medium [--seconds 600] [--dwell 40] [--throttle 4] [--name before] [--no-build] [--mission M01] [--alloc] [--cpu] [--churn] [--stops n]';
+const USAGE = 'node harness/bin/hitchtrace.mjs --profile phone_low|phone_medium|desktop_medium [--seconds 600] [--dwell 40] [--throttle 4] [--name before] [--no-build] [--mission M01] [--alloc] [--cpu] [--churn] [--stops n] [--dist <dir>]';
 // --alloc: a sampling heap profile over the trace (garbage included): the top allocation sites by bytes. --cpu: a CPU
 // profile, the top functions by self time. Both name functions only on an unminified build (npx vite build --minify false).
-const args = cliArgs(process.argv.slice(2), ['profile', 'seconds', 'dwell', 'throttle', 'name', 'no-build', 'mission', 'alloc', 'cpu', 'stops', 'churn', 'help'], USAGE);
+const args = cliArgs(process.argv.slice(2), ['profile', 'seconds', 'dwell', 'throttle', 'name', 'no-build', 'mission', 'alloc', 'cpu', 'stops', 'churn', 'dist', 'save-baseline', 'help'], USAGE);
 if (args.help) { console.log(USAGE); process.exit(0); }
 const PROFILES = {
   phone_low: { width: 844, height: 390, dpr: 2, touch: true, quality: 'low' },
@@ -38,11 +38,12 @@ const outDir = path.join(ROOT, 'harness', 'reports', 'hitch');
 fs.mkdirSync(outDir, { recursive: true });
 
 const loadNow = () => Math.round(os.loadavg()[0] * 100) / 100;
-if (!args['no-build']) {
+if (!args['no-build'] && !args.dist) {
   const b = npmRun('build', { timeoutMs: 900000 });
   if (!b.ok) { console.error(b.tail); process.exit(1); }
 }
-const server = await startServer();
+// P7-361: --dist <dir> traces another build (back to back A/B with a copy of the older dist; implies --no-build).
+const server = await startServer(args.dist ? { dist: String(args.dist) } : {});
 const { browser, gl } = await launch({ extraArgs: ['--enable-precise-memory-info'] });
 const loadSamples = [];
 const loadTimer = setInterval(() => loadSamples.push(loadNow()), 10000);
@@ -285,3 +286,33 @@ if (result.trips && result.trips.length) {
   }
 }
 console.log(`wrote ${path.relative(ROOT, file)}`);
+
+// P7-361: a fixed baseline of the post arrival fields (kept in harness/verify, never pruned), so later traces compare to the
+// same numbers. `--save-baseline` writes it from this trace; every trace prints its numbers beside the baseline's.
+const arrivalFields = () => ({
+  profile: profName, throttle, name, at: report.at, load,
+  summary: { playSec: s.playSec, over50: s.over50, over50PerMin: s.over50PerMin, over33PerMin: s.over33PerMin, worst: s.worst, uncoveredWorst: s.uncoveredWorst, post50: s.post50, post33: s.post33, postWorst: s.postWorst },
+  causes,
+  trips: (result.trips || []).map((t) => {
+    const rows = slowAll.filter((r) => r.at * 1000 >= t.a && r.at * 1000 <= t.arrived + 2000);
+    const gaps = t.builds.flatMap((b) => b.gaps.map((g) => g.ms));
+    return { label: t.label, warm: t.prof?.warm ?? null, coveredWorst: r1(Math.max(0, ...rows.filter((r) => r.cov).map((r) => r.ms))), uncovered2s: rows.filter((r) => !r.cov && r.at * 1000 > t.arrived - 1000).map((r) => r.ms), buildGapWorst: Math.max(0, ...gaps) };
+  }),
+});
+const baseFile = path.join(ROOT, 'harness', 'verify', 'hitch_baseline', `${profName}${throttle > 1 ? `_t${throttle}` : ''}.json`);
+const mine = arrivalFields();
+if (args['save-baseline']) {
+  fs.mkdirSync(path.dirname(baseFile), { recursive: true });
+  fs.writeFileSync(baseFile, `${JSON.stringify(mine, null, 1)}\n`);
+  console.log(`baseline saved: ${path.relative(ROOT, baseFile)}`);
+} else if (fs.existsSync(baseFile)) {
+  const base = JSON.parse(fs.readFileSync(baseFile, 'utf8'));
+  console.log(`against the baseline ${base.name} (${base.at.slice(0, 10)}, load mean ${base.load?.mean}):`);
+  for (const k of Object.keys(mine.summary)) console.log(`  ${k.padEnd(15)} ${String(base.summary[k]).padStart(7)} -> ${mine.summary[k]}`);
+  const byLabel = new Map();
+  for (const t of base.trips) byLabel.set(t.label, [...(byLabel.get(t.label) || []), t]);
+  for (const t of mine.trips) {
+    const b = (byLabel.get(t.label) || []).shift();
+    console.log(`  trip ${t.label.padEnd(13)} warm ${b?.warm ?? '-'} -> ${t.warm ?? '-'}; covered worst ${b?.coveredWorst ?? '-'} -> ${t.coveredWorst}; build gap ${b?.buildGapWorst ?? '-'} -> ${t.buildGapWorst}; uncovered 2 s [${b?.uncovered2s?.join(',') ?? '-'}] -> [${t.uncovered2s.join(',')}]`);
+  }
+}

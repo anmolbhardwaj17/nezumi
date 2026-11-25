@@ -251,6 +251,8 @@ const PLAYER_SHAPE_WAIT_MS = 800;
  * Past this a task is long; the whole swap was one 1 to 2.4 s task. `?coverslice=<ms>` tunes it (debug).
  */
 const COVER_SLICE_MS = 50;
+/** P7-406: the progress of a cold first load that has no screen to feed (`load` slices it as a loading screen's). */
+const noProgress: LoadProgress = () => undefined;
 /**
  * P7-108: a retry's build ahead keeps a background trip's pace (a stage a frame) for this share of the caught flow's fade
  * (its first half: the picture is still half seen), then works in `COVER_SLICE_MS` slices as the black comes in. No fade
@@ -1426,6 +1428,14 @@ export class RegionRuntime {
     this.lastCoverAhead = { id, ms: Math.round(performance.now() - t0), ready: ready() };
     return ready();
   }
+  /** P7-406: both copies of the region on screen fit the preset's GPU budget (`cutAheadPick` gives `full`), as `retryAhead`. */
+  private reloadAheadFits(): boolean {
+    const level = this.render.quality.level;
+    const mem = textureMemory();
+    const now = mem.textureMB >= 0 ? mem.textureMB + mem.renderbufferMB : cutAheadBaseMB(this.world?.scene ?? null, this.render.renderer, level);
+    return cutAheadPick(level, now, CUT_AHEAD.regionMB[level], { lowMemory: lowMemoryDevice() }) === 'full';
+  }
+
   /** Debug (P7-114): the last load made ready under the loading screen (`region('loadProfile')` says `coverAhead`). */
   lastCoverAhead: { id: string; ms: number; ready: boolean } | null = null;
 
@@ -1548,12 +1558,22 @@ export class RegionRuntime {
     const tb = performance.now();
     // P7-114: a load under the loading screen builds, compiles and uploads the next region in slices before the swap (as a
     // plain trip does, `coverAhead`), so the screen keeps repainting; a reload of the region on screen builds in slices.
-    const budget = opts.onProgress && !this.trip && !this.travelling ? this.coverSliceMs() : 0;
+    // P7-406: the page's first load (nothing on screen yet: the title, a debug page) takes the same way with no screen to
+    // feed. In one task its warm up compiled every program in a row (about 1 s for the den); sliced, the driver links them
+    // in parallel and the build hooks and the nav worker overlap it.
+    const cold = !opts.onProgress && !this.world && !this.regionId && !this.trip && !this.travelling;
+    const progress: LoadProgress | undefined = opts.onProgress ?? (cold ? noProgress : undefined);
+    const budget = progress && !this.trip && !this.travelling ? this.coverSliceMs() : 0;
     // The region on screen in another look too (M10 to M11 in the arcade, a mission's den to the hub): its programs are new.
     const again = id === this.regionId;
     // P7-108: a checkpoint retry's region was built ahead under the caught flow's fade (`retryAhead`): swapped in as is.
     const retryAhead = await this.takeRetryAhead(id, variant);
-    const coverAhead = retryAhead === 'full' ? true : budget > 0 && (!again || !this.manager.isCurrent(id, variant)) ? await this.coverAhead(id, variant, opts.onProgress, budget, again) : null;
+    // P7-406: a reload of the region on screen in the same look (M01's end dip to M02 in the den) builds its new copy beside
+    // the shown one too when both copies fit the preset's GPU budget (the retry build ahead's rule): its warm up uploaded
+    // every buffer in the swap task (one 0.3 s task under the dip). Without the room it builds and swaps as before.
+    const sameLook = again && this.manager.isCurrent(id, variant);
+    const aheadOk = !sameLook || (retryAhead === null && this.reloadAheadFits());
+    const coverAhead = retryAhead === 'full' ? true : budget > 0 && aheadOk ? await this.coverAhead(id, variant, progress, budget, again) : null;
     // A region made ready under the cover swaps like a plain trip's (its warm up draw kept short), its grade cut, not faded.
     if (coverAhead) opts = { ...opts, rewarm: true, cut: true };
     const built = await this.manager.prepare(id, variant, opts.onProgress, coverAhead ? 0 : budget);
@@ -1718,7 +1738,7 @@ export class RegionRuntime {
     if (id === 'shotengai' && this.render.variant.time === 'day') this.startMorning();
     this.game.bus.emit('region:loaded', { id });
     lap('loadedEvent');
-    this.loadProfile = { region: id, ...(retryAhead ? { retryAhead, retryAheadMs: this.lastRetryAhead?.ms ?? -1 } : coverAhead ? { coverAhead: 1 } : {}), buildMs, hooksMs, texWaitMs, shapeWaitMs, standIns: this.standIns?.labels.join(',') ?? '', ratShapes: ratShapeStats.built - shapes0.built, ratShapeMs: round1(ratShapeStats.ms - shapes0.ms), ...prof };
+    this.loadProfile = { region: id, ...(budget > 0 ? { budget } : {}), ...(again ? { again: 1 } : {}), ...(cold ? { cold: 1 } : {}), ...(retryAhead ? { retryAhead, retryAheadMs: this.lastRetryAhead?.ms ?? -1 } : coverAhead ? { coverAhead: 1 } : {}), buildMs, hooksMs, texWaitMs, shapeWaitMs, standIns: this.standIns?.labels.join(',') ?? '', ratShapes: ratShapeStats.built - shapes0.built, ratShapeMs: round1(ratShapeStats.ms - shapes0.ms), ...prof };
   }
 
   /** P2B-103: the bus scope each built region was handed in `onPhysics`. */

@@ -52,9 +52,10 @@ function mergedManifest(overlayDir) {
 
 // startServer({overlay}) gives THAT server its own overlay (verify runs a scenario with an overlay on a server of its own,
 // so scenarios with and without one can run side by side); without it the server follows setOverlay().
-export function startServer({ port = 0, overlay = null } = {}) {
+export function startServer({ port = 0, overlay = null, dist = null } = {}) {
   const own = overlay ? path.resolve(overlay) : null;
-  const roots = [R('public'), R('dist')];
+  // P7-361: `dist` serves another build (an A/B against a copy of an older dist).
+  const roots = [R('public'), dist ? path.resolve(dist) : R('dist')];
   const server = http.createServer((req, res) => {
     let p = decodeURIComponent((req.url || '/').split('?')[0]);
     if (p === '/favicon.ico') { res.writeHead(204); res.end(); return; }

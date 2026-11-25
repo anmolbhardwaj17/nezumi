@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-25T09:45:57.784Z",
+  "updated": "2026-11-25T09:46:14.988Z",
   "phases": [
     {
       "id": "P0",
@@ -23789,12 +23789,13 @@
       "agent": "builder",
       "priority": 4,
       "kind": "perf",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Also from the P7-346/356 verifier (2026-11-19): (1) P7-346's 'over 50 ms count clearly down on phone Low and desktop Medium' was not shown (phone 0 to 5 before vs 9 now, desktop 1 vs 6; p99 16.8 both, vsync floor); prove it here. (2) Den to kitchen connector walk on phone Low 4x is not covered: 50 to 133 ms frames for about 5 s (40.3 to 44.9 s in phone_low_t4_final_quiet), 85 ms in pose at 43.1 s. (3) Desktop 4 frame cluster 50 to 67 ms at 294.7 to 295.1 s, cause outside; repeat once quiet. (4) Store post-arrival fields in a fixed baseline so comparisons can be repeated."
       ],
-      "created": "2026-11-19T11:45:50.831Z"
+      "created": "2026-11-19T11:45:50.831Z",
+      "started": "2026-11-25T09:46:14.882Z"
     },
     {
       "id": "P7-362",
@@ -24683,12 +24684,13 @@
       "agent": "builder",
       "priority": 4,
       "kind": "perf",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P7-114 verifier: the M01 end dip to den (no loading screen, same-look den reload) still has one 316 ms task (list 316,120,86,55,52): den build() is not sliced inside. First load a new player sees; cover it here."
       ],
-      "created": "2026-11-24T04:51:23.391Z"
+      "created": "2026-11-24T04:51:23.391Z",
+      "started": "2026-11-25T09:46:14.933Z"
     },
     {
       "id": "P7-407",
@@ -25279,6 +25281,24 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-25T05:03:33.735Z"
+    },
+    {
+      "id": "P7-441",
+      "phase": "P7",
+      "title": "Re-measure goal 4 perf fixes on an idle machine (Godot closed): P7-361 phone warm frames, P7-406 cold den load, P7-417/P7-391 triangle budgets, P7-377 low fps footsteps",
+      "desc": "Goal 4 ran beside Godot (load 4 to 20), so its perf numbers were NOISY and accepted on back-to-back before and after runs. Repeat the acceptance measurements once on an idle machine (load under 2) and file a fix task for anything that misses.",
+      "accept": [
+        "each listed acceptance measured with load under 2 and quoted",
+        "misses filed as tasks"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "perf",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-25T09:46:14.987Z"
     }
   ]
 }
