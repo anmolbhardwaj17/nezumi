@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-25T23:19:11.646Z",
+  "updated": "2026-11-26T00:16:00.941Z",
   "phases": [
     {
       "id": "P0",
@@ -25370,9 +25370,11 @@
       "agent": "builder",
       "priority": 4,
       "kind": "perf",
-      "status": "doing",
+      "status": "blocked",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "blocked: PARTIAL after 2 fix rounds, verifier KEEP snapshot e5bbac1e: allocation 19.5 to 15.3 MB/s (21% less), shotengai build stretch 147/125 to 88/78 ms, desktop pipe walk 0 frames over 50 (was 7). Not met: major GC pauses 63 to 113 ms unchanged (they follow the 65 to 90 MB live heap and the freed old region, not the garbage rate); phone 4x pipe walk 5 to 6 frames of 66.7 ms. No movement, collision or input regression (rat_gait, move_feel, tight_spaces, mouse_look_real, camera_walls, M01, M02, M44 ok). Load 6 to 75, NOISY. Follow-up P7-448."
+      ],
       "created": "2026-11-25T12:10:03.832Z",
       "started": "2026-11-25T22:00:35.394Z"
     },
@@ -25460,6 +25462,25 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-25T18:59:22.341Z"
+    },
+    {
+      "id": "P7-448",
+      "phase": "P7",
+      "title": "Phone major GC pauses (63 to 113 ms) and phone pipe walk (66.7 ms frames): shrink the live heap (65 to 90 MB) and free the old region in slices after a trip, not the garbage rate; remaining garbage is three's uniform3f boxing (4.7 MB/s) and player.snapshot()",
+      "desc": "Follow-up of P7-442 (partial, kept). Different technique: live heap size and old-region teardown spread over frames. A/B on phone_low 4x, ideally on an idle machine (P7-441).",
+      "accept": [
+        "no major GC over 50 ms in a 600 s phone_low 4x trace",
+        "phone pipe walk frames under 50 ms",
+        "quick green"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "perf",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-26T00:16:00.940Z"
     }
   ]
 }
