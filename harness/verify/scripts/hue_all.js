@@ -142,7 +142,8 @@ try {
       if (typeof p.arm === 'number') args.arm = p.arm;
       if (!D.region('cameraPlace', args)) return fail(`${v.id}_${p.id}: cameraPlace failed`);
       await S.waitSim(settle);
-      if (typeof p.camera === 'string') {
+      // P7-445: same as look_proof.js: `camera` is an anchor name or a free pose `{pos, target}`.
+      if (typeof p.camera === 'string' || (p.camera && Array.isArray(p.camera.pos) && Array.isArray(p.camera.target))) {
         D.setCamera(p.camera);
         await S.waitSim(0.3);
       }
