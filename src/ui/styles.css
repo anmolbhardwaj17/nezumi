@@ -558,7 +558,8 @@ html[data-ui-text='150'] { --ui-text-k: 1.5; --hud-scale: var(--hud-k); }
   :is(.variant-title, .variant-pause, .den-brief) .menu-list > :is(.menu-heading, .menu-note-row) { grid-column: 1 / -1; }
   :is(.variant-title, .variant-pause, .den-brief) .menu-row { min-height: 34px; font-size: 14px; letter-spacing: 0.08em; padding: 2px 10px; gap: 8px; }
   :is(.variant-title, .variant-pause, .den-brief) .menu-row .label { white-space: nowrap; }
-  :is(.variant-title, .variant-pause, .den-brief) .menu-row .tag { font-size: 10px; letter-spacing: 0.06em; }
+  /* P7-430: tags at 12 px like the other compact menus (were 10 px); Text size zooms them with the panel. */
+  :is(.variant-title, .variant-pause, .den-brief) .menu-row .tag { font-size: 12px; letter-spacing: 0.06em; }
   :is(.variant-title, .variant-pause, .den-brief) .menu-row .switch { font-size: 12px; padding: 0 8px; min-width: 36px; }
   /* Two to a line: the focus nudge would push a row into its neighbour. */
   :is(.variant-title, .variant-pause, .den-brief) .menu-list:not(:has(.kind-slider, .kind-choice, .kind-rebind)) .menu-row.focus { transform: none; }
@@ -1712,6 +1713,26 @@ body.touch-mode .subtitle-box { left: auto; transform: none; right: calc(env(saf
 }
 :root:is([data-ui-text='125'], [data-ui-text='150']) .menu-shell .menu-column > .menu-panel { max-height: none; }
 html[data-ui-text='125'] .menu-keys, html[data-ui-text='150'] .menu-keys { flex-wrap: wrap; }
+/* P7-430: a phone on its side at a bigger text size: the title column widens with the zoom (up to the window less 16 px a side),
+   so the zoomed panel keeps the 100 percent layout and its two columns of rows (with their tags) are not cut at the right. */
+@media (max-height: 480px) and (min-aspect-ratio: 4/3) {
+  :root:is([data-ui-text='125'], [data-ui-text='150']) .menu-shell.variant-title .menu-column { width: min(calc(540px * var(--ui-text-k)), calc(100vw - 32px)); }
+  /* The wide panel reaches the bottom right corner: the version string moves to the top right, over the art. */
+  :root:is([data-ui-text='125'], [data-ui-text='150']) .title-version { bottom: auto; top: max(10px, env(safe-area-inset-top, 0px)); }
+}
+/* An upright narrow window: the title panel fills the foot of the screen, so the version string sits top right over the art.
+   At a bigger text size a row's tag or switch drops under its label when both do not fit on one line (never over it). */
+@media (max-width: 640px) {
+  .title-version { bottom: auto; top: max(10px, env(safe-area-inset-top, 0px)); }
+  :root:is([data-ui-text='125'], [data-ui-text='150']) .menu-row:has(> .tag, > .switch) { flex-wrap: wrap; row-gap: 2px; }
+  :root:is([data-ui-text='125'], [data-ui-text='150']) .menu-row > .switch { margin-left: auto; }
+  /* The label's line break size is capped to the row less the pip, so a long label stays beside its pip (not alone below it). */
+  :root:is([data-ui-text='125'], [data-ui-text='150']) .menu-row:has(> .tag, > .switch) > .label { max-width: calc(100% - 24px); }
+}
+/* The same on a 4:3 or 3:2 tablet (the 46vw column): Chapter Select stays one line beside its tag, the art keeps its rat. */
+@media (max-aspect-ratio: 3/2) and (min-width: 641px) and (min-height: 481px) {
+  :root:is([data-ui-text='125'], [data-ui-text='150']) .menu-shell.variant-title .menu-column { width: min(calc(470px * var(--ui-text-k)), 46vw); }
+}
 /* Reduce motion (the setting, as `prefers-reduced-motion` does for the system): no flashes and no shakes in the UI, no drift on
    the art; transitions and keyframes run to their end at once. */
 html[data-reduce-motion='on'] *, html[data-reduce-motion='on'] *::before, html[data-reduce-motion='on'] *::after {

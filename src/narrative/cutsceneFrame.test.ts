@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CamPose, Vec3 } from './cutscene';
-import { CUT_FRAME, liftOverSubtitle, subtitleLimitFor } from './cutsceneFrame';
+import { CUT_FRAME, liftOverSubtitle, subtitleBoxScale, subtitleLimitFor } from './cutsceneFrame';
 
 /** NDC y of a world point for a pose (the same pinhole model as a three.js PerspectiveCamera). */
 function ndcY(pose: CamPose, p: Vec3): number {
@@ -85,5 +85,28 @@ describe('subtitleLimitFor (P7-411)', () => {
     const base = liftOverSubtitle(pose, pts, 16 / 9);
     expect(big.tilt).toBeGreaterThan(base.tilt);
     expect(Math.min(...pts.map((p) => ndcY(big.pose, p)))).toBeGreaterThanOrEqual(subtitleLimitFor(1.5) - 1e-6);
+  });
+});
+
+describe('subtitleBoxScale (P7-430)', () => {
+  it('multiplies Text size by the Subtitle size ratio, never under the text size', () => {
+    expect(subtitleBoxScale(100, 'medium')).toBe(1);
+    expect(subtitleBoxScale(150, 'medium')).toBe(1.5);
+    expect(subtitleBoxScale(100, 'small')).toBe(1);
+    expect(subtitleBoxScale(150, 'small')).toBe(1.5);
+    expect(subtitleBoxScale(100, 'large')).toBeCloseTo(27 / 21, 6);
+    expect(subtitleBoxScale(150, 'large')).toBeCloseTo(1.5 * (27 / 21), 6);
+    expect(subtitleBoxScale(Number.NaN, 'odd')).toBe(1);
+  });
+  it('keeps the rat higher for Large, and higher again with 150 percent', () => {
+    const lim = (pct: number, size: string) => subtitleLimitFor(subtitleBoxScale(pct, size));
+    expect(lim(150, 'medium')).toBeCloseTo(-0.465, 4);
+    expect(lim(100, 'large')).toBeGreaterThan(lim(100, 'medium'));
+    expect(lim(150, 'large')).toBeGreaterThan(lim(150, 'medium'));
+    expect(lim(150, 'large')).toBeGreaterThan(lim(100, 'large'));
+    const pose: CamPose = { pos: [0, 0.55, 0.85], target: [0, 0.4, -1.2], fov: 50 };
+    const pts = ratBox(0, 0);
+    const both = liftOverSubtitle(pose, pts, 16 / 9, { ...CUT_FRAME, limit: lim(150, 'large') });
+    expect(Math.min(...pts.map((p) => ndcY(both.pose, p)))).toBeGreaterThanOrEqual(lim(150, 'large') - 1e-6);
   });
 });

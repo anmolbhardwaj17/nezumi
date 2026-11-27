@@ -501,6 +501,7 @@
     { "path": "src/ui/styles.css", "scenarios": ["hud_coverage_phone", "hud_coverage_tablet", "mouse_look_real_negative", "hud_label_centering", "step_clarity", "ui_prompts", "ui_hud_den", "ui_mobile", "hud_off_rat", "title_keyart", "ui_p7_013", "ui_menus", "loading_mobile_phone_landscape", "loading_mobile_tablet_landscape"] },
     { "path": "src/ui/menu/resultsScreen.ts", "scenarios": ["results_celebrate", "results_celebrate_phone", "results_next", "core_next", "text_scale_cards_phone"] },
     { "path": "src/ui/menu/resultsFit.ts", "scenarios": ["text_scale_cards_phone", "text_scale_cards_desktop"] },
+    { "path": "src/narrative/cutsceneFrame.ts", "scenarios": ["text_scale_cards_desktop", "text_scale_cards_phone"] },
     { "path": "src/ui/menu/resultsSequence.ts", "scenarios": ["results_celebrate"] },
     { "path": "src/ui/menu/haruPreview.ts", "scenarios": ["results_celebrate"] },
     { "path": "src/meta/unlockCards.ts", "scenarios": ["results_celebrate"] },

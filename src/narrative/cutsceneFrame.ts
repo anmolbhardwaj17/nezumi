@@ -25,6 +25,24 @@ export const CUT_FRAME = {
  * -1) and grows about in step with k; the limit keeps the same margin over it: -0.6 at 100, -0.53 at 125, -0.465 at 150.
  */
 export const SUB_LIMIT_PER_K = 0.27;
+
+/**
+ * P7-430: the line's size relative to Medium (`--sub-base` 17, 21, 27 px in styles.css). Large makes the box taller the same
+ * way a bigger Text size does; Small never lowers the limit (the box keeps its portrait height).
+ */
+export const SUB_SIZE_K: Readonly<Record<'small' | 'medium' | 'large', number>> = { small: 17 / 21, medium: 1, large: 27 / 21 };
+
+/**
+ * The subtitle box's growth over 100 percent and Medium: Text size (percent) times the Subtitle size ratio (at least 1). Feeds
+ * `subtitleLimitFor` (cutscene framing) and the follow camera's `subtitleTiltScale`. Both settings at their biggest
+ * (150 percent, Large) give about 1.93.
+ */
+export function subtitleBoxScale(textScalePct: number, subtitleSize: string): number {
+  const t = Number.isFinite(textScalePct) && textScalePct > 0 ? textScalePct / 100 : 1;
+  const s = SUB_SIZE_K[subtitleSize as keyof typeof SUB_SIZE_K] ?? 1;
+  return t * Math.max(1, s);
+}
+
 export function subtitleLimitFor(k: number): number {
   const s = Number.isFinite(k) ? Math.max(1, Math.min(2, k)) : 1;
   return CUT_FRAME.limit + SUB_LIMIT_PER_K * (s - 1);

@@ -11,7 +11,10 @@
 //  - results: M10 (rank up, chain and dish cards): the panel and every card inside the window and apart, every button row
 //    fully inside the panel and the window and 44 px tall or more on a touch or small screen, buttons apart, nothing faded
 //    by a scroll cue, the cards' title type at 1.35x. Read at 100 and 150 percent.
-// Shots p7_411_<w>x<h>_<stage>_<pct>.
+//  - P7-430 menus: the title (No save, Soon) and the den pause menu (No mission): every row tag drawn 12 px or more at 100
+//    percent, 1.35x at 150, inside its row, the panel and the window, off its label, the label not clipped;
+//  - P7-430 cutscene with Subtitle size Large, at 100 percent and at 150 percent (both settings): the rat above the box.
+// Shots p7_411_<w>x<h>_<stage>_<pct>, p7_430_<w>x<h>_<menu>_<pct>, p7_430_<w>x<h>_cutscene_<n>_<pct>_large.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -150,12 +153,90 @@ const chapterStage = async (problems) => {
   note(`chapter: Japanese title ${reads[100].ja.toFixed(1)} -> ${reads[BIG].ja.toFixed(1)} px`);
 };
 
+// ---------- P7-430: the menu row tags (title, pause) ----------
+const menuShell = () => [...document.querySelectorAll('.menu-shell')].find((n) => !n.hidden && getComputedStyle(n).display !== 'none');
+const menuRead = (name, pct) => {
+  const out = [];
+  const sh = menuShell();
+  if (!sh) return { out: [`${name}: no menu shown`], px: 0, tags: 0 };
+  const pr = box(sh.querySelector('.menu-panel'));
+  if (!inWin(pr)) out.push(`${name} panel ${r4(pr)} outside the window`);
+  const ver = document.querySelector('.title-version');
+  if (shown(ver) && hit(box(ver), pr, 0.5)) out.push(`${name} panel ${r4(pr)} runs into the version string ${r4(box(ver))}`);
+  const rows = [...sh.querySelectorAll('.menu-list > .menu-row')];
+  const sizes = [];
+  for (const row of rows) {
+    const rr = box(row);
+    if (!inWin(rr)) out.push(`${name} row ${row.dataset.id} ${r4(rr)} outside the window`);
+    if (!inBox(rr, pr, 1)) out.push(`${name} row ${row.dataset.id} ${r4(rr)} outside the panel ${r4(pr)}`);
+    const label = row.querySelector('.label');
+    if (label && label.scrollWidth > label.clientWidth + 1) out.push(`${name} row ${row.dataset.id}: label clipped (${label.scrollWidth} > ${label.clientWidth})`);
+    const t = row.querySelector('.tag');
+    if (!shown(t) || !t.textContent.trim()) continue;
+    const tr = textBox(t);
+    sizes.push(drawnPx(t));
+    if (!inBox(tr, rr, 1)) out.push(`${name} row ${row.dataset.id}: tag ${r4(tr)} runs out of its row ${r4(rr)}`);
+    if (label && hit(textBox(label), tr, 0.5)) out.push(`${name} row ${row.dataset.id}: tag ${r4(tr)} overlaps the label ${r4(textBox(label))}`);
+    if (t.scrollWidth > t.clientWidth + 1) out.push(`${name} row ${row.dataset.id}: tag text clipped`);
+  }
+  const px = sizes.length ? Math.min(...sizes) : 0;
+  if (sizes.length && px < 11.95) out.push(`${name} ${pct}%: a row tag drawn at ${px.toFixed(1)} px (want 12 or more)`);
+  note(`${name} ${pct}: panel ${r4(pr)}, ${rows.length} rows, ${sizes.length} tags, smallest tag ${px.toFixed(1)} px, rows ${rows.map((r) => `${r.dataset.id} ${r4(box(r)).join(',')}`).join('; ')}`);
+  return { out, px, tags: sizes.length };
+};
+const menuStage = async (problems, name) => {
+  const reads = {};
+  for (const pct of [100, BIG]) {
+    await setScale(pct);
+    hideRotate();
+    await S.frames(4);
+    await idle(`the ${name} menu`);
+    const r = menuRead(name, pct);
+    problems.push(...r.out);
+    reads[pct] = r;
+    await window.__shot(`p7_430_${tag}_${name}_${pct}`);
+  }
+  if (!reads[100].tags) problems.push(`${name}: no row tag shown (the check needs one)`);
+  else grew(problems, name, 'row tag', reads[100].px, reads[BIG].px);
+};
+const titleStage = async (problems) => {
+  await S.until('the title menu', () => ui().screen === 'title' && menuShell(), 30, { paused: true, wallMs: 40000 });
+  await S.frames(20);
+  await menuStage(problems, 'title');
+};
+const pauseStage = async (problems) => {
+  D.input('pause', true);
+  await S.frames(2);
+  D.input('pause', false);
+  await S.until('the pause menu', () => ui().screen === 'pause', 5, { paused: true, wallMs: 8000 });
+  await S.frames(20);
+  await menuStage(problems, 'pause');
+  await setScale(100);
+  D.input('pause', true);
+  await S.frames(2);
+  D.input('pause', false);
+  await S.until('the pause menu closed', () => ui().screen !== 'pause', 5, { paused: true, wallMs: 8000 });
+};
+
 // ---------- a cutscene line and its camera tilt ----------
-const cutsceneStage = async (problems) => {
-  await setScale(BIG);
+const setSubSize = async (v) => {
+  D.ui('setting', { path: 'access.subtitleSize', value: v });
+  await S.frames(3);
+  if (document.documentElement.dataset.subSize !== v) throw new Error(`data-sub-size is ${document.documentElement.dataset.subSize}, wanted ${v}`);
+};
+const denStage = async () => {
   await D.loadRegion('den', { time: 'night', weather: 'rain' });
   await S.until('the den rat', () => D.state().player && D.state().player.grounded, 20, { wallMs: 90000 });
   await S.waitSim(0.5);
+};
+// P7-430: `pct` and `size` (Subtitle size): BIG medium is the P7-411 pass; Large at 100 and at BIG check the second setting.
+const cutsceneStage = async (problems, pct = BIG, size = 'medium') => {
+  await setScale(pct);
+  await setSubSize(size);
+  const sizeK = size === 'large' ? 27 / 21 : size === 'small' ? 17 / 21 : 1;
+  const want = (pct / 100) * sizeK * 0.9;
+  const shotName = (i) => (size === 'medium' ? `p7_411_${tag}_cutscene_${i + 1}_${pct}` : `p7_430_${tag}_cutscene_${i + 1}_${pct}_${size}`);
+  const label = size === 'medium' ? 'cutscene' : `cutscene ${pct}% ${size}`;
   const cut = () => ui().cutscene;
   const sub = () => {
     const b = document.querySelector('.subtitle-box');
@@ -176,23 +257,24 @@ const cutsceneStage = async (problems) => {
     const rs = D.region('ratScreen');
     const info = D.region('cameraInfo');
     const tilt = info.cutscene ? info.cutscene.subtitleTilt : null;
-    note(`cutscene ${id}: subtitle ${r4(br)}, line ${drawnPx(text).toFixed(1)} px, rat ${rs && rs.visible ? [rs.x0, rs.y0, rs.x1, rs.y1].map(Math.round).join(',') : 'off'}, tilt ${tilt}`);
-    if (!inWin(br)) problems.push(`cutscene ${id}: the subtitle box ${r4(br)} leaves the window`);
-    if (text && text.scrollWidth > text.clientWidth + 1) problems.push(`cutscene ${id}: the line runs out of the box`);
-    if (rs && rs.visible && rs.y1 > br.top - 2 && rs.y0 < br.bottom && rs.x1 > br.left && rs.x0 < br.right) problems.push(`cutscene ${id}: the subtitle box covers the rat (rat bottom ${Math.round(rs.y1)}, box top ${Math.round(br.top)}, tilt ${tilt})`);
+    note(`${label} ${id}: subtitle ${r4(br)}, line ${drawnPx(text).toFixed(1)} px, rat ${rs && rs.visible ? [rs.x0, rs.y0, rs.x1, rs.y1].map(Math.round).join(',') : 'off'}, tilt ${tilt}`);
+    if (!inWin(br)) problems.push(`${label} ${id}: the subtitle box ${r4(br)} leaves the window`);
+    if (text && text.scrollWidth > text.clientWidth + 1) problems.push(`${label} ${id}: the line runs out of the box`);
+    if (rs && rs.visible && rs.y1 > br.top - 2 && rs.y0 < br.bottom && rs.x1 > br.left && rs.x0 < br.right) problems.push(`${label} ${id}: the subtitle box covers the rat (rat bottom ${Math.round(rs.y1)}, box top ${Math.round(br.top)}, tilt ${tilt})`);
     for (const t of document.querySelectorAll('.touch-btn, .touch-stick')) {
-      if (shown(t) && Number(getComputedStyle(t).opacity) > 0.05 && hit(box(t), br, 1)) problems.push(`cutscene ${id}: the subtitle box covers a touch control`);
+      if (shown(t) && Number(getComputedStyle(t).opacity) > 0.05 && hit(box(t), br, 1)) problems.push(`${label} ${id}: the subtitle box covers a touch control`);
     }
     const subPx = drawnPx(text);
     // 100 percent line sizes per screen (the P7-338 rules): desktop 21, tablet 16.8 (x0.8, 13 at least), phone 12.6 (x0.6, 12 at least).
     const phone = W() <= 640 || H() <= 500;
     const tablet = !phone && (matchMedia('(pointer: coarse)').matches ? W() < 1600 : W() < 1024);
     const base = phone ? Math.max(12, 21 * 0.6) : tablet ? Math.max(13, 21 * 0.8) : 21;
-    grew(problems, `cutscene ${id}`, 'line', base, subPx);
-    await window.__shot(`p7_411_${tag}_cutscene_${i + 1}_${BIG}`);
+    grew(problems, `${label} ${id}`, 'line', base, subPx, size === 'medium' && pct === BIG ? GROW : want);
+    await window.__shot(shotName(i));
   }
   D.ui('cutscene', { skip: true });
   await S.until('the cutscene to end', () => !cut().playing, 10, { wallMs: 20000 });
+  await setSubSize('medium');
 };
 
 // ---------- the results ----------
@@ -281,10 +363,18 @@ const resultsStage = async (problems) => {
 const problems = [];
 try {
   await S.until('the title', () => ui().screen === 'title' || ui().screen === 'play', 30, { paused: true, wallMs: 40000 });
-  const only = window.__textScaleStages || ['loading', 'chapter', 'cutscene', 'results'];
+  const only = window.__textScaleStages || ['title', 'loading', 'chapter', 'cutscene', 'large', 'pause', 'results'];
+  if (only.includes('title')) await titleStage(problems);
   if (only.includes('loading')) await loadingStage(problems);
   if (only.includes('chapter')) await chapterStage(problems);
+  const den = ['cutscene', 'large', 'pause'].some((k) => only.includes(k));
+  if (den) await denStage();
   if (only.includes('cutscene')) await cutsceneStage(problems);
+  if (only.includes('large')) {
+    await cutsceneStage(problems, 100, 'large');
+    await cutsceneStage(problems, BIG, 'large');
+  }
+  if (only.includes('pause')) await pauseStage(problems);
   if (only.includes('results')) await resultsStage(problems);
   await setScale(100);
   if (problems.length) return fail(problems.join('; '));
@@ -292,6 +382,7 @@ try {
 } catch (e) {
   try {
     D.ui('setting', { path: 'access.textScale', value: 100 });
+    D.ui('setting', { path: 'access.subtitleSize', value: 'medium' });
   } catch {
     /* page gone */
   }
