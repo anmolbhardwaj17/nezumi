@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-27T15:30:25.362Z",
+  "updated": "2026-11-27T16:19:02.767Z",
   "phases": [
     {
       "id": "P0",
@@ -24989,7 +24989,7 @@
       "agent": "builder",
       "priority": 4,
       "kind": "tooling",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P7-445: harness/look_proof tracked size 36.7 MB vs the 40 MB test limit; replace finished PNG sets with JPG sheets.",
@@ -24998,7 +24998,10 @@
         "Paused by Anmol mid-build (2026-11-27): builder stopped; uncommitted work left in the tree (see git status). Resume by continuing from the working tree."
       ],
       "created": "2026-11-24T16:33:07.007Z",
-      "started": "2026-11-27T14:35:49.798Z"
+      "started": "2026-11-27T14:35:49.798Z",
+      "done": "2026-11-27T16:19:02.596Z",
+      "summary": "npm run deploy now runs: npx wrangler deploy --name nezumi --assets dist-ship --compatibility-date 2026-11-01 --autoconfig=false --domain nezumi.anmolbhardwaj.com. Pages project code removed. transitions.js prints the loading bar line only when that transition showed a loading screen. ui-menus-and-input.md 18 KB to 12.0 KB (touch and phone lines moved to ui-touch-and-phone.md). p5108 PNG sets replaced by JPG sheets (look_proof 34.8 MB tracked). Self-check: dry run ok (9063 files, 510.4 MB, no config files touched, nothing deployed), typecheck ok, all tests pass, deploy tests 7/7, quick green except transitions tx_m01_end (loading screen instead of den dip) which passed on one rerun alone: noted flake, load 44 to 50 during quick.",
+      "commit": "83f8f9a2"
     },
     {
       "id": "P7-421",
@@ -25354,7 +25357,8 @@
       "attempts": 0,
       "notes": [
         "Also re-measure the 8 conn_* rows (P7-418) at load under 4: den_kitchen and koban High read 15.6 to 15.8 ms gpu cost at load 12 to 33 vs 5.7 to 5.8 ms in the P7-193 lookproof table.",
-        "From P7-442 (load 6 to 11, could not prove at this load): re-measure on an idle machine with hitchtrace --profile phone_low --throttle 4 --seconds 600, A/B against a pre P7-442 dist. Open: major GC pauses (MARK_COMPACTOR 63 to 102 ms in play at load 6, same as before; they follow the 65 to 90 MB live heap and the old region freed after a trip) and the den to kitchen pipe walk on phone 4x (5 to 6 frames of 66.7 ms, was 6 to 8 of 66 to 83). Proven at load: garbage 19.3 to 15.2 MB/s, shotengai build stretch 125 to 150 to 78 to 88 ms, desktop conn_den_kitchen walk worst 16.8 ms."
+        "From P7-442 (load 6 to 11, could not prove at this load): re-measure on an idle machine with hitchtrace --profile phone_low --throttle 4 --seconds 600, A/B against a pre P7-442 dist. Open: major GC pauses (MARK_COMPACTOR 63 to 102 ms in play at load 6, same as before; they follow the 65 to 90 MB live heap and the old region freed after a trip) and the den to kitchen pipe walk on phone 4x (5 to 6 frames of 66.7 ms, was 6 to 8 of 66 to 83). Proven at load: garbage 19.3 to 15.2 MB/s, shotengai build stretch 125 to 150 to 78 to 88 ms, desktop conn_den_kitchen walk worst 16.8 ms.",
+        "Flake note (2026-11-27, P7-420 quick): transitions tx_m01_end showed a loading screen instead of a den dip once at load 44 to 50; passed alone on rerun. Recheck at the phase gate."
       ],
       "created": "2026-11-25T09:46:14.987Z"
     },
