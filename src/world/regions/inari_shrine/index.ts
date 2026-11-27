@@ -1987,7 +1987,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
         return { shape: haze.hazeShape.value.toArray(), alb: haze.hazeAlb.value.toArray(), far: haze.hazeFar.value.toArray(), vary: haze.hazeVary.value };
       }
       if (cmd === 'shrineDress') {
-        return { pieces: pbD.parts.length + pbF.parts.length + pbV.parts.length, hokora: HOKORA.length, bushes: BUSHES.length, trunks: grove.length, fireflies: fireflies?.count ?? 0, veranda: Object.keys(VERANDA_DRESS), steam: steam.length, colliders: colliders.length };
+        return { pieces: pbD.pieces + pbF.pieces + pbV.pieces, hokora: HOKORA.length, bushes: BUSHES.length, trunks: grove.length, fireflies: fireflies?.count ?? 0, veranda: Object.keys(VERANDA_DRESS), steam: steam.length, colliders: colliders.length };
       }
       if (cmd !== 'shrineInfo') return undefined;
       return { id: ID, routes: ROUTES, torii: toriiAt.length, colliders: colliders.length, smalls: smalls.length };

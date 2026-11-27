@@ -324,6 +324,12 @@ export function chamferBoxGeometry(size: V3, r: number): THREE.BufferGeometry {
  */
 export class PartBuilder {
   readonly parts: Part[] = [];
+  /** P7-448: how many parts the builds so far took (`parts` is emptied by `build()`). */
+  private builtParts = 0;
+  /** Parts added in all, built or not (a debug count that survives `build()`). */
+  get pieces(): number {
+    return this.builtParts + this.parts.length;
+  }
 
   /** Any three geometry. `color` is a hex (sRGB) tint baked into the vertices. */
   add(mat: PropMatId, color: number, geo: THREE.BufferGeometry, xf?: Xf): this {
@@ -431,6 +437,11 @@ export class PartBuilder {
       if (list.length > 1) list.forEach((g) => g.dispose());
       out.set(mat, merged);
     }
+    // P7-448: the part geometries are merged; a region's closures (a flicker's apply, an interactable's use) keep the
+    // builder's scope alive for the region's life, and with it every part (thousands of geometries a region, about a third
+    // of the live heap). A built builder starts empty.
+    this.builtParts += this.parts.length;
+    this.parts.length = 0;
     return out;
   }
 }

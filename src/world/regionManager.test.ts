@@ -4,7 +4,7 @@ import { assets } from '../assets/registry';
 import type { RegionDef } from '../data/regions';
 import type { RegionVariant } from '../render/look';
 import type { BuildContext, BuiltRegion, RegionModule } from './region';
-import { anchorPose, deepDispose, disposeRegion, missingAnchors, RegionManager, resolveVariant } from './regionManager';
+import { anchorPose, deepDispose, disposeRegion, missingAnchors, RegionDisposal, RegionManager, resolveVariant } from './regionManager';
 
 const V: RegionVariant = { time: 'night', weather: 'clear', era: 'present' };
 const ctx = (): BuildContext => ({ quality: {} as BuildContext['quality'] });
@@ -226,5 +226,63 @@ describe('deepDispose', () => {
     expect(flags).toContain('geo');
     expect(flags).not.toContain('shared');
     assets.releaseTexture('tex_cardboard');
+  });
+});
+
+describe('RegionDisposal (P7-448)', () => {
+  const region = (n: number): { built: BuiltRegion; log: string[] } => {
+    const log: string[] = [];
+    const root = new THREE.Group();
+    const scene = new THREE.Scene();
+    scene.add(root);
+    const shared = new THREE.MeshStandardMaterial({ map: new THREE.DataTexture(new Uint8Array(4), 1, 1) });
+    shared.map?.addEventListener('dispose', () => log.push('tex'));
+    shared.addEventListener('dispose', () => log.push('mat'));
+    for (let i = 0; i < n; i++) {
+      const g = new THREE.BoxGeometry();
+      g.addEventListener('dispose', () => log.push('geo'));
+      root.add(new THREE.Mesh(g, shared));
+    }
+    const built = { id: 'x', root, anchors: {}, dispose: () => log.push('region') } as unknown as BuiltRegion;
+    return { built, log };
+  };
+
+  it('frees what disposeRegion frees, in the same order, over several steps', () => {
+    const a = region(40);
+    const b = region(40);
+    disposeRegion(a.built);
+    const job = new RegionDisposal(b.built);
+    let steps = 0;
+    // A zero budget: one piece of work a step (the first step also runs the region's own dispose and the walk).
+    while (!job.step(0)) steps++;
+    expect(steps).toBeGreaterThan(40);
+    expect(b.log).toEqual(a.log);
+    expect(b.log[0]).toBe('region');
+    expect(b.log.filter((x) => x === 'geo')).toHaveLength(40);
+    expect(b.built.root.parent).toBeNull();
+    expect(job.stats.steps).toBe(steps + 1);
+  });
+
+  it('finishes at once when asked, and a done job does nothing more', () => {
+    const b = region(10);
+    const job = new RegionDisposal(b.built);
+    job.step(0);
+    job.step(0);
+    job.finish();
+    expect(job.done).toBe(true);
+    const n = b.log.length;
+    expect(b.log.filter((x) => x === 'geo')).toHaveLength(10);
+    job.finish();
+    expect(b.log.length).toBe(n);
+  });
+
+  it('still frees the scene graph when the region\'s own dispose throws, then throws', () => {
+    const b = region(3);
+    (b.built as { dispose: () => void }).dispose = () => {
+      throw new Error('boom');
+    };
+    const job = new RegionDisposal(b.built);
+    expect(() => job.finish()).toThrow('boom');
+    expect(b.log.filter((x) => x === 'geo')).toHaveLength(3);
   });
 });

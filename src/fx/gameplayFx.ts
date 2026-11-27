@@ -86,6 +86,8 @@ export class GameplayFx {
         this.splashDue = false;
         this.lastSwim = null;
         this.view.warm = 2;
+        // P7-448: the old rat's body (and through it the old player and the region it was built for) is not kept alive.
+        this.eyes = null;
       }),
       b.on('player:land', (e) => {
         this.burst('land', e.pos, (k, s) => landDust(e.pos, e.height, e.surface ?? 'tile', e.wet === true, k, s));

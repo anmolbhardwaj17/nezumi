@@ -218,7 +218,10 @@ export class PropBatch {
         }
       } else {
         const cellId = key.slice(key.indexOf('|') + 1);
+        let n = 0;
         for (const p of list) {
+          // P7-448: a long cell of loose props clones a few at a time (a background build gives the frame back between).
+          if (n++ > 0 && n % 4 === 1) yield;
           placementMatrix(p, m);
           for (const [mat, geo] of built.geos) {
             const g = geo.clone();

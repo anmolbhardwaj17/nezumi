@@ -130,7 +130,7 @@ import { bisector, solveCatchCam, type CatchCamPose, type CatchCamStats, type V3
 import { humanName, type Captor } from '../missions/runtime/retry';
 import { REGION_DEFS } from '../data/regions';
 import { REGION_LOADERS } from './regions';
-import { RegionManager, disposeRegion, sliceBudgetNow, type SliceBudget } from './regionManager';
+import { RegionDisposal, RegionManager, disposeRegion, sliceBudgetNow, type SliceBudget } from './regionManager';
 import type { AmbienceSpec, BuiltRegion, RegionAnchor, RegionBuildHook, RegionHint } from './region';
 import { pickRespawnAim, yawToward, type RespawnAim } from './respawnAim';
 import type { TestScene as World } from './testScene';
@@ -272,6 +272,8 @@ const budgetStep = (budgetMs: SliceBudget): (() => Promise<void>) => {
   };
 };
 /** The next animation frame (a timer where there is none: tests). */
+/** P7-448: the frame's share of a left region's sliced disposal (ms). */
+const LEFT_DISPOSE_MS = 4;
 const nextFrame = (): Promise<void> =>
   new Promise((resolve) => {
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
@@ -1625,6 +1627,10 @@ export class RegionRuntime {
     // state too, so it cannot run earlier than the meshes).
     const background = this.prewarmed.has(built);
     const old = this.manager.commit(built, variant, true);
+    // P7-448: per region caches keyed by the region's root held the old region alive (its whole scene graph) until the
+    // next region with roaches or clutter: forgotten at the swap (the old region still steps while the new one builds).
+    this.creatureLights = null;
+    this.clutterPrev = null;
     // P2B-103: the old region stops listening (and talking) on the bus now, in the swap; only its GPU frees wait.
     if (old) {
       old.onLeave?.();
@@ -1712,7 +1718,7 @@ export class RegionRuntime {
     }
     if (background) this.leftBehind.push(...this.retiredModels.splice(0));
     else for (const r of this.retiredModels.splice(0)) r.dispose();
-    if (this.leftBehind.length > 0) void nextFrame().then(nextFrame).then(() => this.disposeLeft());
+    if (this.leftBehind.length > 0) void nextFrame().then(nextFrame).then(() => this.disposeLeftSliced());
     // P2B-003: the pooled carrier lights are hidden unless the mission brings a carried light here (shown before the warm up).
     if (this.carrierForecast?.(id) || opts.carried) showCarrierLights(built.root);
     // A region compiled and uploaded in the background (P2-076, `prewarm`) skips the warm up frame: it is its cost.
@@ -1763,9 +1769,53 @@ export class RegionRuntime {
   private readonly leftBehind: Array<BuiltRegion | { dispose(): void }> = [];
 
   private disposeLeft(): void {
+    // P7-448: a region whose sliced disposal is under way finishes it at once (a load came before the slices ended).
+    const job = this.leftDisposal;
+    this.leftDisposal = null;
     for (const x of this.leftBehind.splice(0)) {
-      if ('root' in x && 'anchors' in x) disposeRegion(x);
+      if (job && x === job.built) job.finish();
+      else if ('root' in x && 'anchors' in x) disposeRegion(x);
       else x.dispose();
+    }
+  }
+
+  /** P7-448: the region a trip left behind, being disposed a slice a frame (`RegionDisposal`). */
+  private leftDisposal: RegionDisposal | null = null;
+  private disposingLeft = false;
+  /** Debug: the last left region's sliced disposal (steps, longest step and total ms), `region('connector').disposal`. */
+  lastDisposal: { id: string; steps: number; longest: number; longestAt: string; ms: number } | null = null;
+
+  /**
+   * P7-448: what a background swap left behind, freed over frames: the old rat model and noise ring at once (small), the
+   * old region `LEFT_DISPOSE_MS` a frame. On a phone at 4x the whole region's dispose sweep was one long frame after the
+   * arrival. Anything still here when the next load starts is finished there (`disposeLeft`).
+   */
+  private async disposeLeftSliced(): Promise<void> {
+    if (this.disposingLeft) return;
+    this.disposingLeft = true;
+    try {
+      for (;;) {
+        const x = this.leftBehind[0];
+        if (!x) return;
+        if (!('root' in x && 'anchors' in x)) {
+          this.leftBehind.shift();
+          x.dispose();
+          continue;
+        }
+        const job = this.leftDisposal?.built === x ? this.leftDisposal : (this.leftDisposal = new RegionDisposal(x));
+        const done = job.step(LEFT_DISPOSE_MS);
+        if (done) {
+          this.lastDisposal = { id: x.id, steps: job.stats.steps, longest: round1(job.stats.longest), longestAt: job.stats.longestAt, ms: round1(job.stats.ms) };
+          if (this.leftBehind[0] === x) this.leftBehind.shift();
+          if (this.leftDisposal === job) this.leftDisposal = null;
+          continue;
+        }
+        await nextFrame();
+        // A load in between finished it (and emptied the list); what that load left goes on its own schedule.
+        if (this.leftDisposal !== job) return;
+      }
+    } finally {
+      this.disposingLeft = false;
     }
   }
 
@@ -5655,6 +5705,7 @@ export class RegionRuntime {
       marksAt: this.tripT0,
       resident: this.manager.resident(),
       leftBehind: this.leftBehindInfo(),
+      disposal: this.lastDisposal,
     };
   }
 

@@ -78,30 +78,137 @@ export function disposeRegion(built: BuiltRegion): void {
   }
 }
 
+/**
+ * P7-448: `disposeRegion` spread over frames, for a region a trip left behind (a phone at 4x spent one long frame on a
+ * whole region's dispose sweep, every geometry, material and texture freed on the GL in a row). The same work in the same
+ * order: the region's own `dispose()`, its light sweeps and wind, then the scene graph's geometries, its materials and
+ * their textures. `step(budgetMs)` does about that much and says whether it is done; `finish()` does the rest at once (a
+ * load that comes before the slices end). Registry and shared textures are skipped as in `deepDispose`.
+ */
+const STAGES = ['own', 'objects', 'materials', 'textures'];
+
+export class RegionDisposal {
+  private stage = 0;
+  private objs: THREE.Object3D[] = [];
+  private mats: THREE.Material[] = [];
+  private texs: THREE.Texture[] = [];
+  private readonly matSet = new Set<THREE.Material>();
+  private readonly texSet = new Set<THREE.Texture>();
+  private i = 0;
+  private error: unknown = null;
+  /** Steps taken, the longest one (ms) and the total (ms), for the trip record. */
+  readonly stats = { steps: 0, longest: 0, ms: 0, longestAt: '' };
+
+  constructor(readonly built: BuiltRegion) {}
+
+  get done(): boolean {
+    return this.stage >= 4;
+  }
+
+  step(budgetMs: number): boolean {
+    const t0 = performance.now();
+    const over = (): boolean => performance.now() - t0 > budgetMs;
+    const stage0 = `${STAGES[this.stage] ?? 'done'}${this.stage === 0 ? `:${this.i}` : ''}`;
+    while (!this.done) {
+      if (this.stage === 0) {
+        // The region's own dispose, its light sweeps and wind, then the walk: each its own piece (a step may end between).
+        if (this.i === 0) {
+          try {
+            this.built.dispose();
+          } catch (e) {
+            this.error = e;
+          }
+        } else if (this.i === 1) {
+          this.built.lightMotion?.dispose();
+          this.built.wind?.dispose();
+        } else {
+          this.built.root.traverse((o) => void this.objs.push(o));
+          this.stage = 1;
+          this.i = -1;
+        }
+        this.i++;
+      } else if (this.stage === 1) {
+        const o = this.objs[this.i++];
+        if (!o) {
+          this.objs = [];
+          this.mats = [...this.matSet];
+          this.matSet.clear();
+          this.stage = 2;
+          this.i = 0;
+          continue;
+        }
+        disposeObject(o, this.matSet);
+      } else if (this.stage === 2) {
+        const mat = this.mats[this.i++];
+        if (!mat) {
+          this.mats = [];
+          this.texs = [...this.texSet];
+          this.texSet.clear();
+          this.stage = 3;
+          this.i = 0;
+          continue;
+        }
+        disposeMaterial(mat, this.texSet);
+      } else {
+        const t = this.texs[this.i++];
+        if (!t) {
+          this.texs = [];
+          this.built.root.removeFromParent();
+          this.stage = 4;
+          break;
+        }
+        if (!assets.owns(t) && !isSharedTexture(t)) t.dispose();
+      }
+      if (over()) break;
+    }
+    const ms = performance.now() - t0;
+    this.stats.steps++;
+    this.stats.ms += ms;
+    if (ms > this.stats.longest) {
+      this.stats.longest = ms;
+      this.stats.longestAt = stage0;
+    }
+    if (this.done && this.error) {
+      const e = this.error;
+      this.error = null;
+      throw e;
+    }
+    return this.done;
+  }
+
+  finish(): void {
+    this.step(Infinity);
+  }
+}
+
+function disposeObject(o: THREE.Object3D, materials: Set<THREE.Material>): void {
+  const m = o as THREE.Mesh;
+  if (m.geometry) m.geometry.dispose();
+  const mat = m.material as THREE.Material | THREE.Material[] | undefined;
+  if (mat) for (const x of Array.isArray(mat) ? mat : [mat]) materials.add(x);
+  const shadow = (o as THREE.Light & { shadow?: THREE.LightShadow }).shadow;
+  if ((o as THREE.Light).isLight && shadow?.map) shadow.map.dispose();
+  // Objects that own GPU state expose dispose() themselves (pmndrs/three Reflector: its render target).
+  // (InstancedMesh, lights and Reflector all do.)
+  const own = o as unknown as { dispose?: () => void };
+  if (typeof own.dispose === 'function') own.dispose();
+}
+
+function disposeMaterial(mat: THREE.Material, textures: Set<THREE.Texture>): void {
+  for (const v of Object.values(mat as unknown as Record<string, unknown>)) {
+    if (v && (v as THREE.Texture).isTexture) textures.add(v as THREE.Texture);
+  }
+  // P7-145: the bake atlas lives in the bake's shared uniforms, not on a material property.
+  const bakeTex = (mat.userData['bakeUniforms'] as { bakeTex?: { value?: THREE.Texture | null } } | undefined)?.bakeTex?.value;
+  if (bakeTex?.isTexture) textures.add(bakeTex);
+  mat.dispose();
+}
+
 export function deepDispose(root: THREE.Object3D): void {
   const textures = new Set<THREE.Texture>();
   const materials = new Set<THREE.Material>();
-  root.traverse((o) => {
-    const m = o as THREE.Mesh;
-    if (m.geometry) m.geometry.dispose();
-    const mat = m.material as THREE.Material | THREE.Material[] | undefined;
-    if (mat) for (const x of Array.isArray(mat) ? mat : [mat]) materials.add(x);
-    const shadow = (o as THREE.Light & { shadow?: THREE.LightShadow }).shadow;
-    if ((o as THREE.Light).isLight && shadow?.map) shadow.map.dispose();
-    // Objects that own GPU state expose dispose() themselves (pmndrs/three Reflector: its render target).
-    // (InstancedMesh, lights and Reflector all do.)
-    const own = o as unknown as { dispose?: () => void };
-    if (typeof own.dispose === 'function') own.dispose();
-  });
-  for (const mat of materials) {
-    for (const v of Object.values(mat as unknown as Record<string, unknown>)) {
-      if (v && (v as THREE.Texture).isTexture) textures.add(v as THREE.Texture);
-    }
-    // P7-145: the bake atlas lives in the bake's shared uniforms, not on a material property.
-    const bakeTex = (mat.userData['bakeUniforms'] as { bakeTex?: { value?: THREE.Texture | null } } | undefined)?.bakeTex?.value;
-    if (bakeTex?.isTexture) textures.add(bakeTex);
-    mat.dispose();
-  }
+  root.traverse((o) => disposeObject(o, materials));
+  for (const mat of materials) disposeMaterial(mat, textures);
   // P3-044: registry textures (ref counted) and shared ones (the PMREM environments, the label and prize atlases: their
   // owner frees them) are never disposed here; another region may still draw them.
   for (const t of textures) if (!assets.owns(t) && !isSharedTexture(t)) t.dispose();

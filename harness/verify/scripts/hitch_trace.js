@@ -140,7 +140,7 @@ const tripInfo = (label, a) => {
   const t0 = typeof c.marksAt === 'number' ? c.marksAt - start : null;
   const prof = D.region('loadProfile');
   const builds = (D.region('buildLog') || []).filter((b) => b.start >= a - 1000).map((b) => ({ id: b.id, start: Math.round(b.start - start), imported: b.imported != null ? Math.round(b.imported - start) : null, built: b.built != null ? Math.round(b.built - start) : null, gaps: (b.gaps || []).slice(0, 5).map((g) => ({ ms: g.ms, at: String(g.at).slice(0, 90), w: Math.round(g.w - start) })) }));
-  return { label, last: c.last || null, marks: t0 == null ? [] : (c.marks || []).map(([k, ms]) => [k, Math.round(t0 + ms)]), prewarm: c.prewarm ? { ms: c.prewarm.ms, longest: c.prewarm.longest, slowUpload: c.prewarm.slowUpload } : null, prof: prof ? Object.fromEntries(Object.entries(prof).filter(([k]) => k !== 'after')) : null, after: prof && prof.after ? { poses: prof.after.poses, steps: prof.after.steps } : null, builds };
+  return { label, last: c.last || null, marks: t0 == null ? [] : (c.marks || []).map(([k, ms]) => [k, Math.round(t0 + ms)]), prewarm: c.prewarm ? { ms: c.prewarm.ms, longest: c.prewarm.longest, slowUpload: c.prewarm.slowUpload } : null, prof: prof ? Object.fromEntries(Object.entries(prof).filter(([k]) => k !== 'after')) : null, after: prof && prof.after ? { poses: prof.after.poses, steps: prof.after.steps } : null, builds, disposal: c.disposal ?? null };
 };
 const inPlay = () => ui().screen === 'play' && D.ui('transition').phase === 'play' && !(ui().loading && ui().loading.visible);
 

@@ -280,6 +280,8 @@ if (result.trips && result.trips.length) {
     console.log(`  trip ${t.label} ${r1(t.a / 1000)}..${r1(t.arrived / 1000)} s: gc ${r1(gcIn(t.a, t.arrived))} ms; entry swap ${l.entrySwapMs ?? '-'} ms, hand over swap ${l.swapMs ?? '-'} ms, step ahead ${l.stepAheadMs ?? '-'}, ready after ${l.readyAfter ?? '-'} s`);
     console.log(`    frames: ${rows.map((r) => `${r.at}s ${r.ms}${r.cov ? 'C' : ''}${r.gc > 5 ? ` gc${r.gc}` : ''}${r.at * 1000 > t.arrived ? ' post' : ''}`).join(', ')}`);
     console.log(`    marks: ${t.marks.map(([k, w]) => `${r1(w / 1000)} ${k}`).join(' | ')}`);
+    // P7-448: the last left region's sliced disposal (steps, longest step, total ms) as the trip's record read it.
+    if (t.disposal) console.log(`    last left disposal: ${t.disposal.id} ${t.disposal.steps} steps, longest ${t.disposal.longest} ms (${t.disposal.longestAt ?? '?'}), total ${t.disposal.ms} ms`);
     if (t.prof) console.log(`    swap stages: ${Object.entries(t.prof).filter(([, v]) => typeof v !== 'number' || v >= 3).map(([k, v]) => `${k} ${v}`).join(', ')}`);
     if (t.after) console.log(`    first poses: ${(t.after.poses || []).map((p) => JSON.stringify(p)).join(' ')}; first steps: ${(t.after.steps || []).map((p) => JSON.stringify(Object.fromEntries(Object.entries(p).filter(([, v]) => v >= 1)))).join(' ')}`);
     for (const b of t.builds) console.log(`    build ${b.id} ${r1(b.start / 1000)}..${b.built != null ? r1(b.built / 1000) : '?'} s gaps ${b.gaps.map((g) => `${g.ms}@${r1(g.w / 1000)} ${g.at}`).join(' ; ')}`);

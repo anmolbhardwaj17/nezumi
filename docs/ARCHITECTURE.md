@@ -3758,3 +3758,12 @@ M50's last objective `m50_ending` plays CH5_end (the den at morning, seven shots
 | `src/render/sharedTextures.ts` | `markSharedTexture(tex)`, `isSharedTexture(tex)`: textures with an owner outside the regions that draw them (label and prize atlases, cached PMREM envs, detail grains). `deepDispose` skips them. |
 | `src/assets/registry.ts` | `isReleasedTexture(tex)`: a texture's last `releaseTexture` (and `disposeAll`) retires it: disposed, bitmap closed, `version` pinned at 0 (three never uploads it again), late decodes closed. `RenderSystem.precompile` skips released textures in its upload list. |
 
+
+### P7-448: live heap and the left region's disposal
+
+| Module | Role |
+|---|---|
+| `src/world/regionManager.ts` | `RegionDisposal(built)`: `disposeRegion` spread over frames (`step(budgetMs)` returns done, `finish()` does the rest; same work and order: the region's `dispose()`, light sweeps, wind, scene graph geometries, materials, textures, root removed). `deepDispose` shares its per object and per material helpers. |
+| `src/world/regionRuntime.ts` | A background swap's left region is freed by `disposeLeftSliced` (`LEFT_DISPOSE_MS` 4 a frame, two frames after the swap); a load that comes first finishes it in `disposeLeft`. `region('connector').disposal` holds the last one's steps, longest step and total ms. The per region caches keyed by the region's root (`creatureLights`, `clutterPrev`) are cleared at the swap. |
+| `src/world/prefabs/parts.ts` | `PartBuilder.build()` empties `parts` (a region's closures keep their builders' scope for the region's life); `pieces` counts every part added. |
+| `harness/bin/heapsnap.mjs` | The live heap after a forced GC at each stop of the hitch route, and heap snapshots (`--snap 1,8`): top classes by size and count, what grew between the first and last snapshot, and `--who <Class,...>` shortest retaining paths (WeakMap values hang off their keys; Object3D names shown). Load insensitive; constructor names need an unminified build (`--dist`). |
