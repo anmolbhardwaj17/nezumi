@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-27T19:00:17.478Z",
+  "updated": "2026-11-27T20:07:58.519Z",
   "phases": [
     {
       "id": "P0",
@@ -25488,10 +25488,11 @@
       "agent": "builder",
       "priority": 4,
       "kind": "perf",
-      "status": "doing",
+      "status": "blocked",
       "attempts": 2,
       "notes": [
-        "attempt 1 failed: Verifier FAIL KEEP on f3d1b38f: leak fix confirmed (heapsnap phone Low den after 7 trips 62.9 to 50.4 MB vs parent, rooftops 57.3 to 49.1, drains 62.8 to 53.0; M01, M02, region_travel, region_leak(_kitchen), connector_kitchen_pipe, hitch_quick ok). Quick not green: look_proof den_hub loaded at 201.5 s (and 200.78 s for builder), too late for its fixed 201 s slot, twice in a row at load 30 to 57; passes alone. Criteria 1 and 2 need an idle machine (load 11 to 45 all run, NOISY)."
+        "attempt 1 failed: Verifier FAIL KEEP on f3d1b38f: leak fix confirmed (heapsnap phone Low den after 7 trips 62.9 to 50.4 MB vs parent, rooftops 57.3 to 49.1, drains 62.8 to 53.0; M01, M02, region_travel, region_leak(_kitchen), connector_kitchen_pipe, hitch_quick ok). Quick not green: look_proof den_hub loaded at 201.5 s (and 200.78 s for builder), too late for its fixed 201 s slot, twice in a row at load 30 to 57; passes alone. Criteria 1 and 2 need an idle machine (load 11 to 45 all run, NOISY).",
+        "blocked: PARTIAL, kept. Verifier FAIL KEEP on f3d1b38f plus fix round 1 (look_proof slots follow the 6 s grid). Better: live heap after the 7-trip loop on phone Low 62.9 to 50.4 MB vs parent (rooftops 57.3 to 49.1, drains 62.8 to 53.0), heap after each major GC 61-71 to 46-57 MB, major GCs 19 to 12 back to back (NOISY, load 15 to 28); three region leaks fixed; old region freed in 4 ms slices. M01, M02, region_travel, region_leak, region_leak_kitchen, connector_kitchen_pipe, hitch_quick ok. Quick OK at load 11 to 21. Not proven: no major GC over 50 ms in 600 s phone_low 4x, phone pipe walk under 50 ms (load 10 to 110 all run). Follow-up as note on P7-441 (idle machine)."
       ],
       "created": "2026-11-26T00:16:00.940Z",
       "started": "2026-11-27T19:00:17.477Z"
