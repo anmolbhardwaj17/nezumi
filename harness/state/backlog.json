@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-27T11:24:09.267Z",
+  "updated": "2026-11-27T12:51:43.608Z",
   "phases": [
     {
       "id": "P0",
@@ -25485,6 +25485,30 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-26T00:16:00.940Z"
+    },
+    {
+      "id": "P7-449",
+      "phase": "P7",
+      "title": "Hover thumbnail video: 7 to 8 s muted MP4 of game scenes and characters, ending on the NEZUMI logo",
+      "desc": "Anmol 2026-11-27: a short clip for a thumbnail that plays on hover. Quick cuts of the best cutscene and gameplay shots (Haru, the clan, a cat or guard, a strong region), then the logo card. Recorded from the real game, no new art.",
+      "accept": [
+        "MP4 H.264 7 to 8 s, 16:9 1280x720 (plus a 640x360 copy), muted, plays inline in browsers (yuv420p, faststart), under about 3 MB",
+        "4 to 6 shots of about 1 to 1.5 s, each with a character clearly in frame, cuts on clean frames",
+        "ends on the NEZUMI logo for about 1.5 to 2 s",
+        "first frame works as a still poster (poster jpg exported)",
+        "a contact sheet of frames looked at"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "Format change (Anmol 2026-11-27): project card 16:10, record 1600x1000, deliver 800x500 at 30 fps, muted, short, main action centered, no letterbox. Tone: fun, quirky, cinematic."
+      ],
+      "created": "2026-11-27T12:45:52.052Z",
+      "started": "2026-11-27T12:45:55.618Z"
     }
   ]
 }
