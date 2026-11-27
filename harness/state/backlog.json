@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-27T12:51:43.608Z",
+  "updated": "2026-11-27T13:07:08.569Z",
   "phases": [
     {
       "id": "P0",
@@ -25505,7 +25505,8 @@
       "status": "doing",
       "attempts": 1,
       "notes": [
-        "Format change (Anmol 2026-11-27): project card 16:10, record 1600x1000, deliver 800x500 at 30 fps, muted, short, main action centered, no letterbox. Tone: fun, quirky, cinematic."
+        "Format change (Anmol 2026-11-27): project card 16:10, record 1600x1000, deliver 800x500 at 30 fps, muted, short, main action centered, no letterbox. Tone: fun, quirky, cinematic.",
+        "Clip made: 7.4 s, 800x500, 30 fps, muted, 1.46 MB (master 1600x1000 4.57 MB), poster 800x500; copied to ~/Downloads. Not shipped in public/ (not a game asset). Waiting for Anmol's look before done."
       ],
       "created": "2026-11-27T12:45:52.052Z",
       "started": "2026-11-27T12:45:55.618Z"

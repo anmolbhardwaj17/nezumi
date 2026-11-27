@@ -1,44 +1,38 @@
 {
- "_note": "P7-449 hover clip: the six captured clips (node harness/bin/promoclip.mjs harness/promo/plan.json --size 1600x1000), cut by harness/promo/edit.json (node harness/bin/promocompose.mjs harness/promo/edit.json).",
+ "_note": "P7-449 hover clip v2 (wide, cinematic): capture with node harness/bin/promoclip.mjs harness/promo/plan.json --size 1600x1000, cut with node harness/bin/promocompose.mjs harness/promo/edit.json. trk_* are gameplay clips with a scripted tracking camera (window.__rig). v1 (close ups) is plan_v1.json and edit_v1.json.",
  "clips": [
   {
-   "name": "haru_face",
-   "setup": "D.lockstep(true); D.timeScale(4); D.hud(false); D.ui('cutscene', {id: 'M02_intro'});",
-   "ready": "(() => { const c = D.ui('state').cutscene; if (c && c.playing && c.shot === 'M02_intro_s1b' && c.shotT >= 0.3 - 0.5) D.timeScale(1); return !!c && c.playing && c.shot === 'M02_intro_s1b' && !c.waiting && c.shotT >= 0.3 && ((c.view && c.view.fade) || 0) < 0.02; })()",
+   "name": "trk_shrine2",
+   "setup": "window.__rig = (D, i, P) => {\n  const p = D.state().player.pos; const y = P.yaw; const f = [Math.sin(y), Math.cos(y)];\n  const u = Math.min(1, i / Math.max(1, P.n - 1)); const a = P.a0 + (P.a1 - P.a0) * u; const r = P.r0 + (P.r1 - P.r0) * u; const h = P.h0 + (P.h1 - P.h0) * u;\n  const bx = -f[0], bz = -f[1]; const ca = Math.cos(a), sa = Math.sin(a);\n  const ox = bx * ca - bz * sa, oz = bx * sa + bz * ca;\n  const want = [p[0] + ox * r, p[1] + h, p[2] + oz * r];\n  const tgt = [p[0] + f[0] * P.lead, p[1] + P.ty, p[2] + f[1] * P.lead];\n  const c = window.__cam && i > 0 ? window.__cam : { pos: want, target: tgt };\n  const k = i > 0 ? P.k : 1; const L = (q, w) => q.map((v, j) => v + (w[j] - v) * k);\n  window.__cam = { pos: L(c.pos, want), target: L(c.target, tgt) };\n  D.setCamera({ pos: window.__cam.pos, target: window.__cam.target, fov: P.fov });\n};\nD.lockstep(true); D.timeScale(1); D.hud(false);\nawait D.loadRegion('inari_shrine', {\"time\": \"night\", \"weather\": \"fog\"}); await D.frames(60);\nD.region('cameraPlace', {feet: [4.0, 0.015, 5.0], yaw: 1.5708, pitch: 0.1}); await D.frames(40);\nwindow.__P = {\"yaw\": 1.5708, \"a0\": 0.45, \"a1\": 0.12, \"r0\": 1.25, \"r1\": 1.05, \"h0\": 0.2, \"h1\": 0.3, \"lead\": 1.1, \"ty\": 0.26, \"fov\": 45, \"k\": 0.3, \"n\": 50};",
+   "pre": "window.__rig(D, 0, window.__P); D.input('move', [0, 1]); D.input('sprint', true);",
+   "input": "window.__rig(D, i + 1, window.__P);",
+   "frames": 50,
+   "every": 2,
+   "probe": "JSON.stringify(D.state().player.pos)"
+  },
+  {
+   "name": "trk_sg2",
+   "setup": "window.__rig = (D, i, P) => {\n  const p = D.state().player.pos; const y = P.yaw; const f = [Math.sin(y), Math.cos(y)];\n  const u = Math.min(1, i / Math.max(1, P.n - 1)); const a = P.a0 + (P.a1 - P.a0) * u; const r = P.r0 + (P.r1 - P.r0) * u; const h = P.h0 + (P.h1 - P.h0) * u;\n  const bx = -f[0], bz = -f[1]; const ca = Math.cos(a), sa = Math.sin(a);\n  const ox = bx * ca - bz * sa, oz = bx * sa + bz * ca;\n  const want = [p[0] + ox * r, p[1] + h, p[2] + oz * r];\n  const tgt = [p[0] + f[0] * P.lead, p[1] + P.ty, p[2] + f[1] * P.lead];\n  const c = window.__cam && i > 0 ? window.__cam : { pos: want, target: tgt };\n  const k = i > 0 ? P.k : 1; const L = (q, w) => q.map((v, j) => v + (w[j] - v) * k);\n  window.__cam = { pos: L(c.pos, want), target: L(c.target, tgt) };\n  D.setCamera({ pos: window.__cam.pos, target: window.__cam.target, fov: P.fov });\n};\nD.lockstep(true); D.timeScale(1); D.hud(false);\nawait D.loadRegion('shotengai', {\"time\": \"night\", \"weather\": \"rain\"}); await D.frames(60);\nD.region('cameraPlace', {feet: [1.6, 0, 0.9], yaw: 1.5708, pitch: 0.1}); await D.frames(40);\nwindow.__P = {\"yaw\": 1.5708, \"a0\": 1.1, \"a1\": 0.7, \"r0\": 1.0, \"r1\": 0.95, \"h0\": 0.1, \"h1\": 0.14, \"lead\": 0.35, \"ty\": 0.1, \"fov\": 44, \"k\": 0.35, \"n\": 50};",
+   "pre": "window.__rig(D, 0, window.__P); D.input('move', [0, 1]); D.input('sprint', true);",
+   "input": "window.__rig(D, i + 1, window.__P); if (i === 16) D.input('jump', true); if (i === 19) D.input('jump', false);",
+   "frames": 50,
+   "every": 2,
+   "probe": "JSON.stringify(D.state().player.pos)"
+  },
+  {
+   "name": "clan_wide",
+   "setup": "D.lockstep(true); D.timeScale(4); D.hud(false); D.ui('cutscene', {id: 'CH1_end'});",
+   "ready": "(() => { const c = D.ui('state').cutscene; if (c && c.playing && c.shot === 'CH1_end_s6' && c.shotT >= 0.25 - 0.5) D.timeScale(1); return !!c && c.playing && c.shot === 'CH1_end_s6' && !c.waiting && c.shotT >= 0.25 && ((c.view && c.view.fade) || 0) < 0.02; })()",
    "pre": "D.timeScale(1);",
    "frames": 45,
    "every": 2
   },
   {
-   "name": "opening_rain",
-   "setup": "D.lockstep(true); D.timeScale(4); D.hud(false); D.ui('cutscene', {id: 'CH1_intro'});",
-   "ready": "(() => { const c = D.ui('state').cutscene; if (c && c.playing && c.shot === 'CH1_intro_s1' && c.shotT >= 0.8 - 0.5) D.timeScale(1); return !!c && c.playing && c.shot === 'CH1_intro_s1' && !c.waiting && c.shotT >= 0.8 && ((c.view && c.view.fade) || 0) < 0.02; })()",
+   "name": "shiro_catwalk",
+   "setup": "D.lockstep(true); D.timeScale(4); D.hud(false); D.ui('cutscene', {id: 'CH3_end'});",
+   "ready": "(() => { const c = D.ui('state').cutscene; if (c && c.playing && c.shot === 'CH3_end_s6' && c.shotT >= 0.3 - 0.5) D.timeScale(1); return !!c && c.playing && c.shot === 'CH3_end_s6' && !c.waiting && c.shotT >= 0.3 && ((c.view && c.view.fade) || 0) < 0.02; })()",
    "pre": "D.timeScale(1);",
    "frames": 60,
-   "every": 2
-  },
-  {
-   "name": "charge_i",
-   "setup": "D.lockstep(true); D.timeScale(1); D.hud(false);\nawait D.loadRegion('shotengai', {time: 'night', weather: 'rain'}); await D.frames(90);\nconst q = D.state().player.pos; window.__q = q;\nD.setCamera({pos: [q[0] + 2.6, q[1] + 0.12, q[2] + 0.0], target: [q[0] + 1.3, q[1] + 0.1, q[2]], fov: 34});\nawait D.frames(10);",
-   "pre": "D.input('move', [0, 1]); D.input('sprint', true);",
-   "input": "if (i === 20) D.input('jump', true); if (i === 23) D.input('jump', false);",
-   "frames": 48,
-   "every": 2
-  },
-  {
-   "name": "den_clan5",
-   "setup": "D.lockstep(true); D.timeScale(4); D.hud(false); D.ui('cutscene', {id: 'CH1_end'});",
-   "ready": "(() => { const c = D.ui('state').cutscene; if (c && c.playing && c.shot === 'CH1_end_s5' && c.shotT >= 0.5 - 0.5) D.timeScale(1); return !!c && c.playing && c.shot === 'CH1_end_s5' && !c.waiting && c.shotT >= 0.5 && ((c.view && c.view.fade) || 0) < 0.02; })()",
-   "pre": "D.timeScale(1);",
-   "frames": 45,
-   "every": 2
-  },
-  {
-   "name": "shiro_face",
-   "setup": "D.lockstep(true); D.timeScale(4); D.hud(false); D.ui('cutscene', {id: 'CH3_end'});",
-   "ready": "(() => { const c = D.ui('state').cutscene; if (c && c.playing && c.shot === 'CH3_end_s4' && c.shotT >= 0.2 - 0.5) D.timeScale(1); return !!c && c.playing && c.shot === 'CH3_end_s4' && !c.waiting && c.shotT >= 0.2 && ((c.view && c.view.fade) || 0) < 0.02; })()",
-   "pre": "D.timeScale(1);",
-   "frames": 40,
    "every": 2
   },
   {

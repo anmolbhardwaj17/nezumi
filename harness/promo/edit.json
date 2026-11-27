@@ -9,13 +9,13 @@
    1600,
    1000,
    "nezumi_hover_1600x1000.mp4",
-   23
+   25
   ],
   [
    800,
    500,
    "nezumi_hover_800x500.mp4",
-   23
+   24
   ]
  ],
  "poster": [
@@ -25,81 +25,69 @@
  ],
  "shots": [
   {
-   "clip": "haru_face",
-   "from": 0,
-   "n": 30,
-   "zoom": [
-    1.3,
-    1.38
-   ],
-   "center": [
-    0.39,
-    0.5
-   ]
-  },
-  {
-   "clip": "opening_rain",
-   "from": 16,
-   "n": 39,
+   "clip": "trk_shrine2",
+   "from": 6,
+   "n": 36,
    "zoom": [
     1.0,
-    1.06
+    1.04
    ],
    "center": [
     0.5,
-    0.56
+    0.55
    ]
   },
   {
-   "clip": "charge_i",
-   "from": 21,
-   "n": 24,
+   "clip": "trk_sg2",
+   "from": 10,
+   "n": 36,
    "zoom": [
-    1.3,
+    1.0,
     1.0
    ],
    "center": [
     0.5,
-    0.62
-   ]
-  },
-  {
-   "clip": "den_clan5",
-   "from": 8,
-   "n": 27,
-   "zoom": [
-    1.04,
-    1.1
-   ],
-   "center": [
-    0.48,
     0.5
    ]
   },
   {
-   "clip": "shiro_face",
-   "from": 6,
-   "n": 21,
+   "clip": "clan_wide",
+   "from": 0,
+   "n": 33,
    "zoom": [
-    1.0,
+    1.06,
     1.1
    ],
    "center": [
-    0.52,
-    0.45
+    0.44,
+    0.5
    ]
   },
   {
-   "clip": "neon_rat",
+   "clip": "shiro_catwalk",
    "from": 8,
-   "n": 30,
+   "n": 36,
    "zoom": [
-    1.08,
-    1.14
+    1.14,
+    1.18
    ],
    "center": [
-    0.46,
+    0.6,
     0.52
+   ],
+   "dissolveIn": 5
+  },
+  {
+   "clip": "neon_rat",
+   "from": 6,
+   "n": 36,
+   "zoom": [
+    1.0,
+    1.05
+   ],
+   "center": [
+    0.5,
+    0.55
    ],
    "fadeOut": 6
   }
