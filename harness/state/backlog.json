@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-27T16:19:19.170Z",
+  "updated": "2026-11-27T19:00:17.478Z",
   "phases": [
     {
       "id": "P0",
@@ -25358,7 +25358,8 @@
       "notes": [
         "Also re-measure the 8 conn_* rows (P7-418) at load under 4: den_kitchen and koban High read 15.6 to 15.8 ms gpu cost at load 12 to 33 vs 5.7 to 5.8 ms in the P7-193 lookproof table.",
         "From P7-442 (load 6 to 11, could not prove at this load): re-measure on an idle machine with hitchtrace --profile phone_low --throttle 4 --seconds 600, A/B against a pre P7-442 dist. Open: major GC pauses (MARK_COMPACTOR 63 to 102 ms in play at load 6, same as before; they follow the 65 to 90 MB live heap and the old region freed after a trip) and the den to kitchen pipe walk on phone 4x (5 to 6 frames of 66.7 ms, was 6 to 8 of 66 to 83). Proven at load: garbage 19.3 to 15.2 MB/s, shotengai build stretch 125 to 150 to 78 to 88 ms, desktop conn_den_kitchen walk worst 16.8 ms.",
-        "Flake note (2026-11-27, P7-420 quick): transitions tx_m01_end showed a loading screen instead of a den dip once at load 44 to 50; passed alone on rerun. Recheck at the phase gate."
+        "Flake note (2026-11-27, P7-420 quick): transitions tx_m01_end showed a loading screen instead of a den dip once at load 44 to 50; passed alone on rerun. Recheck at the phase gate.",
+        "P7-448 needs an idle machine (load under 4, nothing else running): 600 s phone_low 4x hitch trace, no major GC over 50 ms, major GC count vs parent 49b90fc3 (builder saw 19 to 12); phone-profile pipe walk 0 frames over 50 ms. Builder follow-ups: make each region's own dispose() sliceable (one 20 to 40 ms step left); pipe walk first-trip build stretches in denKitchen.ts build and PropBatch merge still 51 to 120 ms at 4x."
       ],
       "created": "2026-11-25T09:46:14.987Z"
     },
@@ -25488,10 +25489,12 @@
       "priority": 4,
       "kind": "perf",
       "status": "doing",
-      "attempts": 1,
-      "notes": [],
+      "attempts": 2,
+      "notes": [
+        "attempt 1 failed: Verifier FAIL KEEP on f3d1b38f: leak fix confirmed (heapsnap phone Low den after 7 trips 62.9 to 50.4 MB vs parent, rooftops 57.3 to 49.1, drains 62.8 to 53.0; M01, M02, region_travel, region_leak(_kitchen), connector_kitchen_pipe, hitch_quick ok). Quick not green: look_proof den_hub loaded at 201.5 s (and 200.78 s for builder), too late for its fixed 201 s slot, twice in a row at load 30 to 57; passes alone. Criteria 1 and 2 need an idle machine (load 11 to 45 all run, NOISY)."
+      ],
       "created": "2026-11-26T00:16:00.940Z",
-      "started": "2026-11-27T16:19:19.170Z"
+      "started": "2026-11-27T19:00:17.477Z"
     },
     {
       "id": "P7-449",

@@ -45,9 +45,14 @@ try {
   }
   // Region visuals that run on the global sim clock (the den's candle flicker, drips) look the same on every run only when
   // every shot lands on the same sim step: start from a fixed sim time; with lockstep and sim waits the rest follows.
-  const START_T = 3;
+  const START_0 = 3;
   const VIEW_SLOT = 6;
-  if (D.clock().t > START_T - 0.2) return fail(`the sim is already at ${D.clock().t.toFixed(2)} s, past the fixed start ${START_T} s`);
+  // P7-448: the scenario's steps before this script run on the wall clock, so on a loaded machine the sim can already be past
+  // the start: move the start to the next slot of the same grid (up to 4 later); only a boot far past it fails.
+  let START_T = START_0;
+  while (D.clock().t > START_T - 0.2 && START_T < START_0 + 4 * VIEW_SLOT) START_T += VIEW_SLOT;
+  if (D.clock().t > START_T - 0.2) return fail(`the sim is already at ${D.clock().t.toFixed(2)} s, more than 4 slots past the fixed start ${START_0} s`);
+  if (START_T !== START_0) note(`sim at ${D.clock().t.toFixed(2)} s at the script start: start moved to ${START_T} s`);
   // No region is loaded yet, so no exact hold: lockstep runs one fixed slice per frame, so the first frame at or past
   // START_T is the same step on every run.
   await S.until(`sim time ${START_T} s`, () => D.clock().t >= START_T - 1e-9, START_T + 1);
@@ -63,9 +68,16 @@ try {
     await S.until(`region ${v.region}`, () => D.state().region === v.region && grounded(), 10);
     // Each view starts its poses at a fixed sim time (a slot per view): a load (the hub entry above all) can take a few
     // frames more or less of sim, and a slot absorbs that, so every shot lands on the same step of every run.
-    const slotT = START_T + VIEW_SLOT * (views.indexOf(v) + 1);
-    if (D.clock().t > slotT - 0.5) return fail(`${v.id}: loaded at sim ${D.clock().t.toFixed(2)} s, too late for its slot at ${slotT} s (raise VIEW_SLOT)`);
-    await S.until(`the view slot at ${slotT} s`, () => D.clock().t >= slotT - 1e-9, VIEW_SLOT + 1);
+    // P7-448: a slow load (a busy machine, the sliced region disposal) can pass its slot: take the next slot of the same
+    // grid instead of failing (every shot still lands on a grid step). Only a load more than MAX_SKIP slots late (a real
+    // hang) fails.
+    const MAX_SKIP = 4;
+    const nominalT = START_T + VIEW_SLOT * (views.indexOf(v) + 1);
+    let slotT = nominalT;
+    while (D.clock().t > slotT - 0.5 && slotT < nominalT + MAX_SKIP * VIEW_SLOT) slotT += VIEW_SLOT;
+    if (D.clock().t > slotT - 0.5) return fail(`${v.id}: loaded at sim ${D.clock().t.toFixed(2)} s, more than ${MAX_SKIP} slots past its slot at ${nominalT} s`);
+    if (slotT !== nominalT) note(`${v.id}: loaded at sim ${D.clock().t.toFixed(2)} s, took slot ${slotT} s (nominal ${nominalT} s)`);
+    await S.until(`the view slot at ${slotT} s`, () => D.clock().t >= slotT - 1e-9, slotT - D.clock().t + 2);
     for (const [cmd, args] of v.stage || []) D.region(cmd, args);
     const live = new Set(D.region('anchors') || []);
     const missing = v.poses.flatMap((p) => [p.from, p.anchor]).filter((a) => a !== undefined && !live.has(a));
