@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-27T20:08:13.437Z",
+  "updated": "2026-11-27T21:32:19.690Z",
   "phases": [
     {
       "id": "P0",
@@ -23930,7 +23930,9 @@
       "notes": [
         "Also consolidate knowledge/verify-scripts-and-harness-tooling.md (about 13 KB after P7-339).",
         "Also player-movement-and-camera.md is 12.36 KB after P7-179.",
-        "Also cutscenes-and-outros.md is now 17.7 KB after P7-397/P7-399."
+        "Also cutscenes-and-outros.md is now 17.7 KB after P7-397/P7-399.",
+        "Added 2026-11-28 (from P7-430 verify): make loading_fast load-tolerant. It failed in two quick runs in a row at load 30 to 50 ('only N warm loads predicted quick in 11 loads: the warm cache case was not tested'), passed alone at load about 20. Retry or extend when too few loads qualify as warm, without hiding a real cold-cache regression.",
+        "Also consolidate harness/state/knowledge/ui-menus-and-input.md: 12079 bytes after P7-430, just over the 12 KB cap."
       ],
       "created": "2026-11-19T20:58:38.383Z"
     },
@@ -24276,7 +24278,8 @@
       "attempts": 0,
       "notes": [
         "From P7-166 verifier: market grey upper hind leg in cat_match_market_ratcam; market left ear tip ragged, right ear dark.",
-        "From P7-445 verifier: shiro_seq_slip_hang side shots 7 to 16 borderline dim (mean about 0.085), look at lighting in the cat polish pass."
+        "From P7-445 verifier: shiro_seq_slip_hang side shots 7 to 16 borderline dim (mean about 0.085), look at lighting in the cat polish pass.",
+        "Polish from P7-430 verify (if it fits there, else ignore): at 1280x720 Subtitle Large plus Text 150 the rat's tail tip may touch the subtitle box top; body is clear."
       ],
       "created": "2026-11-20T15:45:28.168Z"
     },
