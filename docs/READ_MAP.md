@@ -161,7 +161,7 @@ The P2B lighting, atmosphere, living world and sound standard: AO, bake, probes,
 - Tools: `harness/bin/lookproof.mjs`, `bakelight.mjs`, `aocheck.mjs`, `bakecheck.mjs`, `probecheck.mjs`, `roughcheck.mjs`, `reflectcheck.mjs`, `gradecheck.mjs`, `presetgrade.mjs` (P7-182 preset sheet), `volumecheck.mjs`, `atmoscheck.mjs`, `glarecheck.mjs`, `gpucost.mjs`, `bakejudge.mjs`, `lightcheck.mjs`, `docpaths.mjs`; poses `harness/look_proof/poses.json`; scenarios `look_proof`, `<region>_look`, `region_openings`, `den_bake_light`, `den_probes`, `reflections_*`, `grade_*`, `preset_grade` (data `harness/verify/preset_grade.json`), `volumes*`, `atmosphere*`, `light_motion*`, `wind*`, `creatures*`, `clutter_react`, `glare*`, `audio_*`.
 
 ## UI, menus and input
-Notes: `harness/state/knowledge/ui-menus-and-input.md`
+Notes: `harness/state/knowledge/ui-menus-and-input.md`, `harness/state/knowledge/ui-touch-and-phone.md` (touch, phone, tablet)
 - ARCH: "HUD, menus and settings (P1-008)", "Device aware prompts, rumble and fullscreen (P2-075)", "Key art presentation and full screen art ingest (P2-080)", "Subtitle framing (P1-023)"; the `src/core/input/` row of "Source map".
 - TECH: "Input", "Save".
 - GAME: "HUD", "Menus", "Accessibility", "Player verbs" (the input rule).
@@ -218,7 +218,7 @@ Notes: `harness/state/knowledge/verify-scripts-and-harness-tooling.md`; stills, 
 - Also: `CLAUDE.md` (the loop), `.claude/agents/verifier.md` when changing what the verifier runs.
 - Ship build (P7-197): `build/shipPlugin.mjs`, `src/web/shipPlan.ts`, `swSource.ts`, `swRegister.ts`, `src/render/gpuProbe.ts`; ARCH rows in "Tooling (outside `src/`)" and "Key art presentation" (the `src/web/` rows).
 - Compressed twins (P7-198): `build/mediaEncode.mjs` (KTX2 textures, Opus WebM and AAC m4a audio, cached in node_modules/.cache/nezumi-media), `src/assets/variants.ts`, `ktx2.ts`, `audioFormat.ts`; scenario `audio_twins`.
-- Source: `harness/bin/verify.mjs`, `browser.mjs`, `shoot.mjs`, `lib.mjs`, `task.mjs`, `freshreport.mjs`, `sweep.mjs`, `snapshot.mjs`, `lightcheck.mjs`, `lookproof.mjs`, `pageretry.mjs`, `budgetwait.mjs`, `scenariowatch.mjs`, `hangdiag.mjs`, `waitpredicate.mjs`, `shotretry.mjs`, `cliguard.mjs`, `gallery.mjs`, `dashboard.mjs`, `playcopy.mjs`, `shipcheck.mjs` (ship build smoke, P7-197), `deploy.mjs` (Pages deploy, P7-199, `DEPLOY.md`), `gatecheck.mjs`, `gateretry.mjs`, `propaudit.mjs`, `elevenlabs.mjs`, `elevenlabsLib.mjs`, `audiocheck.mjs`, `listening.mjs`; `harness/verify/scenarios.json`, `quick.json`, `shared_paths.json`, `scripts/`; `src/debug/api.ts`.
+- Source: `harness/bin/verify.mjs`, `browser.mjs`, `shoot.mjs`, `lib.mjs`, `task.mjs`, `freshreport.mjs`, `sweep.mjs`, `snapshot.mjs`, `lightcheck.mjs`, `lookproof.mjs`, `pageretry.mjs`, `budgetwait.mjs`, `scenariowatch.mjs`, `hangdiag.mjs`, `waitpredicate.mjs`, `shotretry.mjs`, `cliguard.mjs`, `gallery.mjs`, `dashboard.mjs`, `playcopy.mjs`, `shipcheck.mjs` (ship build smoke, P7-197), `deploy.mjs` (Worker deploy, P7-199 and P7-420, `DEPLOY.md`), `gatecheck.mjs`, `gateretry.mjs`, `propaudit.mjs`, `elevenlabs.mjs`, `elevenlabsLib.mjs`, `audiocheck.mjs`, `listening.mjs`; `harness/verify/scenarios.json`, `quick.json`, `shared_paths.json`, `scripts/`; `src/debug/api.ts`.
 
 ## Assets and ingest
 Notes: `harness/state/knowledge/assets-and-ingest.md`

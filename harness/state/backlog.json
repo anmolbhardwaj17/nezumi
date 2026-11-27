@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-27T13:07:08.569Z",
+  "updated": "2026-11-27T15:30:25.362Z",
   "phases": [
     {
       "id": "P0",
@@ -24989,14 +24989,16 @@
       "agent": "builder",
       "priority": 4,
       "kind": "tooling",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P7-445: harness/look_proof tracked size 36.7 MB vs the 40 MB test limit; replace finished PNG sets with JPG sheets.",
         "Deploy (2026-11-27): switch harness/bin/deploy.mjs from 'wrangler pages deploy' to 'wrangler deploy --name nezumi --assets dist-ship --compatibility-date 2026-11-01 --autoconfig=false' (the Pages project does not exist; Cloudflare made nezumi a Worker). Update deploy.test.mjs.",
-        "Deploy command now also needs --domain nezumi.anmolbhardwaj.com (production URL)."
+        "Deploy command now also needs --domain nezumi.anmolbhardwaj.com (production URL).",
+        "Paused by Anmol mid-build (2026-11-27): builder stopped; uncommitted work left in the tree (see git status). Resume by continuing from the working tree."
       ],
-      "created": "2026-11-24T16:33:07.007Z"
+      "created": "2026-11-24T16:33:07.007Z",
+      "started": "2026-11-27T14:35:49.798Z"
     },
     {
       "id": "P7-421",

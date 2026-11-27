@@ -3307,3 +3307,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-27 16:49 mentor message mmwyvwshs handled: Deployed to production: https://nezumi.anmolbhardwaj17.workers.dev (ship build 5ab036f4).
 - 2026-11-27 18:15 [P7-449] added: Hover thumbnail video: 7 to 8 s muted MP4 of game scenes and characters, ending on the NEZUMI logo
 - 2026-11-27 18:15 [P7-449] start (attempt 1): Hover thumbnail video: 7 to 8 s muted MP4 of game scenes and characters, ending on the NEZUMI logo
+- 2026-11-27 20:05 [P7-420] start (attempt 1): transitions.js: skip the loading bar line when no loading screen showed (stale record on dips); consolidate ui-menus-and-input.md (18 KB, over 12 KB)
+- 2026-11-27 21:02 mentor message mmwyz5ssn handled: Yes, possible. Tracked as P7-449: promo tools and edit plans are in harness/reports/promo. Left as is for your review.

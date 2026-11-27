@@ -17,6 +17,7 @@ Every agent reads this file. Then read only the notes for your task's area: `har
 | `rendering-and-lighting.md` | tone map, lights, materials, swap frames, GPU cost |
 | `look-and-life.md` | AO, bake, reflections, grade, volumes, look passes, all audio |
 | `ui-menus-and-input.md` | input, bindings, menus, HUD, loading, workshop |
+| `ui-touch-and-phone.md` | touch overlay, rotate card, phone and tablet HUD, cards, loading card |
 | `missions-dialogue-and-autopilot.md` | mission runtime, dialogue, cutscenes, speakers |
 | `den-save-and-shop.md` | den region, den hub lines, save, shop, keepsakes, prizes |
 | `autopilot-and-solutions.md` | the autopilot bot, steps, timed presses, mission solution scripts, checkpoints in scripts |

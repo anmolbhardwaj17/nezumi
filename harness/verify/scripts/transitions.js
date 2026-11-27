@@ -277,7 +277,9 @@ async function missionEnd(c) {
   const playAt = performance.now();
   // P7-194 / P7-205: the drawn bar's record of the last loading screen (loadingScreen.ts): updates and the longest wait between
   // them from its show to full. Noted, not failed (the 300 ms limit is P7-194's; a GC pause under load is a gap too).
-  const bar = ui().loading && ui().loading.bar;
+  // P7-420: the record is the last screen's: stale when this transition showed none (a dip into a same-look reload), so no bar line then.
+  const screenShown = (ui().loadingLog || []).slice(loadsBefore).some((l) => l.shown);
+  const bar = screenShown && ui().loading && ui().loading.bar;
   await wallWait(1500);
   const q = await stopRec(c.name);
   if (bar) note(`${c.name}: loading bar ${bar.updates} updates over ${bar.spanMs} ms, longest gap ${bar.maxGapMs} ms${bar.maxGapMs > 300 ? ' OVER 300' : ''}; gaps over 300 ms ${bar.over300.join(',') || 'none'}${bar.full ? '' : ' (never full)'}`);

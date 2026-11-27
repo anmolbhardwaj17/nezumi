@@ -1,6 +1,6 @@
-# Deploy NEZUMI to Cloudflare Pages
+# Deploy NEZUMI to Cloudflare
 
-The game goes to a Cloudflare Pages project called `nezumi`. Its address is https://nezumi.pages.dev.
+The game goes to a Cloudflare Worker called `nezumi` (a Worker with static assets, not a Pages project). Its address is https://nezumi.anmolbhardwaj.com.
 
 ## The one command
 
@@ -8,9 +8,9 @@ The game goes to a Cloudflare Pages project called `nezumi`. Its address is http
 npm run deploy
 ```
 
-It checks that you are logged in, builds the ship build (`npm run build:ship`), and uploads the `dist-ship/` folder with wrangler. It never uploads `dist/`. That folder is the test build and has debug tools in it.
+It checks that you are logged in, builds the ship build (`npm run build:ship`), and uploads the `dist-ship/` folder with `wrangler deploy`. The command always has `--autoconfig=false` (without it wrangler rewrites package.json, vite.config.ts and .gitignore) and `--domain nezumi.anmolbhardwaj.com`. It never uploads `dist/`. That folder is the test build and has debug tools in it.
 
-If the project `nezumi` does not exist yet, the script creates it on the first deploy. The production branch is `main`.
+The Worker and its custom domain are set up by the same command. There is no Pages project.
 
 ## One-time login
 
@@ -37,16 +37,16 @@ This builds the ship build and prints:
 - the total size and the biggest file
 - the address the game would get
 
-It uses no network and uploads nothing. It also warns if the build is over a Pages limit (20,000 files, 25 MB per file).
+It uses no network and uploads nothing. It also warns if the build is over a Workers assets limit (20,000 files, 25 MB per file).
 
-Other flags: `--skip-build` uses the `dist-ship/` that is already there. `--project <name>` and `--branch <name>` change the project and branch.
+Other flags: `--skip-build` uses the `dist-ship/` that is already there. `--name <worker>` and `--domain <host>` change the Worker name and the custom domain.
 
 ## Roll back
 
 Option 1, in the browser (fastest):
 
-1. Open the Cloudflare dashboard, then Workers & Pages, then `nezumi`.
-2. Open Deployments.
+1. Open the Cloudflare dashboard, then Workers & Pages, then the Worker `nezumi`.
+2. Open Deployments (Versions).
 3. Find the last good deployment, open its menu, and choose "Rollback to this deployment" (or "Rollback").
 
 The old version is live again within a minute or so.
@@ -57,7 +57,6 @@ Option 2, redeploy an older commit:
 2. `npm run deploy`
 3. `git checkout main`
 
-Every deploy records the git commit it was built from, so the Deployments list shows which commit each one is.
 
 ## If something fails
 
