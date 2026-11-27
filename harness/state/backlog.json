@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-27T11:19:05.649Z",
+  "updated": "2026-11-27T11:24:09.267Z",
   "phases": [
     {
       "id": "P0",
@@ -24993,7 +24993,8 @@
       "attempts": 0,
       "notes": [
         "From P7-445: harness/look_proof tracked size 36.7 MB vs the 40 MB test limit; replace finished PNG sets with JPG sheets.",
-        "Deploy (2026-11-27): switch harness/bin/deploy.mjs from 'wrangler pages deploy' to 'wrangler deploy --name nezumi --assets dist-ship --compatibility-date 2026-11-01 --autoconfig=false' (the Pages project does not exist; Cloudflare made nezumi a Worker). Update deploy.test.mjs."
+        "Deploy (2026-11-27): switch harness/bin/deploy.mjs from 'wrangler pages deploy' to 'wrangler deploy --name nezumi --assets dist-ship --compatibility-date 2026-11-01 --autoconfig=false' (the Pages project does not exist; Cloudflare made nezumi a Worker). Update deploy.test.mjs.",
+        "Deploy command now also needs --domain nezumi.anmolbhardwaj.com (production URL)."
       ],
       "created": "2026-11-24T16:33:07.007Z"
     },
