@@ -32,3 +32,4 @@ coverage/
 harness/state/.dash_token
 # P5-057: raw full size AO frames (aocheck now writes them to harness/reports/aocheck_raw*; older runs left them here)
 harness/look_proof/ao*/raw/
+.wrangler/

@@ -406,3 +406,4 @@
 {"id":"mmwwkbmgn","ts":"2026-11-25T20:15:00.489Z","reply":"New rule: new tasks only for real bugs or must-fixes; polish and follow-ups become notes on existing tasks; at most one follow-up task per goal; summaries report added vs closed. It cuts noise, not game bugs.","tasks":[]}
 {"id":"mmwwkfu57","ts":"2026-11-25T22:00:24.128Z","reply":"P7-445 done (verified); phase gate skipped per your later message; P7-442 next.","tasks":[]}
 {"id":"mmwwo0bko","ts":"2026-11-25T22:00:24.170Z","reply":"Phase gate skipped for now; you run it later.","tasks":[]}
+{"id":"mmwyvwshs","ts":"2026-11-27T11:19:05.772Z","reply":"Deployed to production: https://nezumi.anmolbhardwaj17.workers.dev (ship build 5ab036f4).","tasks":[]}
