@@ -23,52 +23,84 @@
   500,
   "poster.jpg"
  ],
- "grade": 0.5,
+ "grade": 0.35,
  "loopIn": 8,
  "shots": [
   {
-   "clip": "v3_shrine_crane",
-   "from": 10,
-   "n": 68,
+   "clip": "v4_neon_crane",
+   "from": 0,
+   "n": 60,
    "zoom": [
-    1.0,
-    1.0
+    1.06,
+    1.1
    ],
    "center": [
-    0.5,
-    0.5
+    [
+     0.55,
+     0.47
+    ],
+    [
+     0.53,
+     0.48
+    ]
    ]
   },
   {
-   "clip": "v3_sg_sideA",
-   "from": 6,
-   "n": 72,
+   "clip": "v4_rope_r",
+   "from": 18,
+   "n": 56,
    "zoom": [
-    1.0,
-    1.0
-   ],
-   "center": [
-    0.5,
-    0.5
-   ],
-   "overlap": 14
-  },
-  {
-   "clip": "v3_shiro",
-   "from": 4,
-   "n": 72,
-   "zoom": [
-    1.08,
+    1.15,
     1.2
    ],
    "center": [
     [
-     0.58,
-     0.52
+     0.46,
+     0.42
     ],
     [
-     0.56,
-     0.55
+     0.48,
+     0.42
+    ]
+   ],
+   "overlap": 14
+  },
+  {
+   "clip": "v4_miso1",
+   "from": 10,
+   "n": 56,
+   "zoom": [
+    1.12,
+    1.2
+   ],
+   "center": [
+    [
+     0.47,
+     0.58
+    ],
+    [
+     0.52,
+     0.57
+    ]
+   ],
+   "overlap": 14
+  },
+  {
+   "clip": "v4_tetsu",
+   "from": 10,
+   "n": 58,
+   "zoom": [
+    1.0,
+    1.12
+   ],
+   "center": [
+    [
+     0.5,
+     0.5
+    ],
+    [
+     0.55,
+     0.44
     ]
    ],
    "overlap": 14
@@ -76,7 +108,7 @@
  ],
  "logo": {
   "file": "harness/reports/promo/logo.png",
-  "n": 60,
+  "n": 56,
   "width": 0.62,
   "pop": 18,
   "from": 0.92,

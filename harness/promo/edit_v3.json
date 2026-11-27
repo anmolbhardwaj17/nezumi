@@ -1,0 +1,91 @@
+{
+ "fps": 30,
+ "size": [
+  1600,
+  1000
+ ],
+ "out": [
+  [
+   1600,
+   1000,
+   "nezumi_hover_1600x1000.mp4",
+   25
+  ],
+  [
+   800,
+   500,
+   "nezumi_hover_800x500.mp4",
+   24
+  ]
+ ],
+ "poster": [
+  800,
+  500,
+  "poster.jpg"
+ ],
+ "grade": 0.5,
+ "loopIn": 8,
+ "shots": [
+  {
+   "clip": "v3_shrine_crane",
+   "from": 10,
+   "n": 68,
+   "zoom": [
+    1.0,
+    1.0
+   ],
+   "center": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "clip": "v3_sg_sideA",
+   "from": 6,
+   "n": 72,
+   "zoom": [
+    1.0,
+    1.0
+   ],
+   "center": [
+    0.5,
+    0.5
+   ],
+   "overlap": 14
+  },
+  {
+   "clip": "v3_shiro",
+   "from": 4,
+   "n": 72,
+   "zoom": [
+    1.08,
+    1.2
+   ],
+   "center": [
+    [
+     0.58,
+     0.52
+    ],
+    [
+     0.56,
+     0.55
+    ]
+   ],
+   "overlap": 14
+  }
+ ],
+ "logo": {
+  "file": "harness/reports/promo/logo.png",
+  "n": 60,
+  "width": 0.62,
+  "pop": 18,
+  "from": 0.92,
+  "overshoot": 0.8,
+  "fadeIn": 0,
+  "logoIn": 14,
+  "fadeOut": 10,
+  "overlap": 14,
+  "bg": "#0B0E14",
+  "logoDelay": 12
+ }
+}

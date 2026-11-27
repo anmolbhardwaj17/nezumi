@@ -1,26 +1,34 @@
 {
- "_note": "P7-449 v3: three calm wides, each with its own camera move (node harness/bin/promoclip.mjs harness/promo/plan.json --size 1600x1000; cut with promocompose.mjs harness/promo/edit.json). v1 and v2 are plan_v1/plan_v2 and edit_v1/edit_v2.",
+ "_note": "P7-449 v4 teaser: neon crane, rope climb, Obaa Miso, Tetsu (node harness/bin/promoclip.mjs harness/promo/plan.json --size 1600x1000; cut with promocompose.mjs harness/promo/edit.json). Earlier versions: plan_v1..v3 and edit_v1..v3.",
  "clips": [
   {
-   "name": "v3_shrine_crane",
-   "setup": "window.__rig = (D, P) => {\n  const p = D.state().player.pos; const y = P.yaw; const f = [Math.sin(y), Math.cos(y)];\n  const s = window.__sm ? window.__sm.map((v, j) => v + (p[j] - v) * P.k) : p.slice();\n  window.__sm = s; window.__ri = (window.__ri || 0) + 1;\n  const u = Math.min(1, window.__ri / P.total); const e = u * u * (3 - 2 * u);\n  const a = P.a0 + (P.a1 - P.a0) * e; const r = P.r0 + (P.r1 - P.r0) * e; const h = P.h0 + (P.h1 - P.h0) * e;\n  const bx = -f[0], bz = -f[1]; const ca = Math.cos(a), sa = Math.sin(a);\n  const ox = bx * ca - bz * sa, oz = bx * sa + bz * ca;\n  D.setCamera({ pos: [s[0] + ox * r, s[1] + h, s[2] + oz * r], target: [s[0] + f[0] * P.lead, s[1] + P.ty, s[2] + f[1] * P.lead], fov: P.fov });\n};\nD.lockstep(true); D.timeScale(1); D.hud(false);\nawait D.loadRegion('inari_shrine', {\"time\": \"night\", \"weather\": \"fog\"}); await D.frames(60);\nD.region('cameraPlace', {feet: [4.0, 0.015, 5.0], yaw: 1.5708, pitch: 0.1}); await D.frames(40);\nwindow.__P = {\"a0\": 0.3, \"a1\": 0.1, \"r0\": 0.9, \"r1\": 1.6, \"h0\": 0.07, \"h1\": 0.6, \"lead\": 1.2, \"ty\": 0.3, \"fov\": 46, \"k\": 0.1, \"yaw\": 1.5708, \"total\": 104}; window.__sm = null; window.__ri = 0;\nwindow.__rig(D, window.__P); await D.frames(5);\nD.input('move', [0, 0.8]); D.input('sprint', false);\nfor (let w = 0; w < 24; w++) { window.__rig(D, window.__P); await D.frames(2); }",
+   "name": "v4_neon_crane",
+   "setup": "window.__rig = (D, P) => {\n  const p = D.state().player.pos; const y = P.yaw; const f = [Math.sin(y), Math.cos(y)];\n  const s = window.__sm ? window.__sm.map((v, j) => v + (p[j] - v) * P.k) : p.slice();\n  window.__sm = s; window.__ri = (window.__ri || 0) + 1;\n  const u = Math.min(1, window.__ri / P.total); const e = u * u * (3 - 2 * u);\n  const a = P.a0 + (P.a1 - P.a0) * e; const r = P.r0 + (P.r1 - P.r0) * e; const h = P.h0 + (P.h1 - P.h0) * e;\n  const bx = -f[0], bz = -f[1]; const ca = Math.cos(a), sa = Math.sin(a);\n  const ox = bx * ca - bz * sa, oz = bx * sa + bz * ca;\n  D.setCamera({ pos: [s[0] + ox * r, s[1] + h, s[2] + oz * r], target: [s[0] + f[0] * P.lead, s[1] + P.ty, s[2] + f[1] * P.lead], fov: P.fov });\n};\nD.lockstep(true); D.timeScale(1); D.hud(false);\nawait D.loadRegion('kurosawa_hq', {time: 'night', weather: 'storm'}); await D.frames(60);\nD.region('cameraPlace', {feet: [10.4, 0, 12.9], yaw: 1.94, pitch: 0.1}); await D.frames(40);\nwindow.__P = {\"yaw\": 1.94, \"a0\": 0.5, \"a1\": 0.25, \"r0\": 1.6, \"r1\": 2.0, \"h0\": 0.12, \"h1\": 0.45, \"lead\": 2.5, \"ty\": 0.6, \"fov\": 55, \"k\": 0.12, \"total\": 100}; window.__sm = null; window.__ri = 0;\nwindow.__rig(D, window.__P); await D.frames(5);\nD.input('move', [0, 0.8]);\nfor (let w = 0; w < 20; w++) { window.__rig(D, window.__P); await D.frames(2); }",
    "input": "window.__rig(D, window.__P);",
    "frames": 80,
    "every": 2,
    "probe": "JSON.stringify(D.state().player.pos)"
   },
   {
-   "name": "v3_sg_sideA",
-   "setup": "window.__rig = (D, P) => {\n  const p = D.state().player.pos; const y = P.yaw; const f = [Math.sin(y), Math.cos(y)];\n  const s = window.__sm ? window.__sm.map((v, j) => v + (p[j] - v) * P.k) : p.slice();\n  window.__sm = s; window.__ri = (window.__ri || 0) + 1;\n  const u = Math.min(1, window.__ri / P.total); const e = u * u * (3 - 2 * u);\n  const a = P.a0 + (P.a1 - P.a0) * e; const r = P.r0 + (P.r1 - P.r0) * e; const h = P.h0 + (P.h1 - P.h0) * e;\n  const bx = -f[0], bz = -f[1]; const ca = Math.cos(a), sa = Math.sin(a);\n  const ox = bx * ca - bz * sa, oz = bx * sa + bz * ca;\n  D.setCamera({ pos: [s[0] + ox * r, s[1] + h, s[2] + oz * r], target: [s[0] + f[0] * P.lead, s[1] + P.ty, s[2] + f[1] * P.lead], fov: P.fov });\n};\nD.lockstep(true); D.timeScale(1); D.hud(false);\nawait D.loadRegion('shotengai', {\"time\": \"night\", \"weather\": \"rain\"}); await D.frames(60);\nD.region('cameraPlace', {feet: [1.6, 0, 0.9], yaw: 1.5708, pitch: 0.1}); await D.frames(40);\nwindow.__P = {\"a0\": 1.5708, \"a1\": 1.45, \"r0\": 0.95, \"r1\": 0.95, \"h0\": 0.07, \"h1\": 0.08, \"lead\": 0.0, \"ty\": 0.07, \"fov\": 44, \"k\": 0.2, \"yaw\": 1.5708, \"total\": 104}; window.__sm = null; window.__ri = 0;\nwindow.__rig(D, window.__P); await D.frames(5);\nD.input('move', [0, 0.8]); D.input('sprint', false);\nfor (let w = 0; w < 24; w++) { window.__rig(D, window.__P); await D.frames(2); }",
-   "input": "window.__rig(D, window.__P);",
+   "name": "v4_rope_r",
+   "setup": "window.__rig = (D, P) => {\n  const p = D.state().player.pos; const y = P.yaw; const f = [Math.sin(y), Math.cos(y)];\n  const s = window.__sm ? window.__sm.map((v, j) => v + (p[j] - v) * P.k) : p.slice();\n  window.__sm = s; window.__ri = (window.__ri || 0) + 1;\n  const u = Math.min(1, window.__ri / P.total); const e = u * u * (3 - 2 * u);\n  const a = P.a0 + (P.a1 - P.a0) * e; const r = P.r0 + (P.r1 - P.r0) * e; const h = P.h0 + (P.h1 - P.h0) * e;\n  const bx = -f[0], bz = -f[1]; const ca = Math.cos(a), sa = Math.sin(a);\n  const ox = bx * ca - bz * sa, oz = bx * sa + bz * ca;\n  D.setCamera({ pos: [s[0] + ox * r, s[1] + h, s[2] + oz * r], target: [s[0] + f[0] * P.lead, s[1] + P.ty, s[2] + f[1] * P.lead], fov: P.fov });\n};\nD.lockstep(true); D.timeScale(1); D.hud(false);\nawait D.loadRegion('harbor', {time: 'night', weather: 'storm'}); await D.frames(90);\nD.region('aiCones', {on: false}); D.region('gusts', {debris: false}); D.region('gusts', {seek: 'quiet'});\nconst TOP = [41.86, 28.36];\nwindow.__ropeStep = () => { const p = D.state().player.pos; const dx = TOP[0] - p[0], dz = TOP[1] - p[2]; const l = Math.hypot(dx, dz) || 1; const yaw = D.region('cameraYaw'); const f = [Math.sin(yaw), Math.cos(yaw)]; const r = [-Math.cos(yaw), Math.sin(yaw)]; D.input('move', [(dx * r[0] + dz * r[1]) / l * 0.9, (dx * f[0] + dz * f[1]) / l * 0.9]); };\nD.region('cameraPlace', {feet: [40.2, 0.4, 25.95], yaw: 0.66, pitch: 0.25}); await D.frames(30);\nfor (let i = 0; i < 300 && D.state().player.mode !== 'balance'; i++) { window.__ropeStep(); await D.frames(1); }\nwindow.__P = {\"yaw\": 0.603, \"a0\": 1.45, \"a1\": 1.7, \"r0\": 1.0, \"r1\": 0.95, \"h0\": 0.06, \"h1\": 0.1, \"lead\": 0.0, \"ty\": 0.04, \"fov\": 42, \"k\": 0.18, \"total\": 100}; window.__sm = null; window.__ri = 0;\nfor (let w = 0; w < 16; w++) { window.__ropeStep(); window.__rig(D, window.__P); await D.frames(2); }",
+   "input": "window.__ropeStep(); window.__rig(D, window.__P);",
    "frames": 80,
    "every": 2,
-   "probe": "JSON.stringify(D.state().player.pos)"
+   "probe": "JSON.stringify([D.state().player.pos, D.state().player.mode])"
   },
   {
-   "name": "v3_shiro",
-   "setup": "D.lockstep(true); D.timeScale(4); D.hud(false); D.ui('cutscene', {id: 'CH3_end'});",
-   "ready": "(() => { const c = D.ui('state').cutscene; if (c && c.playing && c.shot === 'CH3_end_s6' && c.shotT >= 0.2 - 0.5) D.timeScale(1); return !!c && c.playing && c.shot === 'CH3_end_s6' && !c.waiting && c.shotT >= 0.2 && ((c.view && c.view.fade) || 0) < 0.02; })()",
+   "name": "v4_miso1",
+   "setup": "D.lockstep(true); D.timeScale(4); D.hud(false); D.ui('cutscene', {id: 'M02_outro'});",
+   "ready": "(() => { const c = D.ui('state').cutscene; if (c && c.playing && c.shot === 'M02_outro_s1' && c.shotT >= 0.3 - 0.5) D.timeScale(1); return !!c && c.playing && c.shot === 'M02_outro_s1' && !c.waiting && c.shotT >= 0.3 && ((c.view && c.view.fade) || 0) < 0.02; })()",
+   "pre": "D.timeScale(1);",
+   "frames": 80,
+   "every": 2
+  },
+  {
+   "name": "v4_tetsu",
+   "setup": "D.lockstep(true); D.timeScale(4); D.hud(false); D.ui('cutscene', {id: 'M22_intro'});",
+   "ready": "(() => { const c = D.ui('state').cutscene; if (c && c.playing && c.shot === 'M22_intro_s1' && c.shotT >= 0.3 - 0.5) D.timeScale(1); return !!c && c.playing && c.shot === 'M22_intro_s1' && !c.waiting && c.shotT >= 0.3 && ((c.view && c.view.fade) || 0) < 0.02; })()",
    "pre": "D.timeScale(1);",
    "frames": 80,
    "every": 2
