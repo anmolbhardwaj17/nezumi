@@ -50,6 +50,16 @@ export const CROW = {
   refuge: 1.8,
   /** Lock time before the dive (s). */
   lock: 1.2,
+  /**
+   * P7-437: the stoop lines up in the player's view. In a lock the crow leaves its circle for a small loop `reach` m out
+   * from the rat along the camera's flat forward (loop radius `loop` m, `height` m over the rat's feet: a flatter stoop than
+   * one from the circle's 6 to 10 m, so the start sits in the frame over the rat), blended in over `blend` s (and
+   * out again over `blend` s once the lock ends without a dive). So the dive comes at the rat from in front of the lens, not
+   * from over or behind the camera. The dive at a rat is then a straight stoop onto the spot (`dive.stoopPow`: it speeds
+   * up), not the old late vertical drop, so it stays in the follow frame from its first frame. Times are unchanged: the
+   * lock, the dive, the aim fix, the hit and the dodge window are as before.
+   */
+  line: { reach: 5.5, height: 4.6, loop: 0.7, blend: 1.0 },
   dive: {
     /** Dive length (s): the shadow telegraph grows over all of it. */
     time: 1.0,
@@ -59,6 +69,8 @@ export const CROW = {
     strikeY: 0.14,
     /** Vertical ease exponent (the stoop drops late and fast) and horizontal ease (closes over the spot early). */
     dropPow: 1.7,
+    /** P7-437: a dive at the rat flies a straight line to the strike point, its progress `u ** stoopPow` (it speeds up). */
+    stoopPow: 1.35,
   },
   hit: {
     radius: 0.35,
@@ -95,3 +107,9 @@ export const KARASU_IDLE = {
   hopHeight: 0.09,
   hopTurn: 0.45,
 } as const;
+
+/**
+ * P7-437 negative control (debug only, `region('crows', {op: 'oldSwoop', on})`): `old` flies the pre P7-437 swoop (no line
+ * up in the view, the late vertical drop, no sky framing), so a framing probe can show it catches the old fault.
+ */
+export const crowSwoopDebug = { old: false };

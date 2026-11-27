@@ -1256,6 +1256,31 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         at.x = Math.min(w - EYE_BOX[0] / 2, Math.max(EYE_BOX[0] / 2, at.x + d.dx));
         at.y = Math.min(h - EYE_BOX[1] / 2, Math.max(EYE_BOX[1] / 2, at.y + d.dy));
       }
+      // P7-437: nor on its own crow: a crow lined up in front of the lens (and diving) is in the picture, near the top of the
+      // ring; the eye moves out along its direction, or in toward the centre when the edge stops it, until the bird is clear.
+      if (ai.kind === 'crow') {
+        const sp = projectToScreen(camera, ai.pos, w, h);
+        if (sp.onScreen) {
+          const up = projectToScreen(camera, [ai.pos[0], ai.pos[1] + 0.45, ai.pos[2]], w, h);
+          const half = Math.max(18, Math.min(h * 0.3, Math.abs(up.y - sp.y)));
+          const bird = { x0: sp.x - half * 1.2, y0: sp.y - half * 0.8, x1: sp.x + half * 1.2, y1: sp.y + half * 0.8 };
+          // Out along its direction first, then to either side, then in; the first place clear of the bird and the rat wins.
+          const c0 = Math.cos(angle);
+          const s0 = Math.sin(angle);
+          for (const dir of [{ x: c0, y: s0 }, { x: -s0, y: c0 }, { x: s0, y: -c0 }, { x: -c0, y: -s0 }]) {
+            if (!rectsOverlap(rectAt(at.x, at.y, EYE_BOX[0], EYE_BOX[1]), bird)) break;
+            const d = pushClear(rectAt(at.x, at.y, EYE_BOX[0], EYE_BOX[1]), bird, dir);
+            const nx = Math.min(w - EYE_BOX[0] / 2, Math.max(EYE_BOX[0] / 2, at.x + d.dx));
+            const ny = Math.min(h - EYE_BOX[1] / 2, Math.max(EYE_BOX[1] / 2, at.y + d.dy));
+            const r = rectAt(nx, ny, EYE_BOX[0], EYE_BOX[1]);
+            if (!rectsOverlap(r, bird) && !(ratRect && rectsOverlap(r, ratRect))) {
+              at.x = nx;
+              at.y = ny;
+              break;
+            }
+          }
+        }
+      }
       const shown = kind !== 'unaware';
       const pulse = Math.min(1, Math.max(0, ai.pulse ?? 0));
       widget.set({ x: at.x, y: at.y, angle, kind, fill: ai.meter, colorblind: cb, shown, pulse });

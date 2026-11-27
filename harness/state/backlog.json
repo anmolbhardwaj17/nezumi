@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-27T21:32:30.125Z",
+  "updated": "2026-11-27T21:32:43.305Z",
   "phases": [
     {
       "id": "P0",
@@ -24279,7 +24279,8 @@
       "notes": [
         "From P7-166 verifier: market grey upper hind leg in cat_match_market_ratcam; market left ear tip ragged, right ear dark.",
         "From P7-445 verifier: shiro_seq_slip_hang side shots 7 to 16 borderline dim (mean about 0.085), look at lighting in the cat polish pass.",
-        "Polish from P7-430 verify (if it fits there, else ignore): at 1280x720 Subtitle Large plus Text 150 the rat's tail tip may touch the subtitle box top; body is clear."
+        "Polish from P7-430 verify (if it fits there, else ignore): at 1280x720 Subtitle Large plus Text 150 the rat's tail tip may touch the subtitle box top; body is clear.",
+        "Ignore the P7-430 subtitle tail note above: it is not cat work and is out of scope here."
       ],
       "created": "2026-11-20T15:45:28.168Z"
     },
@@ -25268,10 +25269,11 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-25T01:23:04.324Z"
+      "created": "2026-11-25T01:23:04.324Z",
+      "started": "2026-11-27T21:32:43.305Z"
     },
     {
       "id": "P7-436",
@@ -25298,10 +25300,11 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-25T03:09:47.353Z"
+      "created": "2026-11-25T03:09:47.353Z",
+      "started": "2026-11-27T21:32:43.259Z"
     },
     {
       "id": "P7-438",

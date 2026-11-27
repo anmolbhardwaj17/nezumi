@@ -9,6 +9,7 @@
 //     one crow eye and no two of the marker, the eye and the cover tags overlap
 //   2 the look follows the crow into the start of its stoop, then lets go: by 0.5 of the dive the camera is back on the rat
 //     and the grown shadow (one crow eye, alert, no stacked markers; shot m22_teach_shadow); no other crow locks or dives
+//      P7-437: every frame of the stoop, from its start to the miss, the crow and the rat's drawn box are in the frame
 //   3 a dodge pressed then (input only) makes it miss: ai:crow miss dodge,
 //     mission:event crow_dodged, no pip lost (shot m22_teach_dodged)
 const D = window.__nezumi.debug;
@@ -78,7 +79,26 @@ try {
   await until('the taught dive starts', () => tutor() && tutor().mode === 'dive', 4);
   const lockLen = S.clock().t - t0;
   note(`dive at ${lockLen.toFixed(2)}s`);
-  await until('the shadow grown', () => tutor() && tutor().mode === 'dive' && tutor().diveU >= 0.5, 2);
+  // P7-437: every frame of the stoop the crow (its centre) and the rat's drawn box are in the frame.
+  const offFrames = [];
+  let swoopFrames = 0;
+  const swoopCheck = () => {
+    const c = tutor();
+    if (!c || c.mode !== 'dive') return;
+    swoopFrames++;
+    const sc = onScreen(c.pos);
+    const box = D.region('ratBox');
+    const ratOk = box && box.visible && box.x0 >= 0 && box.y0 >= 0 && box.x1 <= box.w && box.y1 <= box.h;
+    if (!sc.on || !ratOk) offFrames.push(`u ${c.diveU} crow ${JSON.stringify(sc)} rat ${ratOk ? 'on' : JSON.stringify(box)}`);
+  };
+  {
+    const t0d = S.clock().t;
+    while (!(tutor() && tutor().mode === 'dive' && tutor().diveU >= 0.5)) {
+      if (S.clock().t - t0d > 2) return fail('the shadow did not grow to 0.5 of the dive within 2 s');
+      swoopCheck();
+      await S.frames(1);
+    }
+  }
   if (D.region('crows').teach) return fail(`the look up still runs late in the dive: ${JSON.stringify(D.region('crows').teach)}`);
   const sh = tutor().shadow;
   const ratScr = onScreen(player().pos);
@@ -94,7 +114,17 @@ try {
   await S.shot('m22_teach_shadow');
   const pips0 = player().health.pips;
   await S.press('dodge');
-  await until('the miss', () => evAfter(tEv, (e) => e.type === 'ai:crow' && e.data.id === id && (e.data.phase === 'miss' || e.data.phase === 'hit')).length > 0, 3);
+  {
+    const t0m = S.clock().t;
+    while (evAfter(tEv, (e) => e.type === 'ai:crow' && e.data.id === id && (e.data.phase === 'miss' || e.data.phase === 'hit')).length === 0) {
+      if (S.clock().t - t0m > 3) return fail('no miss or hit within 3 s of the dodge');
+      swoopCheck();
+      await S.frames(1);
+    }
+  }
+  note(`swoop frames ${swoopFrames}, off ${offFrames.length}`);
+  if (swoopFrames < 20) return fail(`too few stoop frames sampled: ${swoopFrames}`);
+  if (offFrames.length) return fail(`${offFrames.length} of ${swoopFrames} stoop frames with the crow or the rat off the frame: ${offFrames.slice(0, 4).join(' | ')}`);
   const end = evAfter(tEv, (e) => e.type === 'ai:crow' && e.data.id === id && (e.data.phase === 'miss' || e.data.phase === 'hit'))[0];
   if (end.data.phase !== 'miss' || end.data.why !== 'dodge') return fail(`the taught dive did not miss on the dodge: ${JSON.stringify(end.data)}`);
   await until('crow_dodged', () => evAfter(tEv, mEvent('crow_dodged')).length > 0, 2);

@@ -102,7 +102,9 @@ try {
   const karasu = (snap.crows || []).find((c) => c.id === 'karasu');
   if (!karasu || !karasu.npc || karasu.look !== 'karasu') return fail(`no perched Karasu: ${JSON.stringify(snap.crows)}`);
   note(`crow_a ${c0.mode} alt ${c0.alt} at ${JSON.stringify(c0.pos)}; karasu ${karasu.mode} at ${JSON.stringify(karasu.pos)}; tuning ${JSON.stringify(snap.tuning)}`);
-  if (c0.alt < 6 || c0.alt > 10) return fail(`crow_a circles ${c0.alt} m over the roof (6 to 10)`);
+  // P7-437: a locking crow lines its stoop up lower, CROW.line.height m over the rat (the flatter dive); circling, 6 to 10 m.
+  const lo = c0.mode === 'lock' && snap.tuning.line ? snap.tuning.line.height - 0.6 : 6;
+  if (c0.alt < lo || c0.alt > 10) return fail(`crow_a ${c0.mode === 'lock' ? 'lines up' : 'circles'} ${c0.alt} m over the roof (${lo} to 10)`);
 
   // ---- A: a rat standing in the open is dived and hit.
   let t0 = await fresh('open', 3.6);

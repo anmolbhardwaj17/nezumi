@@ -86,6 +86,11 @@ export interface VerbContext {
    * his eyes. Only when he is off screen and the player does not own the view (`CameraRig` `attend`).
    */
   cameraAttend?: () => Vec3Tuple | null;
+  /**
+   * P7-437: a crow diving at the rat (or lined up for it): the follow camera tilts up to keep it and the rat in one frame,
+   * the Thread-Line hook aim's framing (`CAMERA.hookAim`), or null.
+   */
+  cameraSky?: () => Vec3Tuple | null;
   /** P4-029: a follower the follow camera keeps in view (the kitten on young Tetsu's trail), or null (`CAMERA.follower`). */
   cameraFollower?: () => Vec3Tuple | null;
   /** P5-029: while a boss fight runs, what the boss camera frames beside Haru (`bossCam.ts`), else null. */

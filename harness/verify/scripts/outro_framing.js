@@ -12,6 +12,9 @@
 //   - the lens stands 0.25 m or more from every drawn point of a rat in the frame, and the subtitle box covers none of them;
 //   - the speaker of the line on screen, when on stage (Haru or a cast rat: handler lines are off screen by design), is whole;
 //   - `WANT` names who must be whole in each shot (the two shot, the close, the closing shot that shows the result).
+//   - P7-435: `inset` lines (an off screen speaker shown in an inset card, M22's Ginko): while one is on screen the card is
+//     shown, whole inside the picture between the bars, clear of the subtitle box, and over no point of a rat on stage; a
+//     case whose inset line plays gets an extra still `outro_<mxx>_inset` 0.8 s into the line.
 // Stills: each shot 1.2 s in, and the closing shot again 1.2 s before its end (sheet_outro_ch12, four a mission; M22 five).
 // FAILS on any bad sample, a shot with no samples, an outro that does not play on the last objective, or no results after it.
 // Negative control NEZUMI_QUERY=outroneg=1: the set's first case only (ch12: M01; ch35: the NEG case), s1 with a camera
@@ -24,6 +27,8 @@ const S = window.__sim;
 const NEGQ = (location.search.match(/[?&]outroneg=(\w+)/) || [])[1] || null;
 const NEG = !!NEGQ;
 const SET = (location.search.match(/[?&]outroset=(\w+)/) || [])[1] || 'ch12';
+// P7-435: a phone page (scenario outro_m22_phone, 844 x 390) names its stills outro_phone_<mxx>_*.
+const PHONE = innerWidth < 900 ? '_phone' : '';
 const log = [];
 const note = (s) => log.push(`${S.clock().t.toFixed(2)}s ${s}`);
 const M = () => D.mission('state');
@@ -53,7 +58,7 @@ const KARASU = () => {
   return [{ who: 'karasu', pts: [0.03, 0.1, 0.17, 0.24, 0.3].map((h) => [p[0], p[1] + h, p[2]]) }];
 };
 const CH35 = [
-  { m: 'M22', checkpoint: 3, extra: KARASU, want: { s1: ['haru', 'karasu'], s2: ['haru'], s3: ['karasu'], s4: ['haru'] } },
+  { m: 'M22', checkpoint: 3, extra: KARASU, want: { s1: ['haru', 'karasu'], s2: ['haru'], s3: ['karasu'], s4: ['haru'] }, inset: ['M22_310'] },
   { m: 'M23', checkpoint: 4, via: 'roof_eaves', want: { s1: ['haru'], s2: ['haru'], s3: ['haru'] } },
   { m: 'M26', checkpoint: 2, want: { s1: ['haru'], s2: ['haru'], s3: ['haru'] } },
   // P7-191: s1 over Denki's shoulder at Haru, s2 Haru close (Denki out of frame), s3 the pair from the lane's north end.
@@ -146,6 +151,9 @@ async function watch(c) {
   let nextAt = 0;
   const took = new Set();
   let speaker = null;
+  let lineId = null;
+  let lineT = 0;
+  let insetSeen = 0;
   let lastLineT = -1;
   while (cut().playing && cut().id === outro) {
     await S.frames(1);
@@ -155,6 +163,15 @@ async function watch(c) {
       if (e.type !== 'dialogue:line' || e.t < t0 || e.t <= lastLineT) continue;
       lastLineT = e.t;
       speaker = e.data.offscreen || e.data.away ? null : e.data.speaker;
+      lineId = e.data.line || null;
+      lineT = e.t;
+    }
+    const insetOn = !!(c.inset && lineId && c.inset.includes(lineId));
+    if (insetOn && !took.has('inset') && S.clock().t - lineT >= 0.8) {
+      took.add('inset');
+      const name = `outro${PHONE}_${c.m.toLowerCase()}_inset`;
+      await S.shot(name);
+      shotNames.push(name);
     }
     row.log = cs.shots;
     const tc = cs.t ?? 0;
@@ -167,7 +184,7 @@ async function watch(c) {
     // Stills: 1.2 s into each shot, and 1.2 s before the closing shot's end.
     if (!took.has(shot) && st >= 1.2) {
       took.add(shot);
-      const name = `outro_${c.m.toLowerCase()}_${key}`;
+      const name = `outro${PHONE}_${c.m.toLowerCase()}_${key}`;
       await S.shot(name);
       shotNames.push(name);
     }
@@ -175,7 +192,7 @@ async function watch(c) {
     const lastKey = tl.length ? String(tl[tl.length - 1].id).slice(-2) : 's3';
     if (key === lastKey && sh && !took.has('end') && tc >= sh.end - 1.2) {
       took.add('end');
-      const name = `outro_${c.m.toLowerCase()}_${lastKey}_end`;
+      const name = `outro${PHONE}_${c.m.toLowerCase()}_${lastKey}_end`;
       await S.shot(name);
       shotNames.push(name);
     }
@@ -222,6 +239,28 @@ async function watch(c) {
       else if (state[who] !== 'whole') problems.push(`${tag}: ${who} is not whole in the frame (${state[who]})`);
     }
     if (q && speaker && speaker in state && state[speaker] !== 'whole') problems.push(`${tag}: the speaker ${speaker} is ${state[speaker]} while the line is on screen`);
+    // P7-435: the inset card of the off screen speaker (from 0.4 s into her line: its fade in).
+    if (insetOn && q && S.clock().t - lineT >= 0.4) {
+      const ins = cs.view && cs.view.inset;
+      const rc = ins && ins.rect;
+      if (!ins || !ins.shown || !rc) problems.push(`${tag}: no inset card while ${lineId} is on screen (${JSON.stringify(ins)})`);
+      else {
+        insetSeen++;
+        if (rc[0] < 0 || rc[2] > W || rc[1] < H * 0.1 - 1 || rc[3] > H * 0.9 + 1) problems.push(`${tag}: the inset card is not whole inside the picture: ${JSON.stringify(rc)}`);
+        if (q && rc[0] < q.right && rc[2] > q.left && rc[1] < q.bottom && rc[3] > q.top) problems.push(`${tag}: the inset card overlaps the subtitle box`);
+        if (rc[3] - rc[1] < 110) problems.push(`${tag}: the inset card is ${rc[3] - rc[1]} px tall (under 110)`);
+        rats.forEach((r, i) => {
+          if (state[r.who] === 'out') return;
+          sc.pts.slice(i * 5, i * 5 + 5).forEach((b, k) => {
+            if (b.on && b.x > rc[0] && b.x < rc[2] && b.y > rc[1] && b.y < rc[3]) problems.push(`${tag}: the inset card is over ${r.who}'s ${NAMES[k]}`);
+          });
+        });
+      }
+    }
+  }
+  if (c.inset && D.events().some((e) => e.type === 'dialogue:line' && e.t >= t0 && c.inset.includes(e.data.line))) {
+    note(`${c.m} inset card on ${insetSeen} samples`);
+    if (insetSeen < 4) problems.push(`${c.m}: the inset card was judged on ${insetSeen} samples only`);
   }
   note(`${c.m} shot log ${JSON.stringify(row.log)}`);
   for (const s of row.log || []) if (s.fallback && s.fallback !== 'none') problems.push(`${c.m}: ${s.id} camera fell back (${s.fallback})`);

@@ -1261,6 +1261,19 @@ body.retry-card-up .hud-prompt-slot { opacity: 0; }
   font-family: var(--font-ui); font-size: 15px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(232, 224, 208, 0.72);
 }
 .cut-skip.holding { color: var(--bone); }
+/* P7-435: the inset card of a speaker who is not in the shot (Ginko watching from afar while she speaks): a framed bust in
+   the picture's top left (inside the bars), the subtitle box's frame and corner ticks. Fades in when shown. */
+.cut-inset {
+  position: absolute; left: max(4vw, env(safe-area-inset-left)); top: calc(10vh + clamp(10px, 2.6vh, 28px));
+  height: clamp(118px, 34vh, 320px); aspect-ratio: 3 / 4; box-sizing: border-box;
+  border: 1px solid var(--sodium); background: var(--night); box-shadow: var(--glow), 0 0 14px rgba(255, 158, 61, 0.25), 0 6px 18px rgba(5, 7, 11, 0.6);
+  opacity: 0; transform: translateY(-6px); transition: opacity 220ms ease-out, transform 220ms ease-out; will-change: opacity, transform;
+}
+.cut-inset.right { left: auto; right: max(4vw, env(safe-area-inset-right)); }
+.cut-inset.on { opacity: 1; transform: none; }
+.cut-inset::before { content: ''; position: absolute; left: -4px; top: -4px; width: 12px; height: 12px; border-left: 2px solid var(--lantern-red); border-top: 2px solid var(--lantern-red); }
+.cut-inset::after { content: ''; position: absolute; right: -4px; bottom: -4px; width: 12px; height: 12px; border-right: 2px solid var(--lantern-red); border-bottom: 2px solid var(--lantern-red); }
+.cut-inset-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0%; }
 /* P7-222: the opening's motion on a painted still and its typed captions (place names, rules, name tags). */
 .cut-still-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .cut-caps { position: absolute; left: max(5.5vw, env(safe-area-inset-left)); top: calc(10vh + clamp(14px, 3.2vh, 34px)); display: flex; flex-direction: column; gap: 14px; max-width: 62vw; }

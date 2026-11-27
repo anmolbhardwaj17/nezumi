@@ -1054,6 +1054,9 @@ async function boot(): Promise<void> {
       get currentId() {
         return dialogue.currentId;
       },
+      get lineId() {
+        return dialogue.currentLineId;
+      },
     },
     linesFor: async (shot) => {
       if (shot.dialogue) {

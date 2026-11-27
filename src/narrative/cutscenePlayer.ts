@@ -142,6 +142,8 @@ export interface CutsceneHost {
     readonly currentId: string | null;
     /** P7-357: the line on screen waits for its voice file (a slow network): the shot holds its clock meanwhile. */
     readonly holding?: boolean;
+    /** P7-435: the id of the line on screen now, or null (an inset card follows it). */
+    readonly lineId?: string | null;
   };
   /** The lines a shot will play (its dialogue, filtered by `lines`, or the `lines` looked up by id). */
   linesFor(shot: ShotDef): Promise<DialogueLine[]>;
@@ -163,6 +165,8 @@ export interface CutsceneHost {
      * text shaped and drawn), so a caption's first frame lays out nothing new.
      */
     prepareCaptions?(caps: CaptionFrame[]): void;
+    /** P7-435: the inset card of a speaker not in the shot (`CutsceneDef.insets`), or null for none. */
+    setInset?(inset: { id: string; url: string | null; side: 'left' | 'right' } | null): void;
   };
   hud(on: boolean): void;
   imageUrl(id: string): string | null;
@@ -595,7 +599,15 @@ export class CutscenePlayer {
     if (!cur) {
       this.host.view.setCaptions?.([]);
       this.host.view.setLens?.(null);
+      this.host.view.setInset?.(null);
       return;
+    }
+    // P7-435: an inset card of an off screen speaker while its line is on screen (not over a card or a dip to black).
+    {
+      const ln = this.host.dialogue.lineId ?? null;
+      const ins = ln && !cur.def.card && !this.waiting ? (this.def.insets ?? []).find((i) => i.line === ln) : undefined;
+      const url = ins ? (this.host.imageUrl(ins.image) ?? (ins.fallback ? this.host.imageUrl(ins.fallback) : null)) : null;
+      this.host.view.setInset?.(ins && url ? { id: ins.line, url, side: ins.side ?? 'left' } : null);
     }
     const ts = tl.shots[cur.index];
     const u = ts && ts.end > ts.start ? Math.min(1, Math.max(0, (t - ts.start) / (ts.end - ts.start))) : 1;

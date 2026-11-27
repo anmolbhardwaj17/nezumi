@@ -357,12 +357,10 @@ const CREATURE_HEAR = 3;
 const CONE_TUNED_BOOST = 0.7;
 
 /**
- * P7-178: the taught crow dive's look up follows the crow into the first `diveU` of its dive (the stoop starts on screen),
- * then lets go quickly (`outTau`, s) so the view is back on the rat and the shadow well before the aim is fixed. At most
- * `max` s in all.
+ * P7-178: the taught crow dive's look runs into the first `diveU` of its dive, at most `max` s in all.
  */
-/** P7-178 the taught dive's look; P7-207 `slide`/`rise`: the view's pivot moves this far toward the crow (m, clear of walls) and up. */
-const TEACH_CAM = { diveU: 0.2, outTau: 0.1, max: 5, slide: 0.75, rise: 0.15, wallGap: 0.25 } as const;
+/** P7-178 the taught dive's look (P7-437: no camera shot of its own, the sky framing shows the crow). */
+const TEACH_CAM = { diveU: 0.2, max: 5 } as const;
 
 export class RegionRuntime {
   readonly manager: RegionManager;
@@ -445,7 +443,7 @@ export class RegionRuntime {
    * P7-178: a taught crow dive's look up (`crowTeach`): the follow camera turns to the crow overhead for `look` s of sim (a
    * cutscene shot's aim, the camera stays behind the rat), then lets go (the rig eases back). Null when none runs.
    */
-  private crowTeachCam: { id: string; t: number; weight: number; off?: [number, number, number] } | null = null;
+  private crowTeachCam: { id: string; t: number; weight: number } | null = null;
   /**
    * P7-179: a mission's local camera hint (`MissionScriptHost.cameraHint`): a yaw the follow camera turns to and holds like look
    * input, over the region's own guide, until the script clears it (M27's sill: the way out over the plank). Null when none.
@@ -529,6 +527,8 @@ export class RegionRuntime {
     // P2B-015: no footsteps while a cutscene plays (a cutscene may load regions, so the flag lives here, not on the player).
     this.game.bus.on('cutscene:start', () => {
       this.cutscenePlaying = true;
+      // P7-437: a crow strike's knockback stops: a hit just before an outro shoved Haru off the mark its shots frame him on.
+      this.crowKnock = null;
     });
     this.game.bus.on('cutscene:end', () => {
       this.cutscenePlaying = false;
@@ -2076,6 +2076,7 @@ export class RegionRuntime {
       cameraFollower: () => this.kitten?.cameraTarget() ?? null,
       // P7-294: a counting man looking up near the rat: the camera may turn a little to show him (never against look input).
       cameraAttend: () => this.guards?.scanAttend() ?? null,
+      cameraSky: () => this.crows?.skyFrame() ?? null,
       // P5-029: in a boss fight the boss camera frames Gonzo, his grunts near Haru and the danger (BossHost.cameraFrame).
       cameraBoss: (f: Vec3Tuple) => this.bossCamFrame(f),
       ...(built.tubeAt ? { tubeAt: (f: Vec3Tuple, behind?: { yaw: number; dist: number }) => built.tubeAt?.(f, behind) ?? null } : {}),
@@ -2547,7 +2548,15 @@ export class RegionRuntime {
         return hit ? hit.point.y : null;
       },
       night: () => this.currentVariant().time === 'night',
+      view: () => {
+        const p = this.player;
+        if (!p) return null;
+        const yaw = p.rig.moveBase;
+        return [Math.sin(yaw), Math.cos(yaw)];
+      },
       onHit: (id, e) => this.crowStrike(id, e),
+      // P7-437: no crow sees the rat while a cutscene plays (a dive in flight misses; Karasu still looks at him).
+      hold: () => this.cutscenePlaying,
     });
     this.crows = crows;
     for (const spec of built.actors ?? []) {
@@ -2603,9 +2612,11 @@ export class RegionRuntime {
   }
 
   /**
-   * P7-178: the taught dive's look up, one fixed step: the view aims at the crow while it locks (the held lock the line is read
-   * in) and into the start of its stoop (`TEACH_CAM.diveU`), then lets go (the rig eases back to the rat and the shadow). Over
-   * early on a lost lock (cover) or a knock out.
+   * P7-178: the taught dive's look, one fixed step: it runs while the crow locks (the held lock the line is read in) and into
+   * the start of its stoop (`TEACH_CAM.diveU`). Over early on a lost lock (cover) or a knock out. P7-437: the view is the
+   * sky framing every dive at the rat gets (`PlayerCtx.cameraSky`: the crow lines up in front of the lens and the follow
+   * camera tilts up to keep it and the rat in one frame), so the look sets no camera shot of its own any more: the old look
+   * up at the crow left the rat out of the picture and then cut back down to him mid stoop.
    */
   private stepCrowTeachCam(dt: number): void {
     const k = this.crowTeachCam;
@@ -2614,24 +2625,7 @@ export class RegionRuntime {
     k.t += dt;
     const b = this.crows?.get(k.id)?.brain;
     const on = !!b && (b.mode === 'lock' || (b.mode === 'dive' && (b.diveU ?? 1) < TEACH_CAM.diveU));
-    if (!b || !on || k.t >= TEACH_CAM.max || p.snapshot().knockedOut) {
-      p.rig.setShot(null);
-      this.crowTeachCam = null;
-      return;
-    }
-    // P7-207: from between the ladder's grab rails (or any wall at the rat's back) the look up framed half the picture on a
-    // rail and the hut wall: the view's pivot slides out toward the crow (eased), held short of any wall on the way.
-    if (!k.off) {
-      const f = p.controller.feetPosition();
-      const dx = b.pos[0] - f[0];
-      const dz = b.pos[2] - f[2];
-      const len = Math.hypot(dx, dz);
-      const dir = len > 0.05 ? { x: dx / len, z: dz / len } : { x: Math.sin(p.rig.camYaw), z: Math.cos(p.rig.camYaw) };
-      const hit = this.physics?.raycastWorld({ x: f[0], y: f[1] + 0.2, z: f[2] }, { x: dir.x, y: 0, z: dir.z }, TEACH_CAM.slide + TEACH_CAM.wallGap, false) ?? null;
-      const d = hit ? Math.max(0, hit.toi - TEACH_CAM.wallGap) : TEACH_CAM.slide;
-      k.off = [dir.x * d, TEACH_CAM.rise, dir.z * d];
-    }
-    p.rig.setShot({ lookAt: [b.pos[0], b.pos[1], b.pos[2]], weight: k.weight, easeOut: true, outTau: TEACH_CAM.outTau, pivotOffset: k.off, easeOffset: true });
+    if (!b || !on || k.t >= TEACH_CAM.max || p.snapshot().knockedOut) this.crowTeachCam = null;
   }
 
   /** P7-178 read only: the taught dive's look up now (crow, time, length), or null. */
@@ -4220,7 +4214,6 @@ export class RegionRuntime {
     this.crows?.dispose();
     this.crows = null;
     this.crowKnock = null;
-    if (this.crowTeachCam) this.player?.rig.setShot(null);
     this.crowTeachCam = null;
     this.camHint = null;
     this.crowd?.dispose();

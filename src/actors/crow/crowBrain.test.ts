@@ -211,3 +211,82 @@ describe('crow swoop (P4-034)', () => {
     expect(run(d, 4.5, () => openAt([1, 0, 0])).some((e) => e.phase === 'lock')).toBe(false);
   });
 });
+
+describe('P7-437: the stoop lines up in the view', () => {
+  // The camera behind the rat looks along +z: the crow should come in from the +z side, in front of the lens.
+  const view: [number, number] = [0, 1];
+  const rat: Vec3Tuple = [1, 0, 0];
+
+  it('in a lock the crow leaves its circle for a loop reach m out along the view, the lock and dive times unchanged', () => {
+    const b = new CrowBrain(home({ phase: Math.PI }));
+    const ev = run(b, 3, () => openAt(rat, { view }));
+    const lock = first(ev, 'lock')!;
+    const dive = first(ev, 'dive')!;
+    expect(dive.at - lock.at).toBeCloseTo(CROW.lock, 1);
+    // The dive starts in front of the rat along the view, within the loop of the line up point.
+    const ahead = dive.pos[2] - rat[2];
+    const side = dive.pos[0] - rat[0];
+    expect(Math.abs(ahead - CROW.line.reach)).toBeLessThanOrEqual(CROW.line.loop + 0.05);
+    expect(Math.abs(side)).toBeLessThanOrEqual(CROW.line.loop + 0.05);
+    const hit = first(ev, 'hit')!;
+    expect(hit.at - dive.at).toBeCloseTo(CROW.dive.time, 2);
+    expect(hit.pos[1]).toBeCloseTo(CROW.dive.strikeY, 2);
+  });
+
+  it('the dive at the rat is a straight line that only comes down toward the rat (seen from a camera behind it)', () => {
+    const b = new CrowBrain(home({ phase: Math.PI }));
+    const cam: Vec3Tuple = [rat[0], 0.15, rat[2] - 1.2];
+    let lastElev = Infinity;
+    let diving = 0;
+    for (let i = 0; i < 4 * 60; i++) {
+      b.step(DT, openAt(rat, { view }));
+      if (b.mode !== 'dive') continue;
+      diving++;
+      const dz = b.pos[2] - cam[2];
+      const elev = Math.atan2(b.pos[1] - cam[1], Math.hypot(b.pos[0] - cam[0], dz));
+      expect(dz).toBeGreaterThan(0); // never behind the lens
+      expect(elev).toBeLessThanOrEqual(lastElev + 1e-6);
+      lastElev = elev;
+    }
+    expect(diving).toBeGreaterThan(50);
+  });
+
+  it('a lost lock eases the crow back onto its circle (no jump), and with no view it does not line up', () => {
+    const b = new CrowBrain(home({ phase: Math.PI }));
+    run(b, 1.1, () => openAt(rat, { view }));
+    expect(b.mode).toBe('lock');
+    expect(b.lineW).toBe(1);
+    let prev: Vec3Tuple = [...b.pos];
+    let maxStep = 0;
+    for (let i = 0; i < 90; i++) {
+      b.step(DT, openAt(rat, { view, open: false }));
+      maxStep = Math.max(maxStep, Math.hypot(b.pos[0] - prev[0], b.pos[2] - prev[2]));
+      prev = [...b.pos];
+    }
+    expect(b.mode).toBe('circle');
+    expect(b.lineW).toBe(0);
+    expect(maxStep).toBeLessThan(0.25); // under 15 m/s, never a jump
+    const old = new CrowBrain(home());
+    const ev = run(old, 3, () => openAt(rat));
+    expect(old.lineW).toBe(0);
+    expect(first(ev, 'hit')).toBeDefined();
+  });
+
+  it('senses from its circle in a lock and from the old stoop in a dive (range and cover are as before the line up)', () => {
+    const lined = new CrowBrain(home({ phase: Math.PI }));
+    const plain = new CrowBrain(home({ phase: Math.PI }));
+    for (let i = 0; i < 2.1 * 60; i++) {
+      lined.step(DT, openAt(rat, { view }));
+      plain.step(DT, openAt(rat));
+      expect(lined.mode).toBe(plain.mode);
+      for (let k = 0; k < 3; k++) expect(lined.sightPos[k]).toBeCloseTo(plain.sightPos[k] ?? 0, 6);
+      if (plain.mode === 'lock') for (let k = 0; k < 3; k++) expect(plain.sightPos[k]).toBeCloseTo(plain.pos[k] ?? 0, 6);
+      if (plain.mode === 'dive') {
+        const g = CrowBrain.divePoint(plain.diveFrom!, plain.spot!, plain.t);
+        for (let k = 0; k < 3; k++) expect(plain.sightPos[k]).toBeCloseTo(g[k] ?? 0, 6);
+      }
+    }
+    expect(lined.mode).toBe('dive');
+    expect(Math.hypot(lined.pos[0] - plain.pos[0], lined.pos[2] - plain.pos[2])).toBeGreaterThan(1);
+  });
+});

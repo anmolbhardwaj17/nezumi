@@ -35,6 +35,11 @@ export interface CutsceneView {
    * that covers a cutscene's start), with their fonts loaded, then taken out: a caption's first frame shapes nothing new.
    */
   prepareCaptions?(caps: CaptionFrame[]): void;
+  /**
+   * P7-435: the inset card of a speaker not in the shot (a framed painted picture in a top corner of the picture, over the 3D
+   * shot, under the bars), or null. It fades in once its image is decoded and out when cleared.
+   */
+  setInset?(inset: { id: string; url: string | null; side: 'left' | 'right' } | null): void;
   /** The skip prompt: hold progress 0..1. */
   setSkip(progress: number): void;
   tick(): void;
@@ -81,7 +86,15 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
   const hold = el('span', 'cut-skip-text', 'Hold');
   const label = el('span', 'cut-skip-text', 'to skip');
   skip.append(ring, hold, glyphSlot, label);
-  root.append(still, lensCanvas, caps, top, bottom, fade, skip);
+  // P7-435: the inset card (an off screen speaker's picture while her line is up).
+  const inset = el('div', 'cut-inset');
+  const insetImg = document.createElement('img');
+  insetImg.className = 'cut-inset-img';
+  insetImg.alt = '';
+  insetImg.draggable = false;
+  insetImg.decoding = 'async';
+  inset.append(insetImg);
+  root.append(still, lensCanvas, caps, inset, top, bottom, fade, skip);
   parent.append(root);
 
   let stillId: string | null = null;
@@ -117,6 +130,25 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
     if (k) k.hidden = !f.kicker;
     if (ja) ja.hidden = !f.ja;
     if (sub) sub.hidden = !f.sub;
+  };
+  let insetId: string | null = null;
+  let insetUrl: string | null = null;
+  const setInset = (v: { id: string; url: string | null; side: 'left' | 'right' } | null): void => {
+    if (!v || !v.url) {
+      if (insetId !== null) {
+        insetId = null;
+        inset.classList.remove('on');
+      }
+      return;
+    }
+    if (v.url !== insetUrl) {
+      insetUrl = v.url;
+      insetImg.src = v.url;
+    }
+    insetId = v.id;
+    inset.classList.toggle('right', v.side === 'right');
+    // Shown only once the picture is decoded (an image still loading would draw an empty frame).
+    inset.classList.toggle('on', insetImg.complete && insetImg.naturalWidth > 0);
   };
   let lensOn = false;
   let lensLog: { time: number; w: number; h: number } | null = null;
@@ -192,6 +224,7 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
       this.setStill(null);
       this.setCaptions([]);
       setLens(null);
+      setInset(null);
     },
     setBars(k) {
       bars = letterbox ? Math.min(1, Math.max(0, k)) : 0;
@@ -237,6 +270,9 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
     },
     setLens(lens) {
       setLens(lens);
+    },
+    setInset(v) {
+      setInset(v);
     },
     setCaptions(list) {
       if (list.length > 0) dropPrep();
@@ -320,6 +356,7 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
           return { ...c, rect: [b.left, b.top, b.right, b.bottom].map((v) => Math.round(v)) };
         }),
         lens: lensOn && lensLog ? { ...lensLog } : null,
+        inset: insetId !== null ? { line: insetId, shown: inset.classList.contains('on'), side: inset.classList.contains('right') ? 'right' : 'left', url: insetUrl, rect: r(inset) } : null,
         skip: { progress: Number(progress.toFixed(3)), text: `${hold.textContent} ${skip.dataset['glyph'] ?? ''} ${label.textContent}`, glyph: skip.dataset['glyph'] ?? null, rect: r(skip) },
       };
     },

@@ -5106,7 +5106,9 @@ export class PlayerSystem {
     const attend = at0 ? { x: at0[0], y: at0[1], z: at0[2] } : null;
     // P7-203: the hook the Thread-Line aims at (or flies to) from the floor or a deck: the view tilts up to show it.
     const ta = this.mode === 'ground' || this.mode === 'balance' ? (this.threadFire?.aim ?? this.threadAim) : null;
-    const aim = ta?.kind === 'hook' ? { x: ta.hook.point[0], y: ta.hook.point[1], z: ta.hook.point[2] } : null;
+    // P7-437: a crow diving at the rat (or lined up for it in its lock) is framed the same way: the swoop stays in view.
+    const sky0 = ta?.kind === 'hook' ? null : (this.ctx?.cameraSky?.() ?? null);
+    const aim = ta?.kind === 'hook' ? { x: ta.hook.point[0], y: ta.hook.point[1], z: ta.hook.point[2] } : sky0 ? { x: sky0[0], y: sky0[1], z: sky0[2] } : null;
     // P4-067: in a fight the rival Haru fights shares the frame (the soft lock's rat, else the nearest rival fighting him).
     const foeAt = this.cameraFoe(camFeet);
     const foe = foeAt ? { x: foeAt[0], y: foeAt[1], z: foeAt[2] } : null;

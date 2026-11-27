@@ -5,7 +5,7 @@ import { CrowBrain, type CrowEvent, type CrowMode, type CrowSense } from './crow
 import { CrowModel } from './crowModel';
 import { flightPose, KarasuIdle, type KarasuIdleKind } from './crowPose';
 import { CrowShadow } from './crowShadow';
-import { CROW } from './tuning';
+import { CROW, crowSwoopDebug } from './tuning';
 
 /**
  * The region's crows (P4-006, `ActorSpawn` kind `crow`): rooftop crows (a `CrowBrain` each, the model, the ground shadow
@@ -33,6 +33,10 @@ export interface CrowEnv {
   /** The floor's height under (x, z) looking down from `fromY` (null: nothing under it). */
   floorAt(x: number, z: number, fromY: number): number | null;
   night(): boolean;
+  /** P7-437: true while the rat must not be seen (a cutscene plays): as within Karasu's refuge. */
+  hold?(): boolean;
+  /** P7-437: the player camera's flat forward (unit x, z), or null: a lock lines its stoop up in front of the lens. */
+  view?(): [number, number] | null;
   /** A strike landed on the rat: the runtime applies it. */
   onHit(id: string, e: CrowEvent): void;
 }
@@ -171,11 +175,11 @@ export class Crow {
       this.floorN = 5;
       this.floorY = env.floorAt(b.pos[0], b.pos[2], b.pos[1] - 0.2);
     }
-    const sense: CrowSense = { rat: null, open: false, dodging: false, night: env.night() };
+    const sense: CrowSense = { rat: null, open: false, dodging: false, night: env.night(), view: env.view?.() ?? null };
     // P4-027: a rat over a street gap (no floor within `sight.gap` m under its feet: on the cable bridge) is not over open
     // roof: a crow never stoops into the canyon, so it does not see it (a lock is lost for range, a dive misses).
     const overGap = (): boolean => {
-      if (!rat || !rat.onLine || Math.hypot(rat.pos[0] - b.pos[0], rat.pos[2] - b.pos[2]) > CROW.sight.across + 0.5) return false;
+      if (!rat || !rat.onLine || Math.hypot(rat.pos[0] - b.sightPos[0], rat.pos[2] - b.sightPos[2]) > CROW.sight.across + 0.5) return false;
       const floor = env.floorAt(rat.pos[0], rat.pos[2], rat.pos[1] - CROW.sight.gapProbe);
       return floor === null || rat.pos[1] - floor > CROW.sight.gap;
     };
@@ -185,9 +189,11 @@ export class Crow {
       // In the open: not tucked in a hide or a squeeze, nothing within 0.6 m over the back, and a clear line to the crow.
       sense.open = !rat.hidden && !rat.squeezed && !env.covered(rat.pos, CROW.sight.cover);
       // The line test only matters when it could see him at all (saves a ray per step out of range).
-      if (sense.open && b.mode !== 'roost' && Math.hypot(rat.pos[0] - b.pos[0], rat.pos[2] - b.pos[2]) <= CROW.sight.across + 0.5) {
+      // P7-437: from where the crow senses (its circle in a lock, the old stoop in a dive), not the drawn line up.
+      const sp = b.sightPos;
+      if (sense.open && b.mode !== 'roost' && Math.hypot(rat.pos[0] - sp[0], rat.pos[2] - sp[2]) <= CROW.sight.across + 0.5) {
         const eye: Vec3Tuple = [rat.pos[0], rat.pos[1] + 0.06, rat.pos[2]];
-        sense.open = !env.blocked(b.pos, eye);
+        sense.open = !env.blocked(sp, eye);
       }
     }
     return b.step(dt, sense);
@@ -417,7 +423,7 @@ export class CrowSystem {
   step(dt: number): void {
     // P4-027: no crow stoops near a perched Karasu (his dish is his): a rat within `CROW.refuge` m of him is not seen.
     const rat = this.env.rat();
-    let refuge = false;
+    let refuge = this.env.hold?.() === true;
     if (rat) for (const c of this.list.values()) if (c.perch && Math.hypot(rat.pos[0] - c.perch.pos[0], rat.pos[2] - c.perch.pos[2]) < CROW.refuge) refuge = true;
     for (const c of this.list.values()) {
       const evs = c.step(dt, this.env, refuge);
@@ -515,6 +521,22 @@ export class CrowSystem {
   anyDiving(): boolean {
     for (const c of this.list.values()) if (c.brain?.mode === 'dive') return true;
     return false;
+  }
+
+  /**
+   * P7-437: the crow the follow camera frames beside the rat (`PlayerCtx.cameraSky`): one diving at the rat, else one lined
+   * up in its lock (`CrowBrain.lineW` past `from`), or null. A scripted swoop (M30) is not at the rat: none.
+   */
+  skyFrame(from = 0.35): Vec3Tuple | null {
+    if (crowSwoopDebug.old) return null;
+    let best: CrowBrain | null = null;
+    for (const c of this.list.values()) {
+      const b = c.brain;
+      if (!b || b.swooping) continue;
+      if (b.mode === 'dive') return [b.pos[0], b.pos[1], b.pos[2]];
+      if (b.mode === 'lock' && b.lineW >= from && (!best || b.lineW > best.lineW)) best = b;
+    }
+    return best ? [best.pos[0], best.pos[1], best.pos[2]] : null;
   }
 
   info(id?: string): CrowInfo[] {

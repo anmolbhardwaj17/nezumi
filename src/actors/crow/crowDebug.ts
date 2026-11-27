@@ -2,7 +2,7 @@ import type { Vec3Tuple } from '../../core/events';
 import type { CrowSpawn } from '../ai/spawn';
 import type { KarasuIdleKind } from './crowPose';
 import type { CrowSystem } from './crows';
-import { CROW } from './tuning';
+import { CROW, crowSwoopDebug } from './tuning';
 
 /**
  * `region('crows', args)` (P4-006). With no `op`: a read only snapshot (every crow: mode, lock, cooldown, position, the
@@ -15,6 +15,7 @@ import { CROW } from './tuning';
  *   reset {id, theta}                 back on its home circle at angle `theta` (rad), height and centre, no cooldown, flying
  *   karasu {id, idle, t, side}        hold Karasu in an idle (still, tilt, preen, hop, look) at `t` s; `idle: null` lets go
  *   talk {id, side, dist, y}          the dialogue framing camera pose for a perched NPC: {pos, target} (y: camera height)
+ *   oldSwoop {on}                     P7-437 negative control: the old swoop (no line up, late vertical drop, no sky framing)
  */
 export function crowDebug(a: Record<string, unknown>, sys: CrowSystem, ctx: { player(): Vec3Tuple | null }): unknown {
   const id = typeof a['id'] === 'string' ? a['id'] : undefined;
@@ -25,7 +26,10 @@ export function crowDebug(a: Record<string, unknown>, sys: CrowSystem, ctx: { pl
   };
   switch (a['op']) {
     case undefined:
-      return { crows: sys.info(id), rat: ctx.player(), tuning: { lock: CROW.lock, dive: CROW.dive.time, aimFix: CROW.dive.aimFix, hitRadius: CROW.hit.radius, cooldown: CROW.cooldown, across: CROW.sight.across, cover: CROW.sight.cover } };
+      return { crows: sys.info(id), rat: ctx.player(), tuning: { lock: CROW.lock, dive: CROW.dive.time, aimFix: CROW.dive.aimFix, hitRadius: CROW.hit.radius, cooldown: CROW.cooldown, across: CROW.sight.across, cover: CROW.sight.cover, line: CROW.line } };
+    case 'oldSwoop':
+      crowSwoopDebug.old = a['on'] === true;
+      return { ok: true, old: crowSwoopDebug.old };
     case 'spawn': {
       const spec = a['spec'] as CrowSpawn | undefined;
       if (!spec || spec.kind !== 'crow') return { ok: false, why: 'spec must be a CrowSpawn' };

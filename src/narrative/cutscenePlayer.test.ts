@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../core/events';
-import type { CutsceneDef } from './cutscene';
+import { validateCutscene, type CutsceneDef } from './cutscene';
 import type { DialogueLine } from './dialogue';
 import { barsEnd, CutscenePlayer, START_HOLD, type CastHost, type CutsceneHost } from './cutscenePlayer';
 
@@ -116,6 +116,30 @@ describe('CutscenePlayer (P2-032)', () => {
     expect(calls.slice(-5)).toEqual(['pose null', 'cam off', 'view off', 'mute false', 'hud true']);
     expect(events.filter((e) => e.startsWith('cutscene:shot')).map((e) => JSON.parse(e.slice(14)).shot)).toEqual(['s1', 's2']);
     expect(events.some((e) => e.startsWith('cutscene:end') && e.includes('"skipped":false'))).toBe(true);
+  });
+
+  it('P7-435: an inset card shows while its line is on screen (the painted still, else its fallback), and goes with it', async () => {
+    const { host } = rig();
+    let lineId: string | null = null;
+    Object.defineProperty(host.dialogue, 'lineId', { get: () => lineId });
+    const insets: Array<{ id: string; url: string | null; side: string } | null> = [];
+    host.view.setInset = (v) => void insets.push(v);
+    host.imageUrl = (id) => (id === 'portrait_ginko' ? '/assets/portraits/portrait_ginko.webp' : null);
+    const p = new CutscenePlayer(host);
+    void p.play({ ...DEF, insets: [{ line: 'G_1', image: 'keyart_m22_ginko_watch', fallback: 'portrait_ginko' }] });
+    await flush();
+    run(p, 0.3);
+    expect(insets.at(-1)).toBeNull();
+    lineId = 'G_1';
+    run(p, 0.2);
+    expect(insets.at(-1)).toEqual({ id: 'G_1', url: '/assets/portraits/portrait_ginko.webp', side: 'left' });
+    host.imageUrl = (id) => (id === 'keyart_m22_ginko_watch' ? '/assets/keyart/keyart_m22_ginko_watch.webp' : null);
+    run(p, 0.1);
+    expect(insets.at(-1)?.url).toBe('/assets/keyart/keyart_m22_ginko_watch.webp');
+    lineId = 'other';
+    run(p, 0.1);
+    expect(insets.at(-1)).toBeNull();
+    expect(validateCutscene({ ...DEF, insets: [{ line: 'G_1', image: 'tex_x' }] }).some((m) => m.includes('keyart or portrait'))).toBe(true);
   });
 
   it('P7-255: a shot with lift false keeps its own aim under its lines (no subtitle lift asked)', async () => {

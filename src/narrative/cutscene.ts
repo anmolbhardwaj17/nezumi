@@ -418,6 +418,22 @@ export interface CutsceneDef {
    * not staged yet (no `staged`) is left out of the story until it is.
    */
   staged?: 'full' | 'rough';
+  /**
+   * P7-435: a framed picture of a speaker who is not in the shot (Ginko guiding Haru from a distance), shown over the 3D
+   * shot while one of its lines is on screen.
+   */
+  insets?: InsetDef[];
+}
+
+/**
+ * P7-435: an inset card in a cutscene: while the line `line` is on screen (in any shot) a framed picture shows over the
+ * picture's top `side` corner: the image `image` (a painted still), or `fallback` (a delivered portrait) until it arrives.
+ */
+export interface InsetDef {
+  line: string;
+  image: string;
+  fallback?: string;
+  side?: 'left' | 'right';
 }
 
 export const CUT = {
@@ -477,6 +493,12 @@ export function validateCutscene(def: CutsceneDef): string[] {
   const out: string[] = [];
   const ids = new Set<string>();
   if (def.shots.length === 0) out.push(`${def.id}: no shots`);
+  for (const i of def.insets ?? []) {
+    if (typeof i.line !== 'string' || !i.line) out.push(`${def.id}: an inset needs a line id`);
+    if (typeof i.image !== 'string' || !/^(keyart|portrait)_/.test(i.image)) out.push(`${def.id}: inset ${i.line} needs a keyart or portrait image id`);
+    if (i.fallback !== undefined && !/^(keyart|portrait)_/.test(i.fallback)) out.push(`${def.id}: inset ${i.line} fallback must be a keyart or portrait id`);
+    if (i.side !== undefined && i.side !== 'left' && i.side !== 'right') out.push(`${def.id}: inset ${i.line} side must be left or right`);
+  }
   for (const s of def.shots) {
     if (ids.has(s.id)) out.push(`${def.id}: duplicate shot ${s.id}`);
     ids.add(s.id);

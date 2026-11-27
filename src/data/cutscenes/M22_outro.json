@@ -1,7 +1,7 @@
 {
   "id": "M22_outro",
   "mission": "M22",
-  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Karasu at her nest pays half the pay in bonito flakes and warns him about the shrine (lines M22_224, M22_230, M22_250). Karasu is not a cutscene rat: the stage row means the M22 script keeps her at her nest while this plays (the M44 grunt pattern). Last shot: Haru looks across the roofs toward the shrine. P7-180 (eyed in engine): Haru stands at karasu_nest (the cable bridge was 1.5 m off the nest), the cameras moved so Haru and Karasu (on the dish rim, about 0.9 m above him) share s1 and s2. P7-210: trimmed to 20 s or less (the cut lines are in decisions.md). P7-181: restaged as four shots for a big crow over a small rat: a low wide looking up at Karasu on the rim (s1), Haru's close reaction (s2), Karasu low and close as he leans over the rim with the warning (s3), the closing wide, a slow pull back with the shrine's hill behind them (s4). Karasu is directed (`stage` `karasu`: his eye on Haru, a wing shift, a head tilt, the lean). With no crow hit Ginko's praise (M22_310) leads in s1, s2 is a short silent beat and s4 is silent (19.4 s; outroLength.test.ts holds 19.5). P7-427: s1's lens moved in from the north west wide to the west, 0.8 m from Haru (the M50_karasu s1 camera), so Haru reads big in the two-shot. P7-434: the voice files made the run 21.7 s (a talking shot holds until its voice ends): s1's two lines carry duration = voice + 0.25 s and a 0.25 s lineDelay, M22_310's and M22_250's pauses are tightened in the take (0.33 to 0.22 s; 0.85 to 0.40 and 0.58 to 0.35 s), s2 0.75 s, s4 2.3 s: 19.4 s played (outroLength.test.ts playedLength).",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Karasu at her nest pays half the pay in bonito flakes and warns him about the shrine (lines M22_224, M22_230, M22_250). Karasu is not a cutscene rat: the stage row means the M22 script keeps her at her nest while this plays (the M44 grunt pattern). Last shot: Haru looks across the roofs toward the shrine. P7-180 (eyed in engine): Haru stands at karasu_nest (the cable bridge was 1.5 m off the nest), the cameras moved so Haru and Karasu (on the dish rim, about 0.9 m above him) share s1 and s2. P7-210: trimmed to 20 s or less (the cut lines are in decisions.md). P7-181: restaged as four shots for a big crow over a small rat: a low wide looking up at Karasu on the rim (s1), Haru's close reaction (s2), Karasu low and close as he leans over the rim with the warning (s3), the closing wide, a slow pull back with the shrine's hill behind them (s4). Karasu is directed (`stage` `karasu`: his eye on Haru, a wing shift, a head tilt, the lean). With no crow hit Ginko's praise (M22_310) leads in s1, s2 is a short silent beat and s4 is silent (19.4 s; outroLength.test.ts holds 19.5). P7-427: s1's lens moved in from the north west wide to the west, 0.8 m from Haru (the M50_karasu s1 camera), so Haru reads big in the two-shot. P7-434: the voice files made the run 21.7 s (a talking shot holds until its voice ends): s1's two lines carry duration = voice + 0.25 s and a 0.25 s lineDelay, M22_310's and M22_250's pauses are tightened in the take (0.33 to 0.22 s; 0.85 to 0.40 and 0.58 to 0.35 s), s2 0.75 s, s4 2.3 s: 19.4 s played (outroLength.test.ts playedLength). P7-435: Ginko guides from afar on this job (STORY.md: heard, rarely seen), so while her praise (M22_310, no crow hit runs) is on screen an inset card shows her in the top left of s1 (insets: the painted still keyart_m22_ginko_watch once delivered, her portrait until then).",
   "region": "rooftops",
   "variant": {
     "time": "day",
@@ -11,6 +11,14 @@
   "freeRegions": false,
   "fadeIn": 0.4,
   "fadeOut": 0.8,
+  "insets": [
+    {
+      "line": "M22_310",
+      "image": "keyart_m22_ginko_watch",
+      "fallback": "portrait_ginko",
+      "side": "left"
+    }
+  ],
   "shots": [
     {
       "id": "M22_outro_s1",

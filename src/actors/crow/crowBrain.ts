@@ -1,5 +1,5 @@
 import type { Vec3Tuple } from '../../core/events';
-import { CROW } from './tuning';
+import { CROW, crowSwoopDebug } from './tuning';
 
 /**
  * The crow's AI and flight (P4-006), pure (no three.js, no physics): the runtime gives it what it senses each fixed step
@@ -41,6 +41,11 @@ export interface CrowSense {
   /** The rat is in its dodge this step. */
   dodging: boolean;
   night: boolean;
+  /**
+   * P7-437: the player camera's flat forward (unit x, z), or null with none (tests, staging): a lock lines its stoop up
+   * `CROW.line.reach` m out along it, so the dive comes in from in front of the lens.
+   */
+  view?: [number, number] | null;
 }
 
 export type CrowPhase = 'lock' | 'lost' | 'dive' | 'aim' | 'hit' | 'miss' | 'roost' | 'wake' | 'swoop' | 'strike';
@@ -89,6 +94,17 @@ export class CrowBrain {
   diveFrom: Vec3Tuple | null = null;
   /** P4-034: the dive is a scripted swoop at a fixed spot (not at the rat): no rat is hit, cover and dodges do nothing. */
   swooping = false;
+  /** P7-437: how far the crow has left its circle for the lined up loop in the view (0..1, `CROW.line.blend`). */
+  lineW = 0;
+  /**
+   * P7-437: where the crow senses from: its circle place in a lock, and in a dive the old stoop from that place
+   * (`divePoint`). The line up and the straight stoop are how it is drawn; range, the line to the rat (cover) and so
+   * when a lock is lost or a dive breaks stay as they were before the line up, so the crows are no harder or easier.
+   */
+  readonly sightPos: Vec3Tuple = [0, 0, 0];
+  private ghostFrom: Vec3Tuple | null = null;
+  /** P7-437: the lined up loop's centre (x, y, z) last set in a lock; the crow eases back from it to its circle. */
+  private lineAt: [number, number, number] | null = null;
   private recoverFrom: Vec3Tuple = [0, 0, 0];
   private pullDir: [number, number] = [0, 1];
   /** The last strike's result, for the debug snapshot. */
@@ -131,11 +147,19 @@ export class CrowBrain {
     return CROW.circle.bob * Math.sin((2 * Math.PI * this.age) / CROW.circle.bobPeriod + this.home.phase);
   }
 
+  private syncSight(): void {
+    this.sightPos[0] = this.pos[0];
+    this.sightPos[1] = this.pos[1];
+    this.sightPos[2] = this.pos[2];
+  }
+
+  /** On the circle now; the sense point too (P7-437: the line up then moves only the drawn crow). */
   private placeOnCircle(): void {
     const r = this.home.radius;
     this.pos[0] = this.cx + r * Math.cos(this.theta);
     this.pos[1] = this.groundY + this.alt + this.bobY();
     this.pos[2] = this.cz + r * Math.sin(this.theta);
+    this.syncSight();
     // Facing along the circle.
     const d = this.home.dir;
     this.yaw = Math.atan2(-Math.sin(this.theta) * d, Math.cos(this.theta) * d);
@@ -143,6 +167,8 @@ export class CrowBrain {
 
   private enterRoost(): void {
     this.mode = 'roost';
+    this.lineW = 0;
+    this.lineAt = null;
     this.t = 0;
     this.lockT = 0;
     this.lockExtra = 0;
@@ -150,6 +176,7 @@ export class CrowBrain {
     this.pos[0] = this.home.roost[0];
     this.pos[1] = this.home.roost[1];
     this.pos[2] = this.home.roost[2];
+    this.syncSight();
     this.yaw = this.home.roostYaw;
   }
 
@@ -185,6 +212,43 @@ export class CrowBrain {
     return len > 1e-6 ? [dx / len, dz / len] : [Math.sin(this.yaw), Math.cos(this.yaw)];
   }
 
+  /**
+   * P7-437: a dive at the rat: a straight stoop from `from` to the strike point over `spot`, speeding up (`dive.stoopPow`).
+   * Seen from a camera behind the rat with the crow lined up in front, it only ever comes down the frame toward the rat.
+   */
+  static stoopPoint(from: Vec3Tuple, spot: Vec3Tuple, t: number): Vec3Tuple {
+    const u = Math.min(1, Math.max(0, t / CROW.dive.time));
+    const k = u ** CROW.dive.stoopPow;
+    const ty = spot[1] + CROW.dive.strikeY;
+    return [from[0] + (spot[0] - from[0]) * k, from[1] + (ty - from[1]) * k, from[2] + (spot[2] - from[2]) * k];
+  }
+
+  /**
+   * P7-437: the lined up loop: blends the crow from its circle place toward a small loop `CROW.line.reach` m out from the
+   * rat along the view (in a lock with a view), or back to the circle (else). Call after `placeOnCircle`.
+   */
+  private lineUp(dt: number, s: CrowSense, locking: boolean): void {
+    const L = CROW.line;
+    const v = s.view;
+    const on = locking && !!v && !!s.rat && !crowSwoopDebug.old;
+    if (on && v && s.rat) {
+      const len = Math.hypot(v[0], v[1]);
+      if (len > 1e-6) this.lineAt = [s.rat[0] + (v[0] / len) * L.reach, s.rat[1] + L.height, s.rat[2] + (v[1] / len) * L.reach];
+    }
+    this.lineW = Math.max(0, Math.min(1, this.lineW + (on && this.lineAt ? dt : -dt) / L.blend));
+    if (this.lineW <= 0 || !this.lineAt) {
+      if (this.lineW <= 0) this.lineAt = null;
+      return;
+    }
+    const k = this.lineW * this.lineW * (3 - 2 * this.lineW);
+    const lx = this.lineAt[0] + L.loop * Math.cos(this.theta);
+    const lz = this.lineAt[2] + L.loop * Math.sin(this.theta);
+    const ly = this.lineAt[1] + 0.15 * Math.sin(this.theta * 2);
+    this.pos[0] += (lx - this.pos[0]) * k;
+    this.pos[1] += (ly - this.pos[1]) * k;
+    this.pos[2] += (lz - this.pos[2]) * k;
+  }
+
   /** The dive's point at time `t` from `from` to the strike point over `spot`. */
   static divePoint(from: Vec3Tuple, spot: Vec3Tuple, t: number): Vec3Tuple {
     const u = Math.min(1, Math.max(0, t / CROW.dive.time));
@@ -196,7 +260,7 @@ export class CrowBrain {
 
   /** Whether this crow can see the rat now (open, in range, not cooling down is checked by the caller). */
   sees(s: CrowSense): boolean {
-    return s.rat !== null && s.open && hdist(this.pos, s.rat) <= CROW.sight.across;
+    return s.rat !== null && s.open && hdist(this.sightPos, s.rat) <= CROW.sight.across;
   }
 
   step(dt: number, s: CrowSense): CrowEvent[] {
@@ -243,6 +307,7 @@ export class CrowBrain {
         this.alt += Math.max(-C.climb * dt, Math.min(C.climb * dt, wantAlt - this.alt));
         this.theta += (this.home.dir * C.speed * dt) / this.home.radius;
         this.placeOnCircle();
+        this.lineUp(dt, s, this.mode === 'lock');
         // P7-178: a taught lock (`lockExtra`) holds while the rat stays in the open: only cover breaks it, not its edge of range.
         const sees = this.sees(s) || (this.mode === 'lock' && this.lockExtra > 0 && s.rat !== null && s.open);
         if (this.mode === 'circle') {
@@ -262,6 +327,9 @@ export class CrowBrain {
           this.lockT += dt;
           if (this.lockT >= this.lockNeed - 1e-9 && s.rat) {
             this.lockExtra = 0;
+            this.lineW = 0;
+            this.lineAt = null;
+            this.ghostFrom = [this.sightPos[0], this.sightPos[1], this.sightPos[2]];
             this.mode = 'dive';
             this.t = 0;
             this.diveFrom = [this.pos[0], this.pos[1], this.pos[2]];
@@ -311,7 +379,11 @@ export class CrowBrain {
         }
         const from = this.diveFrom ?? this.pos;
         const spot = this.spot ?? from;
-        const p = CrowBrain.divePoint(from, spot, this.t);
+        const p = crowSwoopDebug.old ? CrowBrain.divePoint(from, spot, this.t) : CrowBrain.stoopPoint(from, spot, this.t);
+        const g = CrowBrain.divePoint(this.ghostFrom ?? from, spot, this.t);
+        this.sightPos[0] = g[0];
+        this.sightPos[1] = g[1];
+        this.sightPos[2] = g[2];
         this.pos[0] = p[0];
         this.pos[1] = p[1];
         this.pos[2] = p[2];
@@ -349,6 +421,7 @@ export class CrowBrain {
         break;
       }
     }
+    if (this.mode === 'recover' || this.mode === 'roost') this.syncSight();
     if (dt > 0) {
       this.vel[0] = (this.pos[0] - px) / dt;
       this.vel[1] = (this.pos[1] - py) / dt;
@@ -370,6 +443,7 @@ export class CrowBrain {
     this.aimFixed = true;
     this.dodged = false;
     this.swooping = true;
+    this.ghostFrom = null;
     this.cooldown = CROW.cooldown;
     return { phase: 'swoop', pos: [r4(this.pos[0]), r4(this.pos[1]), r4(this.pos[2])], spot: [...spot] as Vec3Tuple };
   }
@@ -390,6 +464,8 @@ export class CrowBrain {
     this.pos[0] = p[0];
     this.pos[1] = p[1];
     this.pos[2] = p[2];
+    this.ghostFrom = [...from] as Vec3Tuple;
+    this.syncSight();
     this.vel[0] = (p[0] - q[0]) * 60;
     this.vel[1] = (p[1] - q[1]) * 60;
     this.vel[2] = (p[2] - q[2]) * 60;
@@ -414,6 +490,8 @@ export class CrowBrain {
 
   stageCircle(theta: number, o: { center?: [number, number]; alt?: number } = {}): void {
     this.mode = 'circle';
+    this.lineW = 0;
+    this.lineAt = null;
     this.t = 0;
     this.lockT = 0;
     this.lockExtra = 0;

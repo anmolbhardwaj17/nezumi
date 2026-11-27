@@ -15640,6 +15640,32 @@
         "fit": "pending",
         "fitNote": "scene check on art bench; vending machine consumer P7-235 not built yet"
       }
+    },
+    {
+      "id": "keyart_m22_ginko_watch",
+      "kind": "keyart",
+      "intent": "M22 outro inset (P7-435): Ginko, the clan's silver-white handler, crouched on a rusty rooftop gutter by day, looking down past the viewer at Haru far below and whispering her praise. Shown in a framed inset in the cutscene while her line plays; until it arrives the inset shows portrait_ginko.",
+      "prompt": "Painted video game cutscene art, digital oil painting with visible confident brushstrokes, cinematic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. Portrait format, a close medium shot. A sleek silver-white female rat crouches on the edge of a rusty sheet-metal rooftop gutter in hazy daylight, a Tokyo-style rooftop city soft and out of focus behind her: water tanks, antennas, a broken satellite dish far below. She leans down over the edge, chin low, one paw on the gutter lip, looking down and slightly past the viewer with a rare small smile, as if whispering to someone below. Ear piercing made of a bent safety pin in one ear, a red string bracelet on her wrist, a dark short jacket over a dark kimono collar. Her whole head, both ears, paws and upper body are inside the frame with room around them. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere. Portrait 1024x1536.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1024,
+        "h": 1536,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_m22_ginko_watch.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M22"
+      ],
+      "priority": 2,
+      "batch": null,
+      "created": "2026-11-27T21:51:20.553Z"
     }
   ]
 }
