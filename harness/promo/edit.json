@@ -23,24 +23,13 @@
   500,
   "poster.jpg"
  ],
+ "grade": 0.5,
+ "loopIn": 8,
  "shots": [
   {
-   "clip": "trk_shrine2",
-   "from": 6,
-   "n": 36,
-   "zoom": [
-    1.0,
-    1.04
-   ],
-   "center": [
-    0.5,
-    0.55
-   ]
-  },
-  {
-   "clip": "trk_sg2",
+   "clip": "v3_shrine_crane",
    "from": 10,
-   "n": 36,
+   "n": 68,
    "zoom": [
     1.0,
     1.0
@@ -51,54 +40,52 @@
    ]
   },
   {
-   "clip": "clan_wide",
-   "from": 0,
-   "n": 33,
-   "zoom": [
-    1.06,
-    1.1
-   ],
-   "center": [
-    0.44,
-    0.5
-   ]
-  },
-  {
-   "clip": "shiro_catwalk",
-   "from": 8,
-   "n": 36,
-   "zoom": [
-    1.14,
-    1.18
-   ],
-   "center": [
-    0.6,
-    0.52
-   ],
-   "dissolveIn": 5
-  },
-  {
-   "clip": "neon_rat",
+   "clip": "v3_sg_sideA",
    "from": 6,
-   "n": 36,
+   "n": 72,
    "zoom": [
     1.0,
-    1.05
+    1.0
    ],
    "center": [
     0.5,
-    0.55
+    0.5
    ],
-   "fadeOut": 6
+   "overlap": 14
+  },
+  {
+   "clip": "v3_shiro",
+   "from": 4,
+   "n": 72,
+   "zoom": [
+    1.08,
+    1.2
+   ],
+   "center": [
+    [
+     0.58,
+     0.52
+    ],
+    [
+     0.56,
+     0.55
+    ]
+   ],
+   "overlap": 14
   }
  ],
  "logo": {
   "file": "harness/reports/promo/logo.png",
-  "n": 51,
+  "n": 60,
   "width": 0.62,
-  "pop": 11,
-  "fadeIn": 5,
-  "fadeOut": 7,
-  "bg": "#0B0E14"
+  "pop": 18,
+  "from": 0.92,
+  "overshoot": 0.8,
+  "fadeIn": 0,
+  "logoIn": 14,
+  "fadeOut": 10,
+  "overlap": 14,
+  "bg": "#0B0E14",
+  "logoDelay": 12
  }
 }

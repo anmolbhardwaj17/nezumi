@@ -1,0 +1,104 @@
+{
+ "fps": 30,
+ "size": [
+  1600,
+  1000
+ ],
+ "out": [
+  [
+   1600,
+   1000,
+   "nezumi_hover_1600x1000.mp4",
+   25
+  ],
+  [
+   800,
+   500,
+   "nezumi_hover_800x500.mp4",
+   24
+  ]
+ ],
+ "poster": [
+  800,
+  500,
+  "poster.jpg"
+ ],
+ "shots": [
+  {
+   "clip": "trk_shrine2",
+   "from": 6,
+   "n": 36,
+   "zoom": [
+    1.0,
+    1.04
+   ],
+   "center": [
+    0.5,
+    0.55
+   ]
+  },
+  {
+   "clip": "trk_sg2",
+   "from": 10,
+   "n": 36,
+   "zoom": [
+    1.0,
+    1.0
+   ],
+   "center": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "clip": "clan_wide",
+   "from": 0,
+   "n": 33,
+   "zoom": [
+    1.06,
+    1.1
+   ],
+   "center": [
+    0.44,
+    0.5
+   ]
+  },
+  {
+   "clip": "shiro_catwalk",
+   "from": 8,
+   "n": 36,
+   "zoom": [
+    1.14,
+    1.18
+   ],
+   "center": [
+    0.6,
+    0.52
+   ],
+   "dissolveIn": 5
+  },
+  {
+   "clip": "neon_rat",
+   "from": 6,
+   "n": 36,
+   "zoom": [
+    1.0,
+    1.05
+   ],
+   "center": [
+    0.5,
+    0.55
+   ],
+   "fadeOut": 6
+  }
+ ],
+ "logo": {
+  "file": "harness/reports/promo/logo.png",
+  "n": 51,
+  "width": 0.62,
+  "pop": 11,
+  "fadeIn": 5,
+  "fadeOut": 7,
+  "bg": "#0B0E14"
+ }
+}
