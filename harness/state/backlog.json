@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-27T21:32:43.305Z",
+  "updated": "2026-11-27T23:24:30.885Z",
   "phases": [
     {
       "id": "P0",
@@ -25269,11 +25269,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-25T01:23:04.324Z",
-      "started": "2026-11-27T21:32:43.305Z"
+      "started": "2026-11-27T21:32:43.305Z",
+      "done": "2026-11-27T23:24:30.803Z",
+      "summary": "New cutscene insets field: framed card top left inside the letterbox while Ginko's line M22_310 shows; uses portrait_ginko now, switches to keyart_m22_ginko_watch when delivered (art request registered for Anmol). No den cut (two loads in a 20 s outro; Ginko is a distant handler in STORY.md). Outro 19.4 s, Haru's shots unchanged. outro_m22_phone 5/5, M22 ok, quick OK. Verifier read desktop and phone: card whole, readable, not over Haru, crow or subtitles.",
+      "verified": "Verifier PASS on snapshot 82ba38b4 (Sonnet), load 5 to 40: Ginko card visible while she speaks, desktop and 844x390",
+      "commit": "82ba38b4"
     },
     {
       "id": "P7-436",
@@ -25300,11 +25304,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-25T03:09:47.353Z",
-      "started": "2026-11-27T21:32:43.259Z"
+      "started": "2026-11-27T21:32:43.259Z",
+      "done": "2026-11-27T23:24:30.703Z",
+      "summary": "Crow lines up 5.5 m out along the camera view, 4.6 m above the rat, then dives straight; follow camera keeps it in frame (Thread-Line hook-aim framing via PlayerCtx.cameraSky). Lock, dive, hit radius, damage and dodge window unchanged (sensing from the old path, sightPos). Taught dive's look-up shot removed; HUD crow eye stays on its bird; crows stop sensing in cutscenes. Probe: 0 of 51/57/53 frames off (old swoop fails 105/108). Flakecheck 5/5 m22_swoop_frame, m22_crow_teach, outro_m22_phone (verifier 4/4 more). Quick OK (44, 0 console errors); m22_crow_hit, crow_lab, hud_eyes, cutscene_test ok; missions M22, M27, M30, M50 ok. Verifier read start/mid/end: crow readable over the rat in all three.",
+      "verified": "Verifier PASS on snapshot 82ba38b4 (Sonnet), load 5 to 40: crow and Haru in frame every dive frame",
+      "commit": "82ba38b4"
     },
     {
       "id": "P7-438",
@@ -25532,6 +25540,21 @@
       ],
       "created": "2026-11-27T12:45:52.052Z",
       "started": "2026-11-27T12:45:55.618Z"
+    },
+    {
+      "id": "P7-450",
+      "phase": "P7",
+      "title": "M22 results say 'Never hit by a crow: MISSED' after a no-hit run: the no-hit event and optionalDone in src/missions/m22/script.ts:335-338 come after queue.yieldStage() in the end case, after the mission has saved (optionalDone [] while M22_310 'Not a feather on you' plays)",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-27T23:24:30.885Z"
     }
   ]
 }
