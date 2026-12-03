@@ -45,7 +45,7 @@ export const M16_MISSION: MissionDef = {
     { id: M16.gather, type: 'scripted', text: 'Gather the four pups', hint: 'Press {squeak} near a nest. Stop and they sit and wait', tip: 'Squeak at each nest. A pup you leave behind sits down, so go back for it.', marker: 'pup_nest_3', region: 'back_alley', after: [M16.alley] },
     { id: M16.drain, type: 'scripted', text: 'Lead the pups to the drain', hint: 'Keep them out of his torch. Pups cannot climb', tip: 'Watch the sprayer, not the drain. Move the line when his light swings away.', marker: 'drain_entrance', region: 'back_alley', after: [M16.gather] },
     { id: M16.den, type: 'reach', text: 'Take the pups down the drain', tip: 'Do not sprint. The pups trail behind, and a long line is an easy line to lose.', anchor: 'drain_exit', radius: 0.6, region: 'den', after: [M16.drain] },
-    { id: M16.home, type: 'scripted', text: 'Bring the pups home to your nest', hint: 'Go through the drawer slot', tip: 'Count them as they pass the slot. Four in, then I can stop worrying.', marker: 'spawn_nest', region: 'den', after: [M16.den] },
+    { id: M16.home, type: 'scripted', text: 'Bring the pups home to your nest', hint: 'Go through the drawer slot', tip: 'Count the pups at the slot. Once all four are home, I can relax.', marker: 'spawn_nest', region: 'den', after: [M16.den] },
     { id: M16.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: 'den', after: [M16.home] },
     // P3-032: the den scene (replaces the composed placeholder's flood story and onigiri lines). A skip still completes it.
     { id: M16.flood, type: 'cutscene', text: 'Listen to Tetsu’s flood story', cutscene: FLOOD_CUTSCENE, region: 'den', after: [M16.end] },

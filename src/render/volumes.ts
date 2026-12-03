@@ -462,7 +462,7 @@ const EFFECT_GLSL = /* glsl */ `
   }
 `;
 
-/** The volumes' composite in the main post pass. `count` 0 is a pass through (no texture read). */
+/** The volumes' composite in the main post effect. With `count` 0 it reads no texture and leaves the image unchanged. */
 export class VolumeEffect extends Effect {
   readonly vInv: THREE.Matrix4[];
   readonly vShape: THREE.Vector4[];
