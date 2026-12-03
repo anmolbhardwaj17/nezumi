@@ -114,4 +114,4 @@ Art and audio arrive step by step. Until a real file is delivered, the game uses
 
 ## License
 
-All rights reserved.
+MIT. See [LICENSE](LICENSE).

@@ -1,9 +1,10 @@
 {
   "name": "nezumi",
+  "license": "MIT",
   "private": true,
   "version": "0.0.1",
   "type": "module",
-  "description": "NEZUMI: a browser 3D rat stealth game built by Claude Code",
+  "description": "NEZUMI: a browser 3D rat stealth game",
   "scripts": {
     "dev": "vite --port 5173",
     "build": "tsc --noEmit && vite build",
